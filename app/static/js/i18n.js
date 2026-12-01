@@ -1,6 +1,5 @@
-/* IDrive i18n.js - English, Malayalam, Tamil and bilingual helpers.
-   Sign Malayalam lives on each sign as d.ml=[name,meaning,action];
-   category Malayalam on each category as c.ml=[name,blurb]. */
+/* IDrive i18n.js - English, Malayalam, Tamil, Hindi, Kannada, Telugu and bilingual helpers.
+   Sign and category text are stored per locale on each record. */
 (() => {
 "use strict";
 const I = {};
@@ -72,7 +71,7 @@ I.cb = (c) => {
   const local=({both:m,"ta-en":ta,"hi-en":hi,"kn-en":kn,"te-en":te})[L]||m;return I.esc(local||"") + `<span class="en">${I.esc(c.blurb)}</span>`;
 };
 
-/* bilingual part: [en,ml,ta] | "str" | {svg,n:[en,ml,ta]} -> HTML */
+/* Localized part: [en,ml,ta,hi,kn,te] | "str" | {svg,n:[...]} -> HTML */
 I.BP = (p) => {
   if (p instanceof Bi) return biHtml(p);
   if (typeof p === "string") return I.esc(p);
@@ -81,7 +80,7 @@ I.BP = (p) => {
   return L === "en" ? I.esc(p[0]) : L === "ta" ? I.esc(p[2] || p[0]) : L==="hi"?I.esc(p[3]||p[0]):L==="kn"?I.esc(p[4]||p[0]):L==="te"?I.esc(p[5]||p[0]):L==="ml"?I.esc(p[1]):I.esc(({"ta-en":p[2],"hi-en":p[3],"kn-en":p[4],"te-en":p[5]}[L])||p[1]) + `<span class="en">${I.esc(p[0])}</span>`;
 };
 
-/* bilingual part -> plain text */
+/* Localized part -> plain text */
 I.BPP = (p) => {
   if (p instanceof Bi) return String(p);
   if (typeof p === "string") return p;
@@ -90,7 +89,7 @@ I.BPP = (p) => {
   return L === "en" ? p[0] : L === "ta" ? (p[2] || p[0]) : L==="hi"?(p[3]||p[0]):L==="kn"?(p[4]||p[0]):L==="te"?(p[5]||p[0]):L==="ml"?p[1]:(({"ta-en":p[2],"hi-en":p[3],"kn-en":p[4],"te-en":p[5]}[L])||p[1]) + " / " + p[0];
 };
 
-/* bilingual part -> one language only (crumbs, attributes) */
+/* Localized part -> one language only (crumbs, attributes) */
 I.one = (p) => {
   if (p == null) return "";
   if (p instanceof Bi) return p.ml;

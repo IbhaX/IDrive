@@ -53,7 +53,7 @@ const curTab = () => TAB_OF[S.view] || S.view;
 const tabHtml = (ids) => TABS.filter(t => !ids || ids.includes(t.id)).map(t =>
   `<a href="#${t.id}" ${t.id === curTab() ? 'aria-current="page"' : ""} title="${I18n.attr(I18n.u(t.k))}">${I(t.icon)}<span>${esc(I18n.u(t.k))}</span></a>`).join("");
 const dockHtml = () => tabHtml(DOCK) + `<button class="morebtn ${DOCK.includes(curTab()) ? "" : "cur"}" data-act="more" aria-haspopup="true" aria-expanded="false">${I('<circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/>')}<span>${esc(I18n.u("more"))}</span></button>`;
-const langHtml = () => '<label class="langselect" aria-label="Select language"><span aria-hidden="true">文</span><select id="languageSelect" aria-label="Select language">' + LANGS.map(l => '<option value="' + l[0] + '"' + (I18n.lang() === l[0] ? ' selected' : '') + '>' + l[1] + '</option>').join('') + '</select></label>';
+const langHtml = () => `<label class="langselect" aria-label="${I18n.attr(I18n.u("selectLanguage"))}"><span aria-hidden="true">文</span><select id="languageSelect" aria-label="${I18n.attr(I18n.u("selectLanguage"))}">${LANGS.map(l => `<option value="${l[0]}"${I18n.lang() === l[0] ? " selected" : ""}>${l[1]}</option>`).join("")}</select></label>`;
 
 /* theme: dark is the default; "light" sets data-theme=light */
 const SUN = '<circle cx="12" cy="12" r="4.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5M5 5l1.8 1.8M17.2 17.2 19 19M19 5l-1.8 1.8M6.8 17.2 5 19" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>';
@@ -473,7 +473,7 @@ window.hideSplash = () => {
   try {
     await Data.loadIndex();
   } catch (e) {
-    app.innerHTML = `<section class="panel"><h2>iDrive</h2><p class="muted">Failed to load content - is the server running?</p></section>`;
+    app.innerHTML = `<section class="panel"><h2>iDrive</h2><p class="muted">${I18n.esc(I18n.u("contentLoadFail"))}</p></section>`;
     window.hideSplash();
     return;
   }

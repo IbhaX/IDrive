@@ -12,7 +12,7 @@
  *   sign_svgs.json   {id: "<svg ...>"}
  *   categories.json  [{id,name,dot,blurb,ml:[name,blurb]}]
  *   topics.json      [{id,name:[en,ml],dot,lessons:[[en,ml],...]}]
- *   articles/<t>.json  one bilingual article per theory topic
+ *   articles/<t>.json  English source article per theory topic (locale overlays supply six languages)
  *   questions.json   [{id,t,q,o,a,r}]
  *   glossary.json    [[en,ml,enDef,mlDef],...]
  *   ui.json          {key:[en,ml]}

@@ -957,14 +957,14 @@ def speed_limits_payload() -> dict[str, Any]:
         for i, road in enumerate(d.get("roads", [])):
             label = list(road.get("t", []))
             hlabel = (hd.get("roads", [{}])[i].get("t") or []) if i < len(hd.get("roads", [])) else []
-            roads.append({**road, "t": (label + [label[0]] * max(0, 3-len(label)))[:3] + [hlabel[3] if len(hlabel)>3 else label[0], (kn_data.get(region, {}).get("roads", [{}])[i].get("t") or [None])[0] if i < len(kn_data.get(region, {}).get("roads", [])) else label[0], (te_data.get(region, {}).get("roads", [{}])[i].get("t") or [None])[0] if i < len(te_data.get(region, {}).get("roads", [])) else label[0]]})
+            roads.append({**road, "t": (label + [label[0]] * max(0, 3-len(label)))[:3] + [hlabel[3] if len(hlabel)>3 else hlabel[0] if hlabel else label[0], (kn_data.get(region, {}).get("roads", [{}])[i].get("t") or [None])[0] if i < len(kn_data.get(region, {}).get("roads", [])) else label[0], (te_data.get(region, {}).get("roads", [{}])[i].get("t") or [None])[0] if i < len(te_data.get(region, {}).get("roads", [])) else label[0]]})
         vehicles = []
         for i, vehicle in enumerate(d.get("vehicles", [])):
             hv = hd.get("vehicles", [{}])[i] if i < len(hd.get("vehicles", [])) else {}
             row = dict(vehicle)
             for key in ("t", "sub"):
                 label = list(vehicle.get(key, [])); hlabel = hv.get(key) or []
-                row[key] = (label + [label[0]] * max(0, 3-len(label)))[:3] + [hlabel[3] if len(hlabel)>3 else label[0], (kn_data.get(region, {}).get("vehicles", [{}])[i].get(key) or [None])[0] if i < len(kn_data.get(region, {}).get("vehicles", [])) else label[0], (te_data.get(region, {}).get("vehicles", [{}])[i].get(key) or [None])[0] if i < len(te_data.get(region, {}).get("vehicles", [])) else label[0]]
+                row[key] = (label + [label[0]] * max(0, 3-len(label)))[:3] + [hlabel[3] if len(hlabel)>3 else hlabel[0] if hlabel else label[0], (kn_data.get(region, {}).get("vehicles", [{}])[i].get(key) or [None])[0] if i < len(kn_data.get(region, {}).get("vehicles", [])) else label[0], (te_data.get(region, {}).get("vehicles", [{}])[i].get(key) or [None])[0] if i < len(te_data.get(region, {}).get("vehicles", [])) else label[0]]
             vehicles.append(row)
         out[region] = {**d, "roads": roads, "vehicles": vehicles,
                        "refs": [{"id": r, **refs[r].model_dump()} for r in d.get("refs", []) if r in refs]}

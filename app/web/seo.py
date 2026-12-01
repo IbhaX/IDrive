@@ -4,7 +4,7 @@ The app is a single-page app, but every screen also has a real URL
 (`/sign/stop`, `/lesson/engine-basics`, `/theory/docs`, …). When such a URL
 is requested, the server sends the normal app shell with the page's content
 already written into `<main id="app">`, plus a unique title, description,
-canonical link, English/Malayalam alternates, Open Graph tags and JSON-LD.
+canonical link, six-language alternates, Open Graph tags and JSON-LD.
 Crawlers that do not run JavaScript read that HTML; people get the app,
 which takes over the same URL.
 
@@ -12,7 +12,7 @@ Rules kept here on purpose:
 - Every page answers its question in the first paragraph under the heading.
 - JSON-LD text is built from the same strings as the visible text.
 - Unknown paths and unknown ids are real 404s (never an empty 200).
-- `?lang=ml` renders the Malayalam version; it is the `hreflang="ml"` pair.
+- `?lang=<locale>` renders the selected supported language and matching `hreflang` alternate.
 """
 
 from __future__ import annotations
@@ -62,8 +62,34 @@ def ui(key: str, lang: Lang, **kw: Any) -> str:
     return s
 
 
-def T(en: str, ml: str, lang: Lang, hi: Optional[str] = None, kn: Optional[str] = None, te: Optional[str] = None) -> str:
-    return {"hi":hi,"kn":kn,"te":te}.get(lang) or (ml if lang=="ml" else en)
+@lru_cache(maxsize=1)
+def _seo_translations() -> dict[str, dict[str, str]]:
+    path = DATA_DIR / "seo_translations.json"
+    try:
+        return json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return {}
+
+
+def _seo_template(en: str, lang: Lang) -> Optional[str]:
+    for item in _seo_translations().get("_templates", []):
+        source = item["source"]
+        markers = re.findall(r"ZXQPH\d+QXZ", source)
+        chunks = re.split(r"ZXQPH\d+QXZ", source)
+        pattern = "^" + "(.+?)".join(re.escape(chunk) for chunk in chunks) + "$"
+        match = re.fullmatch(pattern, en, flags=re.DOTALL)
+        translated = item["translations"].get(lang)
+        if match and translated:
+            values = iter(match.groups())
+            return re.sub(r"ZXQPH\d+QXZ", lambda _: next(values), translated)
+    return None
+
+
+def T(en: str, ml: str, lang: Lang, hi: Optional[str] = None, kn: Optional[str] = None, te: Optional[str] = None, ta: Optional[str] = None) -> str:
+    translated = _seo_translations().get(en, {}).get(lang) or _seo_template(en, lang)
+    if translated:
+        return translated
+    return {"hi":hi,"kn":kn,"te":te,"ta":ta}.get(lang) or (ml if lang=="ml" else en)
 
 
 def slugify(s: str) -> str:
@@ -289,8 +315,8 @@ def page_learn(cat: Optional[str], lang: Lang) -> Optional[Page]:
     crumbs = [home_crumb(lang), (ui("tSigns", lang), "/learn")]
     h1 = T(f"Indian road signs: all {total} signs with meanings", f"ഇന്ത്യൻ റോഡ് ചിഹ്നങ്ങൾ: അർത്ഥത്തോടെ എല്ലാ {total} ചിഹ്നങ്ങളും", lang)
     lede = T(
-        f"Every road sign, marking, signal, hand signal, dashboard light, vehicle control and number plate a learner in India needs - {total} in all, each with what it means and what to do, in English and Malayalam.",
-        f"ഇന്ത്യയിലെ ഒരു പഠിതാവിന് വേണ്ട എല്ലാ റോഡ് ചിഹ്നങ്ങളും അടയാളങ്ങളും സിഗ്നലുകളും കൈ സൂചനകളും ഡാഷ്ബോർഡ് ലൈറ്റുകളും നിയന്ത്രണങ്ങളും നമ്പർ പ്ലേറ്റുകളും - ആകെ {total}, ഓരോന്നിന്റെയും അർത്ഥവും ചെയ്യേണ്ടതും ഇംഗ്ലീഷിലും മലയാളത്തിലും.", lang)
+        f"Every road sign, marking, signal, hand signal, dashboard light, vehicle control and number plate a learner in India needs - {total} in all, each with what it means and what to do, in English, Malayalam, Tamil, Hindi, Kannada and Telugu.",
+        f"ഇന്ത്യയിലെ ഒരു പഠിതാവിന് വേണ്ട എല്ലാ റോഡ് ചിഹ്നങ്ങളും അടയാളങ്ങളും സിഗ്നലുകളും കൈ സൂചനകളും ഡാഷ്ബോർഡ് ലൈറ്റുകളും നിയന്ത്രണങ്ങളും നമ്പർ പ്ലേറ്റുകളും - ആകെ {total}, ഓരോന്നിന്റെയും അർത്ഥവും ചെയ്യേണ്ടതും ഇംഗ്ലീഷ്, മലയാളം, തമിഴ്, ഹിന്ദി, കന്നഡ, തെലുങ്ക് ഭാഷകളിൽ.", lang)
     secs = "".join(
         f'<h2>{a(f"/learn/{c["id"]}", cat_name(c, lang), lang)}</h2><p>{esc(cat_blurb(c, lang))}</p>'
         + ul([a(f"/sign/{s['id']}", sign_name(s, lang), lang) for s in content.signs_in_category(c["id"])])
@@ -400,12 +426,20 @@ def page_glossary(slug: Optional[str], lang: Lang) -> Optional[Page]:
     gl = glossary_slugs()
     if slug is None:
         crumbs = [home_crumb(lang), (ui("tTheory", lang), "/theory"), (T("Glossary", "പദാവലി", lang), "/theory/gloss")]
-        h1 = T(f"Driving glossary: {len(gl)} terms in plain English and Malayalam", f"ഡ്രൈവിങ് പദാവലി: {len(gl)} പദങ്ങൾ ലളിതമായി", lang, f"ड्राइविंग शब्दावली: {len(gl)} शब्द आसान भाषा में")
+        h1 = T(
+            f"Driving glossary: {len(gl)} terms in six languages",
+            f"ഡ്രൈവിങ് പദാവലി: {len(gl)} പദങ്ങൾ ആറ് ഭാഷകളിൽ",
+            lang,
+            f"ड्राइविंग शब्दावली: {len(gl)} शब्द छह भाषाओं में",
+            f"ಚಾಲನಾ ಪದಕೋಶ: {len(gl)} ಪದಗಳು ಆರು ಭಾಷೆಗಳಲ್ಲಿ",
+            f"డ్రైవింగ్ పదకోశం: {len(gl)} పదాలు ఆరు భాషల్లో",
+            f"ஓட்டுநர் சொற்களஞ்சியம்: {len(gl)} சொற்கள் ஆறு மொழிகளில்",
+        )
         rows = "".join(
             f'<dt id="{s}">{a(f"/glossary/{s}", glossary_term(g, lang), lang)}</dt><dd>{esc(glossary_definition(g, lang))}</dd>'
             for s, g in gl.items())
-        lede = T("Plain definitions of the driving words you meet in lessons and the licence test, in English and Malayalam.",
-                 "പാഠങ്ങളിലും ലൈസൻസ് ടെസ്റ്റിലും കാണുന്ന ഡ്രൈവിങ് പദങ്ങളുടെ ലളിതമായ നിർവചനങ്ങൾ, ഇംഗ്ലീഷിലും മലയാളത്തിലും.", lang,
+        lede = T("Plain definitions of the driving words you meet in lessons and the licence test, in English, Malayalam, Tamil, Hindi, Kannada and Telugu.",
+                 "പാഠങ്ങളിലും ലൈസൻസ് ടെസ്റ്റിലും കാണുന്ന ഡ്രൈവിങ് പദങ്ങളുടെ ലളിതമായ നിർവചനങ്ങൾ ഇംഗ്ലീഷ്, മലയാളം, തമിഴ്, ഹിന്ദി, കന്നഡ, തെലുങ്ക് ഭാഷകളിൽ.", lang,
                  "पाठों और ड्राइविंग लाइसेंस परीक्षा में आने वाले शब्दों की सरल परिभाषाएँ।")
         body = f'<article class="panel seo">{crumbs_html(crumbs, lang)}<h1>{esc(h1)}</h1><p class="answer">{esc(lede)}</p><dl class="gloss">{rows}</dl></article>'
         return Page(path="/theory/gloss", title=f"{h1} | iDrive",
@@ -846,8 +880,8 @@ def page_tool(view: str, lang: Lang) -> Page:
     nq = sum(counts.values())
     info = {
         "exam": (T("Free learner licence mock test and practice questions", "സൗജന്യ ലേണേഴ്സ് ലൈസൻസ് മോക്ക് ടെസ്റ്റും പരിശീലന ചോദ്യങ്ങളും", lang),
-                 T(f"Take a timed mock test in the style of the learner licence test, or practise topic by topic from {nq} questions with explanations, in English and Malayalam. Sign in to save results and sync across devices.",
-                   f"ലേണേഴ്സ് ലൈസൻസ് ടെസ്റ്റിന്റെ രീതിയിൽ സമയബന്ധിതമായ മോക്ക് ടെസ്റ്റ് എഴുതുക, അല്ലെങ്കിൽ വിശദീകരണങ്ങളോടെ {nq} ചോദ്യങ്ങളിൽ നിന്ന് വിഷയം തിരിച്ച് പരിശീലിക്കുക - ഇംഗ്ലീഷിലും മലയാളത്തിലും. ഫലങ്ങൾ സൂക്ഷിക്കാനും ഉപകരണങ്ങളിൽ സമന്വയിപ്പിക്കാനും സൈൻ ഇൻ ചെയ്യുക.", lang), True),
+                 T(f"Take a timed mock test in the style of the learner licence test, or practise topic by topic from {nq} questions with explanations in English, Malayalam, Tamil, Hindi, Kannada and Telugu. Sign in to save results and sync across devices.",
+                   f"ലേണേഴ്സ് ലൈസൻസ് ടെസ്റ്റിന്റെ രീതിയിൽ സമയബന്ധിതമായ മോക്ക് ടെസ്റ്റ് എഴുതുക, അല്ലെങ്കിൽ ഇംഗ്ലീഷ്, മലയാളം, തമിഴ്, ഹിന്ദി, കന്നഡ, തെലുങ്ക് ഭാഷകളിലെ വിശദീകരണങ്ങളോടെ {nq} ചോദ്യങ്ങളിൽ നിന്ന് വിഷയം തിരിച്ച് പരിശീലിക്കുക. ഫലങ്ങൾ സൂക്ഷിക്കാനും ഉപകരണങ്ങളിൽ സമന്വയിപ്പിക്കാനും സൈൻ ഇൻ ചെയ്യുക.", lang), True),
         "quiz": (T("Road sign quiz for the learner licence test", "ലേണേഴ്സ് ലൈസൻസ് ടെസ്റ്റിനുള്ള റോഡ് ചിഹ്ന ക്വിസ്", lang),
                  T(f"Test yourself on {len(content.signs())} Indian road signs, markings and signals: name the sign, find it from its meaning or pick its category, with the answer explained after every question.",
                    f"{len(content.signs())} ഇന്ത്യൻ റോഡ് ചിഹ്നങ്ങളിലും അടയാളങ്ങളിലും സിഗ്നലുകളിലും സ്വയം പരിശോധിക്കുക: ചിഹ്നത്തിന്റെ പേര്, അർത്ഥത്തിൽ നിന്ന് ചിഹ്നം, വിഭാഗം - ഓരോ ചോദ്യത്തിനും ശേഷം ഉത്തരം വിശദീകരിക്കും.", lang), True),
@@ -910,9 +944,9 @@ def org_ld() -> list[dict[str, Any]]:
         org["sameAs"] = same
     app = {"@context": "https://schema.org", "@type": "WebApplication", "name": "iDrive - the interactive driving school",
            "url": site_url(), "applicationCategory": "EducationalApplication", "operatingSystem": "Any (web, Android, iOS, desktop)",
-           "inLanguage": ["en", "ml", "ta", "hi"], "isAccessibleForFree": True,
+           "inLanguage": ["en", "ml", "ta", "hi", "kn", "te"], "isAccessibleForFree": True,
            "offers": {"@type": "Offer", "price": "0", "priceCurrency": "INR"}}
-    site = {"@context": "https://schema.org", "@type": "WebSite", "name": "iDrive", "url": site_url(), "inLanguage": ["en", "ml", "ta", "hi"]}
+    site = {"@context": "https://schema.org", "@type": "WebSite", "name": "iDrive", "url": site_url(), "inLanguage": ["en", "ml", "ta", "hi", "kn", "te"]}
     return [org, site, app]
 
 
@@ -921,8 +955,8 @@ def page_home(lang: Lang) -> Page:
     n = {"signs": len(content.signs()), "q": sum(content.question_counts().values()), "lessons": cat["counts"]["lessons"],
          "scen": cat["counts"]["scenarios"], "gloss": len(content.glossary()), "labs": len(lab_ids())}
     h1 = T("iDrive - learn to drive in India, properly explained", "iDrive - ഇന്ത്യയിൽ ഡ്രൈവിങ് പഠിക്കാം, ശരിയായി വിശദീകരിച്ച്", lang)
-    lede = T(f"A free, interactive driving-theory school for India and Kerala: {n['lessons']} lessons, {n['signs']} road signs, {n['q']} practice questions, {n['scen']} hazard scenarios, {n['labs']} science labs and a learner licence mock test - every explanation in English and Malayalam.",
-             f"ഇന്ത്യയ്ക്കും കേരളത്തിനുമുള്ള സൗജന്യ, സംവേദനാത്മക ഡ്രൈവിങ് തിയറി സ്കൂൾ: {n['lessons']} പാഠങ്ങൾ, {n['signs']} റോഡ് ചിഹ്നങ്ങൾ, {n['q']} പരിശീലന ചോദ്യങ്ങൾ, {n['scen']} അപകട സാഹചര്യങ്ങൾ, {n['labs']} ശാസ്ത്ര ലാബുകൾ, ലേണേഴ്സ് ലൈസൻസ് മോക്ക് ടെസ്റ്റ് - എല്ലാ വിശദീകരണവും ഇംഗ്ലീഷിലും മലയാളത്തിലും.", lang)
+    lede = T(f"A free, interactive driving-theory school for India and Kerala: {n['lessons']} lessons, {n['signs']} road signs, {n['q']} practice questions, {n['scen']} hazard scenarios, {n['labs']} science labs and a learner licence mock test - explanations in English, Malayalam, Tamil, Hindi, Kannada and Telugu.",
+             f"ഇന്ത്യയ്ക്കും കേരളത്തിനുമുള്ള സൗജന്യ, സംവേദനാത്മക ഡ്രൈവിങ് തിയറി സ്കൂൾ: {n['lessons']} പാഠങ്ങൾ, {n['signs']} റോഡ് ചിഹ്നങ്ങൾ, {n['q']} പരിശീലന ചോദ്യങ്ങൾ, {n['scen']} അപകട സാഹചര്യങ്ങൾ, {n['labs']} ശാസ്ത്ര ലാബുകൾ, ലേണേഴ്സ് ലൈസൻസ് മോക്ക് ടെസ്റ്റ് - വിശദീകരണങ്ങൾ ഇംഗ്ലീഷ്, മലയാളം, തമിഴ്, ഹിന്ദി, കന്നഡ, തെലുങ്ക് ഭാഷകളിൽ.", lang)
     sec = [
         ("/course", ui("tCourse", lang), T("Structured lessons from vehicle basics to the licence test.", "വാഹന അടിസ്ഥാനങ്ങൾ മുതൽ ലൈസൻസ് ടെസ്റ്റ് വരെ ക്രമീകരിച്ച പാഠങ്ങൾ.", lang)),
         ("/learn", ui("tSigns", lang), T(f"All {n['signs']} signs, markings and signals with meanings.", f"അർത്ഥത്തോടെ എല്ലാ {n['signs']} ചിഹ്നങ്ങളും അടയാളങ്ങളും സിഗ്നലുകളും.", lang)),
@@ -977,8 +1011,8 @@ def resolve(path: str, lang: Lang) -> Optional[Page]:
     page = _resolve(path, lang)
     if page and page.status == 200 and len(page.description) < 100:
         page.description = clip(page.description.rstrip(". ") + ". " + T(
-            "Explained simply for learner drivers in India, in English and Malayalam, on iDrive.",
-            "ഇന്ത്യയിലെ പഠിതാക്കൾക്കായി ഇംഗ്ലീഷിലും മലയാളത്തിലും ലളിതമായി - iDrive.", lang))
+            "Explained simply for learner drivers in India in English, Malayalam, Tamil, Hindi, Kannada and Telugu, on iDrive.",
+            "ഇന്ത്യയിലെ പഠിതാക്കൾക്കായി ഇംഗ്ലീഷ്, മലയാളം, തമിഴ്, ഹിന്ദി, കന്നഡ, തെലുങ്ക് ഭാഷകളിൽ ലളിതമായി - iDrive.", lang))
     if page and len(page.title) > 65 and page.title.endswith(" | iDrive"):
         page.title = page.title[: -len(" | iDrive")]   # results pages cut long titles; the brand is the part to drop
     return page
@@ -1165,6 +1199,9 @@ def sitemap(name: str) -> Optional[str]:
             alts = (f'<xhtml:link rel="alternate" hreflang="en" href="{esc(base + p)}"/>'
                     f'<xhtml:link rel="alternate" hreflang="ml" href="{esc(base + href(p, "ml"))}"/>'
                     f'<xhtml:link rel="alternate" hreflang="ta" href="{esc(base + href(p, "ta"))}"/>'
+                    f'<xhtml:link rel="alternate" hreflang="hi" href="{esc(base + href(p, "hi"))}"/>'
+                    f'<xhtml:link rel="alternate" hreflang="kn" href="{esc(base + href(p, "kn"))}"/>'
+                    f'<xhtml:link rel="alternate" hreflang="te" href="{esc(base + href(p, "te"))}"/>'
                     f'<xhtml:link rel="alternate" hreflang="x-default" href="{esc(base + p)}"/>')
             out.append(f"<url><loc>{esc(base + href(p, lang))}</loc><lastmod>{lm}</lastmod>{alts}</url>")
     return ('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" '
@@ -1210,7 +1247,7 @@ def llms_txt() -> str:
     lines = [
         "# iDrive - the interactive driving school", "",
         f"> iDrive is a free, interactive driving-theory app for India and Kerala. It teaches road signs, traffic law, "
-        f"hazard perception and vehicle science, with every explanation in English and Malayalam: {n_signs} road signs, "
+        f"hazard perception and vehicle science, with explanations in English, Malayalam, Tamil, Hindi, Kannada and Telugu: {n_signs} road signs, "
         f"{n_q} practice questions, {cat['counts']['lessons']} lessons, {cat['counts']['scenarios']} hazard scenarios, "
         f"{len(content.glossary())} glossary terms and {len(lab_ids())} interactive labs. iDrive is an independent study tool; "
         f"it is not affiliated with any government, RTO or Motor Vehicles Department.", "",

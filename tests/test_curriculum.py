@@ -165,3 +165,97 @@ def test_tamil_sign_details_are_translated() -> None:
     assert all(v.get("more") and v.get("mistake") for v in tamil.values())
     safety = curriculum.ta_lesson("safety-laws")
     assert "30" in str(safety) and "134A" in str(curriculum.ta_lesson("accident-scene"))
+
+
+def test_all_six_language_sign_details_and_speed_limit_labels() -> None:
+    import json
+
+    base = curriculum.CURRICULUM_DIR
+    source_signs = json.loads((base / "sign_details.json").read_text(encoding="utf-8"))
+    for lang in ("ta", "hi", "kn", "te"):
+        path = base / lang / "sign_details.json"
+        assert path.is_file(), lang
+        overlay = json.loads(path.read_text(encoding="utf-8"))
+        assert set(overlay) == set(source_signs), lang
+        def check_nonempty(value, where: str) -> None:
+            if isinstance(value, str):
+                assert value.strip(), f"{lang}:{where}"
+            elif isinstance(value, list):
+                for i, child in enumerate(value): check_nonempty(child, f"{where}[{i}]")
+            elif isinstance(value, dict):
+                for key, child in value.items(): check_nonempty(child, f"{where}.{key}")
+        check_nonempty(overlay, "sign_details")
+
+    payload = curriculum.sign_details_payload()
+    for sid, detail in payload.items():
+        assert len(detail["more"]) == 6 and all(x.strip() for x in detail["more"]), (sid, "more")
+        assert len(detail["mistake"]) == 6 and all(x.strip() for x in detail["mistake"]), (sid, "mistake")
+        for item in detail["where"]:
+            assert len(item) == 6 and all(x.strip() for x in item), (sid, "where")
+        for item in detail["when"]:
+            for field in ("s", "d"):
+                assert len(item[field]) == 6 and all(x.strip() for x in item[field]), (sid, "when", field)
+
+    limits = curriculum.speed_limits_payload()
+    for region, data in limits.items():
+        for i, road in enumerate(data["roads"]):
+            assert len(road["t"]) == 6 and all(x.strip() for x in road["t"]), (region, road["id"])
+            for lang, idx in (("hi", 3), ("kn", 4), ("te", 5)):
+                overlay = json.loads((base / lang / "speed_limits.json").read_text(encoding="utf-8"))[region]["roads"][i]["t"]
+                assert road["t"][idx] == (overlay[3] if lang == "hi" and len(overlay) > 3 else overlay[0]), (region, road["id"], lang)
+        for i, vehicle in enumerate(data["vehicles"]):
+            for field in ("t", "sub"):
+                assert len(vehicle[field]) == 6 and all(x.strip() for x in vehicle[field]), (region, vehicle["id"], field)
+                for lang, idx in (("hi", 3), ("kn", 4), ("te", 5)):
+                    overlay = json.loads((base / lang / "speed_limits.json").read_text(encoding="utf-8"))[region]["vehicles"][i][field]
+                    assert vehicle[field][idx] == (overlay[3] if lang == "hi" and len(overlay) > 3 else overlay[0]), (region, vehicle["id"], field, lang)
+
+    for lang in ("ta", "hi", "kn", "te"):
+        assert curriculum.extra_coverage(lang) == [], lang
+    assert curriculum.hi_coverage() == []
+
+
+def test_curriculum_locales_do_not_fall_back_to_english() -> None:
+    import json
+    import re
+
+    root = curriculum.CURRICULUM_DIR
+    skip = {"id", "slug", "level", "minutes", "a", "related", "refs", "verified", "lab", "scenario", "kind", "sign", "colour", "severity", "group", "x", "y", "layout", "cat", "mood", "duration", "actors", "hazard", "ok", "lesson", "dot", "svg", "url", "href", "icon", "code", "key", "type", "version", "date", "source", "status"}
+
+    def same_english(source, translated, path: str = "", key: str = "") -> list[str]:
+        found = []
+        if isinstance(source, str) and isinstance(translated, str):
+            value = source.strip()
+            if value and source == translated and key not in skip and len(value) > 4 and re.search(r"[A-Za-z]{3}", value) and not re.fullmatch(r"[A-Z0-9 /().:+_-]+", value):
+                found.append(f"{path}: {value[:70]}")
+        elif isinstance(source, list) and isinstance(translated, list):
+            for i, item in enumerate(source):
+                if i < len(translated): found += same_english(item, translated[i], f"{path}[{i}]", key)
+        elif isinstance(source, dict) and isinstance(translated, dict):
+            for k, item in source.items():
+                if k in translated and k not in skip: found += same_english(item, translated[k], f"{path}.{k}", k)
+        return found
+
+    for lang in ("ta", "hi", "kn", "te"):
+        gaps = []
+        for module in curriculum.modules():
+            source_path = next(p for p in (root / "modules").glob("*.json") if p.stem.startswith(module.id + "-"))
+            source = json.loads(source_path.read_text(encoding="utf-8"))
+            translated = json.loads((root / lang / source_path.name).read_text(encoding="utf-8"))
+            projection = {
+                "module": {"title": source["title"], "summary": source["summary"]},
+                "chapters": {c["id"]: c["title"] for c in source.get("chapters", [])},
+                "lessons": {lesson["id"]: {k: v for k, v in lesson.items() if k not in skip} for lesson in source.get("lessons", [])},
+            }
+            gaps += same_english(projection, translated, module.id)
+
+        library = json.loads((root / lang / "library.json").read_text(encoding="utf-8"))
+        for filename, key in (("warning_lights.json", "lights"), ("vehicle_parts.json", "parts"), ("scenarios.json", "scenarios")):
+            for item in json.loads((root / filename).read_text(encoding="utf-8")):
+                source = {k: v for k, v in item.items() if k not in skip}
+                gaps += same_english(source, library.get(key, {}).get(item["id"], {}), f"{key}:{item['id']}")
+        for filename in ("sign_details.json", "speed_limits.json"):
+            overlay = root / lang / filename
+            if overlay.is_file():
+                gaps += same_english(json.loads((root / filename).read_text(encoding="utf-8")), json.loads(overlay.read_text(encoding="utf-8")), filename)
+        assert gaps == [], f"{lang} English fallbacks: {gaps[:20]}"

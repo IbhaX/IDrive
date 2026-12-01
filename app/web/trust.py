@@ -1,4 +1,4 @@
-"""About, Privacy, Terms and Install pages (English and Malayalam).
+"""About, Privacy, Terms and Install pages.
 
 Kept in code rather than JSON because they are prose with a few settings
 mixed in (contact email, Play link). Everything here describes what the app
@@ -8,6 +8,9 @@ actually does - update it whenever data handling changes.
 from __future__ import annotations
 
 import html
+import json
+from functools import lru_cache
+from pathlib import Path
 from typing import Optional
 
 from app.config import get_settings
@@ -34,7 +37,7 @@ def _about(lang: str) -> tuple[str, str, str]:
         t = "iDrive-നെക്കുറിച്ച്"
         d = "iDrive ഇന്ത്യയ്ക്കും കേരളത്തിനുമുള്ള സൗജന്യ, സ്വതന്ത്ര ഡ്രൈവിങ് തിയറി പഠന ഉപകരണമാണ്. ഇത് ഒരു സർക്കാർ സേവനമല്ല."
         b = f"""<h1>{t}</h1><p class="answer">{d}</p>
-<h2>iDrive എന്താണ്</h2><p>റോഡ് ചിഹ്നങ്ങൾ, ഗതാഗത നിയമങ്ങൾ, അപകട തിരിച്ചറിവ്, വാഹന ശാസ്ത്രം എന്നിവ ലളിതമായി വിശദീകരിക്കുന്ന ഒരു സംവേദനാത്മക സ്കൂൾ. എല്ലാ വിശദീകരണവും ഇംഗ്ലീഷിലും മലയാളത്തിലും ലഭ്യമാണ്. ലേണേഴ്സ് ലൈസൻസ് ടെസ്റ്റിന് തയ്യാറെടുക്കാനും സുരക്ഷിതമായി ഓടിക്കാൻ പഠിക്കാനും ഇത് സഹായിക്കുന്നു.</p>
+<h2>iDrive എന്താണ്</h2><p>റോഡ് ചിഹ്നങ്ങൾ, ഗതാഗത നിയമങ്ങൾ, അപകട തിരിച്ചറിവ്, വാഹന ശാസ്ത്രം എന്നിവ ലളിതമായി വിശദീകരിക്കുന്ന ഒരു സംവേദനാത്മക സ്കൂൾ. വിശദീകരണങ്ങൾ ഇംഗ്ലീഷ്, മലയാളം, തമിഴ്, ഹിന്ദി, കന്നഡ, തെലുങ്ക് എന്നീ ആറ് ഭാഷകളിൽ ലഭ്യമാണ്. ലേണേഴ്സ് ലൈസൻസ് ടെസ്റ്റിന് തയ്യാറെടുക്കാനും സുരക്ഷിതമായി ഓടിക്കാൻ പഠിക്കാനും ഇത് സഹായിക്കുന്നു.</p>
 <h2>iDrive എന്തല്ല</h2><p>iDrive ഏതെങ്കിലും സർക്കാർ, RTO, മോട്ടോർ വാഹന വകുപ്പ്, Parivahan എന്നിവയുമായി ബന്ധപ്പെട്ടതല്ല. ഇവിടത്തെ മോക്ക് ടെസ്റ്റുകൾ പരിശീലനത്തിന് മാത്രമാണ്; ഔദ്യോഗിക ടെസ്റ്റ് അല്ല. ലൈസൻസ് അപേക്ഷകൾക്കും ഔദ്യോഗിക നിയമങ്ങൾക്കും സർക്കാർ സൈറ്റുകൾ നോക്കുക. iDrive ഒരു ഡ്രൈവിങ് പരിശീലകനോ റോഡിലെ പരിശീലനമോ മാറ്റിസ്ഥാപിക്കുന്നില്ല.</p>
 <h2>ഉള്ളടക്കം എങ്ങനെ തയ്യാറാക്കുന്നു</h2><p>നിയമപരമായ പ്രസ്താവനകൾ പ്രസിദ്ധീകരിച്ച വിജ്ഞാപനങ്ങളെയും ചട്ടങ്ങളെയും ആധാരമാക്കിയതാണ്; ഓരോന്നിനും ഉറവിടവും പരിശോധിച്ച തീയതിയും പാഠത്തിൽ കാണിക്കുന്നു. പിഴത്തുകകൾ മാറിക്കൊണ്ടിരിക്കുന്നതിനാൽ ഞങ്ങൾ അവ പ്രസിദ്ധീകരിക്കുന്നില്ല. "റോഡിൽ നിന്ന്" കഥകൾ ഉദാഹരണങ്ങൾ മാത്രമാണ്. AI ഇൻസ്ട്രക്ടറുടെ ഉത്തരങ്ങൾ iDrive പാഠങ്ങളെ ആധാരമാക്കിയതാണെങ്കിലും തെറ്റാകാം - പ്രധാനപ്പെട്ട കാര്യങ്ങൾ ഉറവിടത്തിൽ പരിശോധിക്കുക.</p>
 <p>ഒരു തെറ്റ് കണ്ടാൽ ദയവായി അറിയിക്കുക; ഞങ്ങൾ അത് തിരുത്തും.</p>{_contact(lang)}"""
@@ -42,7 +45,7 @@ def _about(lang: str) -> tuple[str, str, str]:
     t = "About iDrive"
     d = "iDrive is a free, independent driving-theory study tool for India and Kerala. It is not a government service."
     b = f"""<h1>{t}</h1><p class="answer">{d}</p>
-<h2>What iDrive is</h2><p>An interactive school that explains road signs, traffic rules, hazard perception and vehicle science in plain language, with every explanation in English and Malayalam. It helps you prepare for the learner licence test and, more importantly, to drive safely.</p>
+<h2>What iDrive is</h2><p>An interactive school that explains road signs, traffic rules, hazard perception and vehicle science in plain language, with explanations in English, Malayalam, Tamil, Hindi, Kannada and Telugu. It helps you prepare for the learner licence test and, more importantly, to drive safely.</p>
 <h2>What iDrive is not</h2><p>iDrive is not affiliated with any government, RTO, Motor Vehicles Department or Parivahan. The mock tests here are practice only, not the official test. For licence applications and the official text of the law, use the government sites. iDrive does not replace a driving instructor or supervised practice on the road.</p>
 <h2>How the content is made</h2><p>Legal statements are based on published notifications and rules; each one shows its source and the date it was last checked, inside the lesson. We do not publish fine amounts, because they change. "From the road" stories are illustrative. The AI instructor's answers are grounded in iDrive's lessons but can still be wrong - check anything important against the source.</p>
 <p>If you find a mistake, please tell us and we will correct it.</p>{_contact(lang)}"""
@@ -131,6 +134,31 @@ def _install(lang: str) -> tuple[str, str, str]:
 _PAGES = {"about": _about, "privacy": _privacy, "terms": _terms, "install": _install}
 
 
+@lru_cache(maxsize=1)
+def _translations() -> dict:
+    path = Path(__file__).resolve().parents[1] / "data" / "trust_translations.json"
+    try:
+        return json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return {}
+
+
 def render(name: str, lang: str) -> Optional[tuple[str, str, str]]:
-    fn = _PAGES.get(name)
-    return fn("ml" if lang == "ml" else "en") if fn else None
+    if name not in _PAGES:
+        return None
+    if lang == "ml":
+        return _PAGES[name]("ml")
+    locale = lang if lang in ("en", "ta", "hi", "kn", "te") else "en"
+    page = _translations().get("pages", {}).get(name, {}).get(locale)
+    if not page:
+        return _PAGES[name]("en")
+    blocks = _translations().get("blocks", {})
+    body = page["body"]
+    body = body.replace("{{ANALYTICS_BLOCK}}", blocks.get("analytics_on" if (get_settings().ga_measurement_id or get_settings().ads_id) else "analytics_off", {}).get(locale, ""))
+    play = get_settings().play_store_url
+    play_html = blocks.get("play", {}).get(locale, "").replace("{{PLAY_URL}}", _e(play)) if play else ""
+    body = body.replace("{{PLAY_BLOCK}}", play_html)
+    mail = get_settings().contact_email
+    contact_html = blocks.get("contact", {}).get(locale, "").replace("{{EMAIL}}", _e(mail)) if mail else ""
+    body = body.replace("{{CONTACT_BLOCK}}", contact_html)
+    return page["title"], page["description"], body

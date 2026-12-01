@@ -37,10 +37,8 @@ python tools/visual_check.py --base http://localhost:5000 --out shots
 Re-extract content after editing `Sadak Saathi.html`:
 
 ```bash
-node tools/extract_data.mjs   # or: make extract - rewrites app/data/*.json
-python tools/translate_tamil_all.py # rebuilds Tamil translations after extraction
-python tools/translate_indic_all.py kn 4 # rebuilds Kannada translations
-python tools/translate_indic_all.py te 5 # rebuilds Telugu translations
+make extract-localized # extracts source and rebuilds Tamil, Hindi, Kannada and Telugu overlays
+# Requires network access for the translation passes. Do not deploy after `make extract` alone.
 ```
 
 ## Architecture

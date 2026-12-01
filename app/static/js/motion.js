@@ -195,7 +195,7 @@ M.roadScene = (host) => {
   if (!host) return;
   const dashX = [0, 80, 160, 240, 320, 400, 480, 560, 640];
   const stars = [[60, 22], [140, 12], [230, 30], [330, 16], [420, 26], [520, 14], [610, 24], [690, 10]];
-  host.innerHTML = `<svg viewBox="0 0 720 190" role="img" aria-label="Animated night road">
+  host.innerHTML = `<svg viewBox="0 0 720 190" role="img" aria-label="${I18n.attr(I18n.u("nightRoadAlt"))}">
     <defs>
       <linearGradient id="hs" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0a0e24"/><stop offset=".7" stop-color="#141a3e"/><stop offset="1" stop-color="#0a0d20"/></linearGradient>
       <linearGradient id="rd" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#151a30"/><stop offset="1" stop-color="#0b0e1c"/></linearGradient>
@@ -218,8 +218,12 @@ M.roadScene = (host) => {
       <g class="fsign" transform="translate(300,100) scale(.42)"><rect x="46" y="88" width="8" height="46" fill="#232a4a"/><circle cx="50" cy="50" r="44" fill="#0d1120" stroke="#fbbf24" stroke-width="7"/><circle cx="50" cy="50" r="38" fill="#f8fafc"/><rect x="18" y="42" width="64" height="16" rx="3" fill="#d4202c"/></g>
       <g class="fsign" transform="translate(430,108) scale(.34)"><rect x="46" y="86" width="8" height="48" fill="#232a4a"/><path d="M8 16H92L50 92Z" fill="#f8fafc" stroke="#d4202c" stroke-width="9" stroke-linejoin="round"/></g>
     </g>
+    <!-- Paint the headlight beam after the signs so the light visibly passes in front of them. -->
+    <g class="headlight-beam">
+      <path d="M54 128 L150 112 L150 150 L54 146 Z" fill="url(#beam)" opacity=".9"/>
+      <path d="M54 128 L150 112 L150 150 L54 146 Z" fill="#fbbf24" opacity=".12"/>
+    </g>
     <g class="car">
-      <path d="M54 128 L96 120 L96 142 L54 146 Z" fill="url(#beam)"/>
       <rect x="0" y="126" width="54" height="22" rx="8" fill="#7c6cff"/>
       <rect x="9" y="115" width="32" height="16" rx="6" fill="#5b48f2"/>
       <rect x="14" y="118" width="10" height="8" rx="2" fill="#38bdf8" opacity=".85"/>
@@ -229,10 +233,11 @@ M.roadScene = (host) => {
     </g>
   </svg>`;
   if (M.reduced() || !G) return;
-  const car = host.querySelector(".car"), dashes = host.querySelectorAll(".dashes rect"),
-        stars2 = host.querySelectorAll(".stars circle");
+  const car = host.querySelector(".car"), beam = host.querySelector(".headlight-beam"),
+        dashes = host.querySelectorAll(".dashes rect"), stars2 = host.querySelectorAll(".stars circle");
   G.to(dashes, { x: -80, duration: .9, ease: "none", repeat: -1 });
-  G.fromTo(car, { x: -140 }, { x: 820, duration: 8, ease: "none", repeat: -1, repeatDelay: 2.2 });
+  // Keep the beam perfectly aligned with the car while retaining its foreground paint order.
+  G.fromTo([beam, car], { x: -140 }, { x: 820, duration: 8, ease: "none", repeat: -1, repeatDelay: 2.2 });
   G.to(stars2, { opacity: .3, duration: 1.6, ease: "sine.inOut", repeat: -1, yoyo: true, stagger: { each: .3, from: "random" } });
 };
 

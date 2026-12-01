@@ -1,4 +1,4 @@
-.PHONY: install dev test extract lint smoke
+.PHONY: install dev test extract extract-localized lint smoke
 
 PY ?= python
 PIP ?= pip
@@ -9,6 +9,13 @@ install:
 
 extract:
 	node tools/extract_data.mjs
+
+# Rebuild all five regional-language overlays after extracting the English/ML source.
+extract-localized: extract
+	python tools/translate_tamil_all.py
+	python tools/translate_hindi_all.py
+	python tools/translate_indic_all.py kn 4
+	python tools/translate_indic_all.py te 5
 
 dev:
 	$(UVICORN) app.main:app --reload --host 127.0.0.1 --port 8000

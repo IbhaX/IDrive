@@ -34,6 +34,9 @@ def test_every_sitemap_path_renders_in_both_languages() -> None:
             assert page.path == p, (p, page.path)
             assert len(page.description) >= 50, (p, lang, page.description)
             assert '<p class="answer">' in page.body or page.static, p
+            scripts = {"ml": r"[ഀ-ൿ]", "ta": r"[஀-௿]", "hi": r"[ऀ-ॿ]", "kn": r"[ಀ-೿]", "te": r"[ఀ-౿]"}
+            if lang in scripts:
+                assert re.search(scripts[lang], page.title + page.body), (p, lang, "no localized script found")
             if lang == "en":
                 assert page.title not in titles, f"title shared by {p} and {titles.get(page.title)}"
                 titles[page.title] = p
@@ -101,7 +104,7 @@ def test_sitemaps_are_valid_xml_with_alternates() -> None:
         assert urls, name
         assert len(urls) <= 50000
         for u in urls[:3]:
-            assert len(u.findall("{http://www.w3.org/1999/xhtml}link")) == 4
+            assert len(u.findall("{http://www.w3.org/1999/xhtml}link")) == 7
         total += len(urls)
     assert total == 6 * len(seo.all_paths())
     assert seo.sitemap("nope") is None
@@ -324,3 +327,41 @@ def test_tamil_page_is_tamil() -> None:
     assert '<html lang="ta">' in markup
     assert f"/sign/{sid}?lang=ta" in markup
     assert re.search(r"[஀-௿]", page.title)
+
+
+def test_trust_pages_render_in_all_six_languages() -> None:
+    from app.web import trust
+
+    for name in ("about", "privacy", "terms", "install"):
+        rendered = {lang: trust.render(name, lang) for lang in ("en", "ml", "ta", "hi", "kn", "te")}
+        assert all(rendered.values()), name
+        script_patterns = {"ml": r"[ഀ-ൿ]", "ta": r"[஀-௿]", "hi": r"[ऀ-ॿ]", "kn": r"[ಀ-೿]", "te": r"[ఀ-౿]"}
+        for lang, page in rendered.items():
+            title, description, body = page
+            assert title.strip() and description.strip() and body.strip(), (name, lang)
+            assert "{{" not in body, (name, lang, "unresolved translation placeholder")
+            if lang in script_patterns:
+                assert re.search(script_patterns[lang], title + description + body), (name, lang, "missing localized script")
+        for lang in ("ta", "hi", "kn", "te"):
+            assert rendered[lang][0] != rendered["en"][0], (name, lang, "title fell back to English")
+    translations = trust._translations()
+    for key in ("contact", "play", "analytics_on", "analytics_off"):
+        for lang in ("en", "ml", "ta", "hi", "kn", "te"):
+            assert translations["blocks"][key][lang].strip(), (key, lang)
+
+
+def test_seo_dynamic_copy_has_all_language_translations() -> None:
+    from app.web import seo
+
+    for english, malayalam in seo.GAME_TRAINS.values():
+        for lang in ("ta", "hi", "kn", "te"):
+            assert seo.T(english, malayalam, lang) != english, (lang, english)
+    english = f"Driving games: {len(seo.GAME_IDS)} games for reaction time and road logic"
+    assert seo.T(english, "മലയാളം വിവരണം", "ta") != english
+    translations = seo._seo_translations()
+    for source, locales in translations.items():
+        if source == "_templates":
+            for template in locales:
+                assert all(template["translations"].get(lang) for lang in ("ta", "hi", "kn", "te"))
+        else:
+            assert all(locales.get(lang) for lang in ("ta", "hi", "kn", "te")), source

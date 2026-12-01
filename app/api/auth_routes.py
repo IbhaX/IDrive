@@ -24,6 +24,68 @@ from app.services import auth as auth_service
 
 router = APIRouter(prefix="/api/auth", tags=["auth"])
 
+def _ibhax_sso_identity(request: Request) -> dict | None:
+    import os, json, base64, hashlib, hmac
+    secret = get_settings().ibhax_sso_secret
+    token = request.cookies.get("ibhax_sso", "")
+    if not secret or "." not in token:
+        return None
+    raw, sig = token.rsplit(".", 1)
+    expected = base64.urlsafe_b64encode(hmac.new(secret.encode(), raw.encode(), hashlib.sha256).digest()).rstrip(b"=").decode("ascii")
+    if not hmac.compare_digest(sig, expected):
+        return None
+    try:
+        payload = json.loads(base64.urlsafe_b64decode(raw + "=" * (-len(raw) % 4)))
+        from datetime import datetime, timezone
+        if payload.get("iss") != "https://ibhax.com" or int(payload.get("exp", 0)) < int(datetime.now(timezone.utc).timestamp()):
+            return None
+        if payload.get("email_verified") is not True or not payload.get("email") or not payload.get("sub"):
+            return None
+        return payload
+    except (ValueError, TypeError, json.JSONDecodeError):
+        return None
+
+
+async def _assert_central_session(request: Request) -> None:
+    """Require the central iAuth session to remain active before issuing an app session."""
+    token = request.cookies.get("ibhax_sso", "")
+    if not token:
+        raise HTTPException(401, "IbhaX identity session missing")
+    import httpx
+    try:
+        async with httpx.AsyncClient(timeout=3) as client:
+            result = await client.post("http://127.0.0.1:8007/api/v1/introspect", json={"token": token})
+        if result.status_code != 200:
+            raise HTTPException(401, "IbhaX identity session expired or revoked")
+    except httpx.HTTPError as exc:
+        raise HTTPException(503, "Central identity service unavailable") from exc
+
+
+@router.post("/sso", response_model=AuthOut)
+async def sso_exchange(request: Request, db: DbDep) -> AuthOut:
+    """Create a local basic-user account/session from the central SSO identity."""
+    from sqlalchemy import select
+    claims = _ibhax_sso_identity(request)
+    if claims:
+        await _assert_central_session(request)
+    if not claims:
+        raise HTTPException(401, "IbhaX session missing or expired")
+    email = str(claims["email"]).strip().lower()
+    user = await db.scalar(select(User).where(User.email == email))
+    if user is None:
+        from app.security import hash_password
+        user = User(email=email, password_hash=hash_password(secrets.token_urlsafe(32)),
+                    name=str(claims.get("name") or email.split("@")[0])[:128],
+                    role="user", status="active")
+        db.add(user)
+        await db.flush()
+    if user.status == "blocked":
+        raise _BLOCKED
+    await auth_service.sync_admin(db, user)
+    token = await auth_service.create_session(db, user.id, request.headers.get("user-agent", ""))
+    return AuthOut(token=token, user=_user_out(user))
+
+
 limiter = Limiter(key_func=get_remote_address)
 
 
@@ -72,10 +134,9 @@ async def login(request: Request, body: LoginIn, db: DbDep) -> AuthOut:
 
 @router.post("/logout", response_model=OkOut)
 async def logout(
-    db: DbDep, authorization: Annotated[Optional[str], Header()] = None
+    request: Request, db: DbDep, authorization: Annotated[Optional[str], Header()] = None
 ) -> OkOut:
     from app.api.deps import _bearer
-
     await auth_service.logout(db, _bearer(authorization))
     return OkOut()
 

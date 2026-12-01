@@ -5,7 +5,7 @@
 "use strict";
 const H = {};
 const u = (k, o) => I18n.u(k, o);
-const e = (s) => I18n.X(s);   // strings are escaped; [en, ml] pairs render bilingually
+const e = (s) => I18n.X(s);   // strings are escaped; localized arrays render in the selected language
 
 H.view = async (app) => {
   app.innerHTML = `<section class="panel"><div class="skel"><i style="height:240px"></i></div></section>`;

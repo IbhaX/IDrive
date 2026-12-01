@@ -251,6 +251,19 @@ async def shell() -> Response:
 
 # ---------- every page: server-rendered content inside the app shell ----------
 
+
+@app.get("/sso/logout-frame", include_in_schema=False)
+async def sso_logout_frame():
+    from fastapi.responses import HTMLResponse
+    return HTMLResponse("""<!doctype html><script>
+    (async function(){
+      var t=localStorage.getItem('idrive-auth')||'';
+      try{await fetch('/api/auth/logout',{method:'POST',headers:t?{'Authorization':'Bearer '+t}:{}})}catch(e){}
+      localStorage.removeItem('idrive-auth');localStorage.removeItem('idrive-user');
+      parent.postMessage({type:'ibhax-logout-complete',service:'idrive'},'https://ibhax.com');
+    })();</script>""",headers={"Cache-Control":"no-store"})
+
+
 @app.get("/{path:path}", include_in_schema=False)
 async def page(path: str, request: Request) -> Response:
     if path.startswith(("api/", "static/", "models/")):
@@ -261,5 +274,8 @@ async def page(path: str, request: Request) -> Response:
         q = f"?{request.url.query}" if request.url.query else ""
         return RedirectResponse(clean + q, status_code=301)
     pg = seo.resolve(clean, lang) or seo.not_found(lang)
+    if pg.status == 404 and "text/html" in request.headers.get("accept", ""):
+        return FileResponse("/var/www/ibhax-404/index.html", status_code=404,
+                            headers={"Cache-Control": "no-store", "X-Robots-Tag": "noindex, nofollow"})
     return HTMLResponse(seo.inject(shell_markup(static_dir), pg, lang), status_code=pg.status,
                         headers={"Cache-Control": "no-cache"})

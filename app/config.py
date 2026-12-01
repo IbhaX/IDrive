@@ -46,6 +46,7 @@ class Settings(BaseSettings):
     # Admins can also promote other users from the admin panel.
     admin_emails: str = ""
     google_client_secret: str = ""
+    ibhax_sso_secret: str = ""
 
     # AI instructor via OpenRouter (or any OpenAI-compatible API). Set in the
     # root .env as OPENROUTER_API_KEY / OPENROUTER_MODEL (AI_* names also

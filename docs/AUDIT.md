@@ -10,8 +10,8 @@ Audit date: 2026-11-25 · Base commit: `bf8954d`
 | Auth | Email/password (pbkdf2 + pepper), hashed bearer sessions (30 d), optional Google ID-token sign-in. Solid. |
 | Progress | One JSON blob per user, optimistic-concurrency versioning, 409 → client re-merge. `ProgressData` allows extra keys, so new progress fields need no migration. |
 | Exams | Server-built 30-question mock papers; answer key never leaves the server. Practice sets + sign quiz ship answers by design. Well tested. |
-| Content | Generated from `Sadak Saathi.html` by `tools/extract_data.mjs`: 255 signs (incl. 30 dashboard lights, 17 controls), 9 categories, 18 bilingual theory articles, 471 bilingual MCQs, 83 glossary terms. |
-| Frontend | Vanilla JS modules, no build step, hash routing, event delegation via `data-*` attributes, bilingual helpers, GSAP vendored (Flip, ScrollTrigger, DrawSVG, MotionPath, CustomEase). "Aurora" dark/light design system. |
+| Content | Generated from `Sadak Saathi.html` by `tools/extract_data.mjs`: 255 signs (incl. 30 dashboard lights, 17 controls), 9 categories, 18 theory articles and 471 MCQs with six-language text, plus 83 glossary terms. |
+| Frontend | Vanilla JS modules, no build step, hash routing, event delegation via `data-*` attributes, six-language and bilingual-mode helpers, GSAP vendored (Flip, ScrollTrigger, DrawSVG, MotionPath, CustomEase). "Aurora" dark/light design system. |
 | Tests | 43 pytest tests (unit, API contract, extraction-drift guard) + `tools/smoke.py`. No browser/visual tests. |
 | Deploy | Dockerfile (non-root), env-driven config, production pepper check. |
 
