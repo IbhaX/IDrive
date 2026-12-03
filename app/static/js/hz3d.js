@@ -807,7 +807,7 @@ H3.mount = (canvas, scen, state, opts = {}) => {
     const L = (a, b2) => a.map((v, i) => v + (b2[i] - v) * t);
     return { eye: L(f.eye, to.eye), at: L(f.at, to.at), fov: f.fov + (to.fov - f.fov) * t };
   };
-  let shakeT = 0;
+  let shakeT = 0, crashT = 0, crashInt = 0, crashTilt = 0, crashGlows = [];
 
   /* --- state, timing --- */
   let lastCull = null, scroll = 0, spd = 0, spdTo = 0, spdRate = 1, raf = 0, last = performance.now(), time = 0, alive = true, lastVP = null, lastMirror = null, dirty = true;
@@ -963,6 +963,7 @@ H3.mount = (canvas, scen, state, opts = {}) => {
       if ((glowOn || brake) && facing < -0.15) o.lights.tail.forEach((l) => glow(lightWorld(o, l, o.X, o.Z, o.Y), (brake ? 0.75 : 0.4) * fogK, brake ? [0.9, 0.05, 0.03] : [0.35, 0.02, 0.01]));
     });
     if (!opt.mirror && (glowOn || state.egoBrake)) { const e = egoPos(); ego.lights.tail.forEach((l) => glow(lightWorld(ego, l, e.X, e.Z, 0), state.egoBrake ? 0.7 : 0.35, state.egoBrake ? [0.9, 0.05, 0.03] : [0.3, 0.02, 0.01])); }
+    if (!opt.mirror) crashGlows.forEach(g => { const a = g.life / g.max; glow([g.x, g.y, g.z], g.size * (1 + (1 - a) * 2), [g.col[0] * a, g.col[1] * a, g.col[2] * a]); });
     if (glowOn) decor.forEach((d) => { if (d.lamp == null) return; const zz = wrapZ(d.z); if (opt.cullZ != null && zz > opt.cullZ) return; glow([d.x + d.lamp, 7.1, zz], scen.mood === "fog" ? 1.1 : 1.4, scen.mood === "fog" ? [0.22, 0.2, 0.16] : [0.55, 0.42, 0.22]); });
     /* rain */
     if (RAIN) {
@@ -992,6 +993,8 @@ H3.mount = (canvas, scen, state, opts = {}) => {
     scroll += spd * BASE_MS * dt;
     if (camT < 1) camT = Math.min(1, camT + dt / 0.8);
     if (shakeT > 0) shakeT = Math.max(0, shakeT - dt);
+    if (crashT > 0) { crashT = Math.max(0, crashT - dt); crashTilt *= 0.96; }
+    crashGlows = crashGlows.filter(g => { g.life -= dt; return g.life > 0; });
     if (opts.onSpeed) opts.onSpeed(spd);
     actorFrames(); solveContacts();
     if (RAIN) {
@@ -1021,9 +1024,9 @@ H3.mount = (canvas, scen, state, opts = {}) => {
     }
     /* main view */
     const cam = camNow(), e = egoPos();
-    const sh = shakeT > 0 ? shakeT * 0.25 : 0;
+    const sh = (shakeT > 0 ? shakeT * 0.25 : 0) + (crashT > 0 ? crashT * crashInt * 0.6 : 0);
     const asp = W.w / W.h, port = camKey === "drive" ? Math.max(0, Math.min(1, (1.2 - asp) / 0.45)) : 0;   // tall screens: pull back
-    const eye = [e.X + cam.eye[0] + (Math.random() - 0.5) * sh, cam.eye[1] + port * 1.1 + (Math.random() - 0.5) * sh, e.Z + cam.eye[2] + port * 3.2];
+    const eye = [e.X + cam.eye[0] + (Math.random() - 0.5) * sh + crashTilt * 0.3, cam.eye[1] + port * 1.1 + (Math.random() - 0.5) * sh - Math.abs(crashTilt) * 0.15, e.Z + cam.eye[2] + port * 3.2];
     const at = [e.X * 0.55 + cam.at[0], cam.at[1], e.Z + cam.at[2]];
     if (camKey === "top") { eye[0] = cam.eye[0]; at[0] = cam.at[0]; }
     const fov = (cam.fov + port * 10 + (camKey === "top" && asp < 1 ? 14 : 0)) * Math.PI / 180;
@@ -1067,6 +1070,15 @@ H3.mount = (canvas, scen, state, opts = {}) => {
     get viewKey() { return camKey; },
     speed(v, secs = 0.5) { spdTo = v; spdRate = secs > 0 ? 3 / secs : 1000; if (secs <= 0) spd = v; },
     shake() { shakeT = 0.6; },
+    crash(intensity = 1) {
+      crashT = 1.2 * intensity; crashInt = intensity; crashTilt = (Math.random() > 0.5 ? 1 : -1) * intensity;
+      shakeT = Math.max(shakeT, 0.9 * intensity);
+      const e = egoPos();
+      for (let i = 0; i < 8; i++) {
+        crashGlows.push({ x: e.X + (Math.random() - 0.5) * 1.5, y: 0.3 + Math.random() * 1.2, z: e.Z - 2.2 + (Math.random() - 0.5) * 1.5, size: 0.4 + Math.random() * 0.6, col: i < 4 ? [1, 0.3 + Math.random() * 0.3, 0.05] : [1, 0.7 + Math.random() * 0.2, 0.1], life: 0.4 + Math.random() * 0.8, max: 0.4 + Math.random() * 0.8 });
+      }
+      dirty = true;
+    },
     /* nearest actor to a tap, in the main view or the mirror */
     pick(cx, cy) {
       if (!lastVP) return null;

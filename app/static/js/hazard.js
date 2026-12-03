@@ -242,23 +242,44 @@ H.choose = (i) => {
   const hr = facing(hz, hz.tx, hz.ty, hz.then[0], hz.then[1]);
   const back = () => { if (H.st === st && st.phase === "result") H.playBtn(true, "tryAgain"); };
   if (!G || Motion.reduced()) { place(hz.id, hz.then[0], hz.then[1], hr); back(); return; }
-  setTimeout(back, ok ? 2000 : 2300);
+  setTimeout(back, ok ? 2000 : 3200);
   Motion.scoped(() => {
     const o = { x: hz.tx, y: hz.ty };
     const moves = hz.kind === "ped" && Math.hypot(hz.then[0] - hz.tx, hz.then[1] - hz.ty) > 2;
     if (moves) walk(hz.id, true);
-    G.to(o, { x: hz.then[0], y: hz.then[1], duration: 1.6, ease: "power1.inOut", onUpdate: () => place(hz.id, o.x, o.y, hr), onComplete: () => walk(hz.id, false) });
-    if (st.dashTl) G.to(st.dashTl, { timeScale: ok ? 0 : 1.4, duration: ok ? 1.2 : .3, ease: "power2.out" });
     if (ok) {
+      /* correct: smooth controlled stop */
+      G.to(o, { x: hz.then[0], y: hz.then[1], duration: 1.6, ease: "power1.inOut", onUpdate: () => place(hz.id, o.x, o.y, hr), onComplete: () => walk(hz.id, false) });
+      if (st.dashTl) G.to(st.dashTl, { timeScale: 0, duration: 1.2, ease: "power2.out" });
       Motion.confetti();
       if (H.gl) { H.state.egoBrake = true; H.gl.speed(0.3, 0.25); G.delayedCall(0.35, () => H.gl && H.gl.speed(0, 1.1)); }
     } else {
-      G.fromTo("#hzFlash", { opacity: 0 }, { opacity: .35, duration: .18, yoyo: true, repeat: 3 });
-      G.to("#hzEgo", { y: -40, duration: 1, ease: "power1.in" });
+      /* wrong: dramatic crash sequence */
+      /* 1. hazard moves into our path */
+      G.to(o, { x: hz.then[0], y: hz.then[1], duration: 1.0, ease: "power2.in", onUpdate: () => place(hz.id, o.x, o.y, hr), onComplete: () => walk(hz.id, false) });
+      if (st.dashTl) G.to(st.dashTl, { timeScale: 1.6, duration: 0.2, ease: "none" });
+      /* 2. SVG: ego charges forward, red flash on impact */
+      G.to("#hzEgo", { y: -60, duration: 1.2, ease: "power2.in" });
+      G.fromTo("#hzFlash", { opacity: 0 }, { opacity: .5, duration: .12, yoyo: true, repeat: 5, delay: 0.9 });
+      /* 3. 3D: accelerate briefly, then late brake, then crash impact */
       if (H.gl) {
-        H.gl.speed(1.3, 0.3);
-        G.to(H.state.ego, { y: -40, duration: 1, ease: "power1.in", onComplete: () => { if (H.gl) { H.gl.shake(); H.gl.speed(0, 0.25); } } });
-        G.fromTo("#hz3Flash", { opacity: 0 }, { opacity: .55, duration: .18, yoyo: true, repeat: 3, delay: .6 });
+        /* speed up - driver didn't react */
+        H.gl.speed(1.4, 0.2);
+        /* late panic brake at 0.5s */
+        G.delayedCall(0.5, () => { if (H.gl) { H.state.egoBrake = true; H.gl.speed(0.8, 0.3); } });
+        /* ego rushes forward into hazard */
+        G.to(H.state.ego, { y: -60, duration: 1.2, ease: "power2.in" });
+        /* impact at ~1s */
+        G.delayedCall(0.95, () => {
+          if (!H.gl) return;
+          H.gl.crash(1.2);
+          H.gl.speed(0, 0.15);
+          if (st.dashTl) G.to(st.dashTl, { timeScale: 0, duration: 0.1 });
+        });
+        /* 3D red flash on impact */
+        G.fromTo("#hz3Flash", { opacity: 0 }, { opacity: .7, duration: .1, yoyo: true, repeat: 5, delay: 0.9 });
+        /* second smaller aftershock */
+        G.delayedCall(1.6, () => { if (H.gl) H.gl.shake(); });
       }
     }
   });
