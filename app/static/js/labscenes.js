@@ -91,7 +91,7 @@ def("stopping", {
       S.car(x, sc.z(m) + 2.1, { color: i ? "#0ea5e9" : YOU, brake: tau >= st.rt && p > 0 });
       S.label("t" + i, [x + 1.2, 0.4, sc.z(cc.total)], `${tt("surf_" + l[0])} · <b>${fx(cc.total)} m</b>`, "tag");
       const imp = Labs.impact(st.kmh, st.rt, l[1], st.hz);
-      if (p >= 1 && imp > 0) S.glow([x, 0.8, sc.z(st.hz)], 2.2, [1, 0.15, 0.1]);
+      if (p >= 1 && imp > 0) { S.glow([x, 0.8, sc.z(st.hz)], 2.2, [1, 0.15, 0.1]); S.crash([x, 0.8, sc.z(st.hz)], 1.2); }
     });
     S.person(0, sc.z(st.hz), { id: "kid1", yaw: Math.PI / 2 });
     S.ring(0, sc.z(st.hz), 1.4, BAD, 0.85);
@@ -125,7 +125,7 @@ def("following", {
     S.car(LL, sc.z(f.xy) + 2.15, { color: YOU, brake: !c.idle && f.t >= c.st.rt });
     distStrip(S, LL + 1.2, sc.z(0) + 2.15, sc.z(r.react) + 2.15, REACT);
     S.label("gap", [LL, 1.9, (sc.z(f.xl) + sc.z(f.xy)) / 2], `${fx(Math.max(0, gapM))} m`, gapM < 1 ? "bad big" : "tag");
-    if (!c.idle && c.t >= 1 && r.hit) { S.glow([LL, 0.9, sc.z(last.xl)], 2.6, [1, 0.25, 0.1]); S.label("hit", [LL, 2.6, sc.z(last.xl)], `💥 ${Math.round(r.impact)} km/h`, "bad big"); }
+    if (!c.idle && c.t >= 1 && r.hit) { S.glow([LL, 0.9, sc.z(last.xl)], 2.6, [1, 0.25, 0.1]); S.crash([LL, 0.9, sc.z(last.xl)], Math.min(1.5, r.impact / 40)); S.label("hit", [LL, 2.6, sc.z(last.xl)], `💥 ${Math.round(r.impact)} km/h`, "bad big"); }
     along(S, 12, sc.z(span));
   },
 });
@@ -207,7 +207,7 @@ def("abs", {
       else if (st.abs === "on" && st.pedal >= 30) for (let z = 4; z > cz + 1.3; z -= 1.4) [-0.8, 0.8].forEach((dx) => S.strip(LL + dx - 0.12, z - 0.6, LL + dx + 0.12, z, "#111111", 0.35, 0.014));
     }
     S.car(cx, cz, { color: YOU, yaw: Math.atan2(nx - cx, -(nz - cz)), brake: st.pedal > 0 && p > 0 });
-    if (!ok && p >= 1 && !c.idle) S.glow([LL, 0.6, -15], 2.2, [1, 0.3, 0.1]);
+    if (!ok && p >= 1 && !c.idle) { S.glow([LL, 0.6, -15], 2.2, [1, 0.3, 0.1]); S.crash([LL, 0.6, -15], 1.0); }
     S.label("s", [cx, 2.2, cz], `${tt(ok ? "abCanSteer" : "abNoSteer")}`, ok ? "good" : "bad");
     S.label("c", [LL, 1.3, -16], "⚠", "bad");
     S.label("d", [cx + 1.5, 0.4, cz - 4], `${tt("abStop")}: <b>${isFinite(r.stop) ? fx(r.stop) + " m" : "-"}</b>`, "tag");
@@ -285,6 +285,7 @@ def("headlights", {
     if (st.glare === "yes") { S.car(LR, sc.z(span * 0.8), { yaw: Math.PI, color: "#475569" }); [-0.6, 0.6].forEach((dx) => S.glow([LR + dx, 0.7, sc.z(span * 0.8) + 2.2], 3.2, [1, 0.95, 0.8])); }
     distStrip(S, LL + 1.2, sc.z(0), sc.z(cc.react), REACT); distStrip(S, LL + 1.2, sc.z(cc.react), sc.z(cc.stop), BRAKE);
     S.strip(LL - 1.6, sc.z(cc.D) - 0.1, LL + 1.6, sc.z(cc.D) + 0.1, "#fde68a", 0.8);
+    if (p >= 1 && !cc.ok && !c.idle) { S.glow([LL, 0.8, sc.z(cc.D)], 2.4, [1, 0.2, 0.1]); S.crash([LL, 0.8, sc.z(cc.D)], 1.1); }
     S.label("see", [LL - 1.6, 0.4, sc.z(cc.D)], tt("hlSee", { m: Math.round(cc.D) }), "tag");
     S.label("stop", [LL + 1.4, 0.4, sc.z(cc.stop)], `${tt("totalDist")} <b>${fx(cc.stop)} m</b>`, cc.ok ? "good" : "bad");
     along(S, 12, sc.z(span), 1, 0.8);
@@ -301,7 +302,7 @@ def("fog", {
     const blink = Math.sin(c.time * 7) > 0; S.live();
     if (blink) [-0.64, 0.64].forEach((dx) => S.glow([LL + dx, 0.8, lz + 2.2], 0.9, [1, 0.55, 0.05]));
     const z = 4 + 2.2 - Math.min(r.stop, st.vis - 0.3) * p;
-    if (p >= 1 && r.stop > st.vis && !c.idle) S.glow([LL, 0.8, 4 - st.vis], 2.4, [1, 0.25, 0.1]);
+    if (p >= 1 && r.stop > st.vis && !c.idle) { S.glow([LL, 0.8, 4 - st.vis], 2.4, [1, 0.25, 0.1]); S.crash([LL, 0.8, 4 - st.vis], 1.1); }
     S.car(LL, z, { color: YOU, brake: p > 0.3 });
     distStrip(S, LL + 1.25, 4, 4 - r.stop, r.stop <= st.vis ? GOOD : BAD);
     S.label("vis", [LL, 2.4, lz], `${tt("fgStopped")} · ${st.vis} m`, "tag");
@@ -524,7 +525,7 @@ def("gap", {
     const crash = !c.idle && tau >= tc;
     S.car(LL, cz, { color: YOU });
     S.car(ox, -w * 0.72, { yaw: Math.PI / 2, color: "#dc2626", brake: crash });
-    if (crash) S.glow([LL, 0.8, -w * 0.72], 2.6, [1, 0.25, 0.1]);
+    if (crash) { S.glow([LL, 0.8, -w * 0.72], 2.6, [1, 0.25, 0.1]); S.crash([LL, 0.8, -w * 0.72], 1.4); }
     S.strip(-st.dist, -w - 0.6, 0, -w - 0.3, r.tta - r.need < 2 ? BAD : GOOD, 0.9);
     S.label("d", [-st.dist / 2, 0.4, -w - 0.5], `${st.dist} m · <b>${fx(r.tta, 1)} s</b>`, r.tta - r.need < 1 ? "bad" : r.tta - r.need < 2 ? "warn" : "good");
     S.label("n", [LL, 2.3, cz], `${tt("gpNeed")} ${fx(r.need, 1)} s`, "tag");
@@ -576,7 +577,7 @@ def("lean", {
     if (slide) { const k = (p - 0.7) / 0.3; d = dTarget + (1.35 - dTarget) * k; x = LL + 1.2 * k; }
     S.car(x, 0, { kind: "bike", color: "#dc2626", id: "ln", roll: d });
     S.car(LL, 0, { kind: "bike", color: "#94a3b8", id: "ln2", roll: lim, alpha: 0.22, shadow: false });
-    if (slide) S.glow([x, 0.2, 0], 1.6, [1, 0.3, 0.1]);
+    if (slide) { S.glow([x, 0.2, 0], 1.6, [1, 0.3, 0.1]); S.crash([x, 0.2, 0], 0.7); }
     S.label("a", [LL - 1.2, 1.6, 0], `<b>${Math.round(d * 180 / Math.PI)}°</b> / ${tt("lnLimit")} ${Math.round(r.lim)}°`, sayCls(r));
     S.cam([LL, 1.3, -5.6], [LL - 0.4, 0.8, 0], 40);
   },
@@ -609,7 +610,7 @@ def("doorzone", {
     let bz = 9 - 18 * p;
     if (hit && bz < 1.05) bz = 1.05;
     S.car(bx, bz, { kind: "cycle", id: "dzc", roll: hit && bz <= 1.05 ? 0.5 : 0, solid: false });
-    if (hit && bz <= 1.05 && !c.idle) S.glow([bx, 1, 0.3], 2, [1, 0.25, 0.1]);
+    if (hit && bz <= 1.05 && !c.idle) { S.glow([bx, 1, 0.3], 2, [1, 0.25, 0.1]); S.crash([bx, 1, 0.3], 0.8); }
     S.ring(bx, bz, 1, lvl(cls), 0.95);
     S.rod([x0 + 0.9, 0.05, -4], [bx, 0.05, -4], 0.03, "#facc15");
     S.label("g", [(x0 + 0.9 + bx) / 2, 0.5, -4], `<b>${fx(st.gap, 1)} m</b>`, sayCls(c.r));
@@ -631,7 +632,7 @@ def("energy", {
     S.car(-1, 0, { kind, color: YOU, y, shadow: true, id: "en", scale: st.veh === "suv" ? 1.1 : 1, roll: p >= 1 ? 0.06 : 0 });
     S.strip(-4, -0.06, 3, 0.06, "#facc15", 0.9, hc + 0.02);
     S.box(-4, hc, -0.04, 3, hc + 0.04, 0.04, "#facc15", 0.9);
-    if (p >= 1 && !c.idle) S.glow([-1, 0.6, 0], 4, [1, 0.45, 0.1]);
+    if (p >= 1 && !c.idle) { S.glow([-1, 0.6, 0], 4, [1, 0.45, 0.1]); S.crash([-1, 0.6, 0], Math.min(1.5, v / 15)); }
     S.label("h", [-4, hc + 0.6, 0], `<b>${fx(h)} m</b> · ${tt("enLike", { h: fx(h), f: fx(h / 3) })}`, "big");
     S.cam([-26, Math.max(10, hc * 0.6), 30], [0, hc * 0.45, 0], 42);
   },
@@ -648,7 +649,7 @@ def("seatbelt", {
       const dz = belted ? -0.18 * after : -1.1 * after, dy = belted ? 0 : 0.25 * after;
       S.person(x + 0.36, z - 3.8 + 0.25 + dz, { id: "dummy" + i, color: "#fde047", sit: true, y: -0.45 + dy, lean: belted ? -0.25 * after : -0.7 * after });
       if (belted) S.rod([x + 0.62, 1.38, z - 3.8 + 0.35 + dz], [x + 0.12, 0.65, z - 3.8 + 0.15 + dz], 0.03, "#f97316");
-      if (!belted && after > 0.6) S.glow([x + 0.36, 1.3, z - 3.8 - 0.9], 1.6, [1, 0.2, 0.1]);
+      if (!belted && after > 0.6) { S.glow([x + 0.36, 1.3, z - 3.8 - 0.9], 1.6, [1, 0.2, 0.1]); if (after > 0.8) S.crash([x + 0.36, 1.3, z - 3.8 - 0.9], 0.9); }
       const gv = (belted ? r.gb : r.gu) * p, hgt = gv / r.gu * 3;
       S.cyl(x + (belted ? -2.4 : 2.4), 0, -2, 0.3, Math.max(0.02, hgt), belted ? GOOD : BAD, 0.9);
       S.label("g" + i, [x + (belted ? -2.4 : 2.4), hgt + 0.4, -2], `${tt(belted ? "sbBelted" : "sbUnbelted")} <b>${Math.round(gv)} g</b>`, belted ? "good" : "bad");

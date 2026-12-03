@@ -227,6 +227,17 @@ L3.attach = (viz, id, get) => {
       const k = -eye[1] / d[1];
       return [eye[0] + d[0] * k, eye[2] + d[2] * k];
     },
+    shake(intensity = 1) { shakeT = Math.max(shakeT, 0.6 * intensity); dirty = true; },
+    crash(p, intensity = 1) {
+      crashT = 1.2 * intensity; crashInt = intensity; crashTilt = (Math.random() > 0.5 ? 1 : -1) * intensity;
+      shakeT = Math.max(shakeT, 0.9 * intensity); flashAlpha = 1;
+      for (let i = 0; i < 8; i++) {
+        crashGlows.push({ x: p[0] + (Math.random() - 0.5) * 1.5, y: 0.3 + Math.random() * 1.2, z: p[2] + (Math.random() - 0.5) * 1.5,
+          size: 0.4 + Math.random() * 0.6, col: i < 4 ? [1, 0.3 + Math.random() * 0.3, 0.05] : [1, 0.7 + Math.random() * 0.2, 0.1],
+          life: 0.4 + Math.random() * 0.8, max: 0.4 + Math.random() * 0.8 });
+      }
+      dirty = true;
+    },
   };
 
   /* the big ▶ in the middle: clicks the lab's own run button, hides while
@@ -249,6 +260,9 @@ L3.attach = (viz, id, get) => {
     else api.run(sc.dur || 3);          // the scene's own animation
     setTimeout(syncPlay, 60);
   });
+
+  /* crash / shake effects */
+  let shakeT = 0, crashT = 0, crashInt = 0, crashTilt = 0, crashGlows = [], flashAlpha = 0;
 
   /* run clock */
   let lastContacts = [], runT = 1, runDur = 0, idle = true, dirty = true, alive = true, raf = 0, last = performance.now(), time = 0, lastCam = null;
@@ -301,6 +315,10 @@ L3.attach = (viz, id, get) => {
     const dt = Math.min(0.05, (now - last) / 1000); last = now; time += dt;
     if (runDur > 0) { runT = Math.min(1, runT + dt / runDur); if (runT >= 1) { runDur = 0; syncPlay(); } dirty = true; }
     if ((sc.playing || playHold) && (time % 0.25) < dt) syncPlay();
+    if (shakeT > 0) { shakeT = Math.max(0, shakeT - dt); dirty = true; }
+    if (crashT > 0) { crashT = Math.max(0, crashT - dt); crashTilt *= 0.96; dirty = true; }
+    if (flashAlpha > 0) { flashAlpha = Math.max(0, flashAlpha - dt * 3.5); dirty = true; }
+    crashGlows = crashGlows.filter((g) => { g.life -= dt; return g.life > 0; }); if (crashGlows.length) dirty = true;
     const need = dirty || live || runDur > 0 || !camSettled();
     if (mode === "3d" && visible && !document.hidden && need) render(dt);
     raf = requestAnimationFrame(frame);
@@ -335,7 +353,10 @@ L3.attach = (viz, id, get) => {
     const at = camNow.at, rel = [camNow.eye[0] - at[0], camNow.eye[1] - at[1], camNow.eye[2] - at[2]];
     const dist = Math.hypot(...rel) * orbit.zoom, yaw0 = Math.atan2(rel[0], rel[2]) + orbit.yaw, pit0 = Math.asin(Math.max(-0.99, Math.min(0.99, rel[1] / Math.hypot(...rel)))) + orbit.pitch;
     const pit = Math.max(0.03, Math.min(1.45, pit0));
-    const eye = [at[0] + Math.sin(yaw0) * Math.cos(pit) * dist, at[1] + Math.sin(pit) * dist, at[2] + Math.cos(yaw0) * Math.cos(pit) * dist];
+    const sh = (shakeT > 0 ? shakeT * 0.25 : 0) + (crashT > 0 ? crashT * crashInt * 0.5 : 0);
+    const shX = sh * (Math.sin(time * 47) * 0.7 + Math.sin(time * 71) * 0.3) + (crashT > 0 ? crashTilt * 0.3 : 0);
+    const shY = sh * (Math.sin(time * 59) * 0.6 + Math.cos(time * 83) * 0.4) + (crashT > 0 ? Math.abs(crashTilt) * 0.15 : 0);
+    const eye = [at[0] + Math.sin(yaw0) * Math.cos(pit) * dist + shX, at[1] + Math.sin(pit) * dist + shY, at[2] + Math.cos(yaw0) * Math.cos(pit) * dist];
     const asp = W.w / W.h, fov = (camNow.fov + (asp < 1.1 ? 16 * (1.1 - asp) : 0)) * Math.PI / 180;
     const view = M.look(eye, at, [0, 1, 0]), proj = M.persp(fov, asp, 0.05, 1500), vp = M.mul(proj, view);
     const f = norm([at[0] - eye[0], at[1] - eye[1], at[2] - eye[2]]), rt = norm(cross(f, [0, 1, 0])), upv = cross(rt, f);
@@ -390,6 +411,19 @@ L3.attach = (viz, id, get) => {
       const s = gw.size, m = new Float32Array([rt[0] * s, rt[1] * s, rt[2] * s, 0, upv[0] * s, upv[1] * s, upv[2] * s, 0, 0, 0, 1, 0, gw.p[0], gw.p[1], gw.p[2], 1]);
       gl.uniform4f(P2.u.uCol, gw.c[0], gw.c[1], gw.c[2], 1); gl.uniformMatrix4fv(P2.u.uModel, false, m); gl.bindVertexArray(bbVao.vao); gl.drawArrays(gl.TRIANGLES, 0, 6);
     });
+    /* crash glows (fire/sparks from impact) */
+    crashGlows.forEach((g) => {
+      const a = g.life / g.max, s = g.size * (1 + (1 - a) * 0.5);
+      const m = new Float32Array([rt[0] * s, rt[1] * s, rt[2] * s, 0, upv[0] * s, upv[1] * s, upv[2] * s, 0, 0, 0, 1, 0, g.x, g.y, g.z, 1]);
+      gl.uniform4f(P2.u.uCol, g.col[0] * a, g.col[1] * a, g.col[2] * a, a); gl.uniformMatrix4fv(P2.u.uModel, false, m); gl.bindVertexArray(bbVao.vao); gl.drawArrays(gl.TRIANGLES, 0, 6);
+    });
+    /* red flash overlay on crash impact */
+    if (flashAlpha > 0) {
+      gl.disable(gl.DEPTH_TEST); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+      gl.uniform1i(P2.u.uMode, 3); gl.uniform4f(P2.u.uCol, 1, 0.1, 0.05, flashAlpha * 0.35);
+      gl.uniformMatrix4fv(P2.u.uModel, false, M.t(0, 0, 0)); gl.bindVertexArray(quadVao.vao); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+      gl.enable(gl.DEPTH_TEST);
+    }
     gl.depthMask(true); gl.disable(gl.BLEND);
     /* labels: pinned to their 3D point, nudged upwards so they never overlap */
     const box = lblHost.getBoundingClientRect(), placed = [];
@@ -435,8 +469,10 @@ L3.attach = (viz, id, get) => {
     dirty() { dirty = true; },
     contacts() { return lastContacts.slice(); },
     /* a state change: show the settled picture */
-    changed() { const was = runDur > 0; runT = 1; runDur = 0; idle = true; dirty = true; if (was || playBtn.hidden) syncPlay(); },
+    changed() { const was = runDur > 0; runT = 1; runDur = 0; idle = true; dirty = true; shakeT = 0; crashT = 0; flashAlpha = 0; crashGlows = []; if (was || playBtn.hidden) syncPlay(); },
     run(dur = 2.2) { idle = false; if (!Motion.gsap || Motion.reduced()) { runT = 1; runDur = 0; dirty = true; syncPlay(); return; } runT = 0; runDur = dur; dirty = true; playBtn.hidden = true; },
+    shake(intensity) { S.shake(intensity); },
+    crash(p, intensity) { S.crash(p, intensity); },
     destroy() {
       if (!alive) return; alive = false; cancelAnimationFrame(raf); if (ro) ro.disconnect(); if (io) io.disconnect();
       cache.forEach((m) => { gl.deleteVertexArray(m.vao); gl.deleteBuffer(m.buf); }); dyn.forEach((d) => { gl.deleteVertexArray(d.m.vao); gl.deleteBuffer(d.m.buf); });
