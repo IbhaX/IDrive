@@ -166,7 +166,10 @@ H.panel = () => {
     box.innerHTML = `${st.spotted !== null ? `<div class="fb ${st.spotted ? "ok" : "no"}">${e(u(st.spotted ? "hzSpotRight" : "hzSpotWrong", { k: u("kind_" + s.actors.find(a => a.id === s.hazard).kind) }))}</div>` : ""}<h3 class="sh">${e(s.question)}</h3><div class="opts">${s.choices.map((c, i) => `<button class="opt" data-hzc="${i}">${e(c.t)}</button>`).join("")}</div>`;
   } else {
     const c = s.choices[st.choice], right = s.choices.find(x => x.ok);
-    box.innerHTML = `<div class="fb ${c.ok ? "ok" : "no"}"><b>${e(u(c.ok ? "right" : "notQuite"))}</b> ${e(c.why)}</div>
+    const hzActor = s.actors.find(a => a.id === s.hazard);
+    const crashKey = hzActor ? "hzCrash_" + hzActor.kind : "notQuite";
+    const wrongMsg = u(crashKey) || u("notQuite");
+    box.innerHTML = `<div class="fb ${c.ok ? "ok" : "no"}"><b>${e(c.ok ? u("right") : wrongMsg)}</b> ${e(c.why)}</div>
     ${c.ok ? "" : `<div class="kv"><h4>${e(u("hzSafest"))}</h4><p>${e(right.t)}</p><p class="muted">${e(right.why)}</p></div>`}
     <details class="primer"><summary>${e(u("hzWhyOthers"))}</summary><div class="lbody"><ul>${s.choices.filter(x => !x.ok && x !== c).map(x => `<li><b>${e(x.t)}</b> - ${e(x.why)}</li>`).join("")}</ul></div></details>
     <div class="row"><button class="btn" data-act="hzreplay">↻ ${e(u("tryAgain"))}</button>${H.nextId() ? `<a class="btn primary" href="#hazard/${H.nextId()}">${e(u("next"))} →</a>` : `<a class="btn primary" href="#hazard">${e(u("allScenarios"))}</a>`}${s.lesson ? `<a class="btn ghost" href="#lesson/${s.lesson}">${e(u("readLesson"))}</a>` : ""}</div>`;
