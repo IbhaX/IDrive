@@ -687,6 +687,8 @@ a{color:var(--acc2)}
 .objs ul{margin:0;padding-left:20px}.objs li{margin:4px 0}
 .lsec p{margin-top:10px;max-width:72ch;line-height:1.65}
 .lsec .sh{margin-bottom:2px}
+.illust{margin:12px 0 6px;max-width:420px;border-radius:var(--r-md);overflow:hidden;background:#1e293b;border:1px solid var(--line)}
+.illust svg{display:block;width:100%;height:auto}
 .terms{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px;margin:0}
 .terms div{padding:12px;border-radius:var(--r-md);background:var(--panel2);border:1px solid var(--line)}
 .terms dt{font-weight:700;color:var(--acc2)}.terms dd{margin:4px 0 0;color:var(--ink);font-size:14.5px}

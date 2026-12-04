@@ -224,7 +224,7 @@ C.lessonView = async (app) => {
   if (S.view !== "lesson" || S.param !== id) return;
   const L = p.lesson, M = p.module, mod = C.modById[M.id];
   C.markRecent(id); saveLocal();
-  const sec = (s, i) => `<section class="panel lsec rvl" id="s${i}"><h3 class="sh">${e(s.h)}</h3>${s.p.map(x => `<p>${e(x)}</p>`).join("")}${s.steps.length ? `<ol class="steps">${s.steps.map(x => `<li>${e(x)}</li>`).join("")}</ol>` : ""}${s.note ? `<aside class="lnote n-${s.note.kind}"><b>${e(u(NOTE_KEY[s.note.kind]))}</b><p>${e(s.note.text)}</p></aside>` : ""}</section>`;
+  const sec = (s, i) => { const ill = typeof LessonIllust !== "undefined" && LessonIllust.get(id, i); return `<section class="panel lsec rvl" id="s${i}"><h3 class="sh">${e(s.h)}</h3>${ill ? `<figure class="illust" aria-hidden="true">${ill}</figure>` : ""}${s.p.map(x => `<p>${e(x)}</p>`).join("")}${s.steps.length ? `<ol class="steps">${s.steps.map(x => `<li>${e(x)}</li>`).join("")}</ol>` : ""}${s.note ? `<aside class="lnote n-${s.note.kind}"><b>${e(u(NOTE_KEY[s.note.kind]))}</b><p>${e(s.note.text)}</p></aside>` : ""}</section>`; };
   const list = (k, arr, cls) => arr && arr.length ? `<section class="panel ${cls} rvl"><h3 class="lab">${e(u(k))}</h3><ul>${arr.map(x => `<li>${e(x)}</li>`).join("")}</ul></section>` : "";
   const demo = L.lab ? `<a class="democard rvl" href="#science/${L.lab}"><span class="fi">${C.icon("atom")}</span><span><b>${e(u("tryLab"))}</b><small>${e(u("lab_" + L.lab))}</small></span><span class="chev">›</span></a>`
     : L.scenario ? `<a class="democard rvl" href="#hazard/${L.scenario}"><span class="fi">${C.icon("eye")}</span><span><b>${e(u("tryScenario"))}</b><small>${e(u("fHazardSub"))}</small></span><span class="chev">›</span></a>` : "";
