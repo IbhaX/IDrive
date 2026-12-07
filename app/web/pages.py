@@ -50,12 +50,12 @@ def app_build(static_dir: Path) -> str:
     Pages embed it; API responses echo it so long-lived tabs can tell when the
     server has moved on and reload instead of mixing old code with new data."""
     h = hashlib.sha256()
-    roots = [static_dir, static_dir.parent / "data"]
+    roots = [static_dir, static_dir.parent / "data", static_dir.parent.parent / "dist"]
     for root in roots:
         if not root.is_dir():
             continue
         for f in sorted(root.rglob("*")):
-            if f.is_file() and f.suffix in {".js", ".css", ".html", ".json"} and "vendor" not in f.parts:
+            if f.is_file() and f.suffix in {".js", ".css", ".html", ".json", ".glb"} and "vendor" not in f.parts:
                 h.update(str(f.relative_to(root)).encode())
                 h.update(f.read_bytes())
     return h.hexdigest()[:16]

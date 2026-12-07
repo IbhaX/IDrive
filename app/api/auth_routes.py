@@ -61,6 +61,24 @@ async def _assert_central_session(request: Request) -> None:
         raise HTTPException(503, "Central identity service unavailable") from exc
 
 
+async def _link_iauth_account(request: Request, user: User) -> None:
+    import httpx
+    secret = get_settings().ibhax_sso_secret
+    token = request.cookies.get("ibhax_sso", "")
+    if not secret or not token:
+        raise HTTPException(503, "IAuth account linking is not configured")
+    async with httpx.AsyncClient(timeout=3) as client:
+        response = await client.post(
+            "http://127.0.0.1:8007/api/v1/app/link",
+            headers={"X-IbhaX-App-Secret": secret},
+            json={"token": token, "app_key": "idrive", "local_user_id": str(user.id),
+                  "local_email": user.email, "local_role": user.role or "user",
+                  "local_status": user.status or "active"},
+        )
+    if response.status_code != 200:
+        raise HTTPException(503, "IAuth could not link the iDrive profile")
+
+
 @router.post("/sso", response_model=AuthOut)
 async def sso_exchange(request: Request, db: DbDep) -> AuthOut:
     """Create a local basic-user account/session from the central SSO identity."""
@@ -82,6 +100,7 @@ async def sso_exchange(request: Request, db: DbDep) -> AuthOut:
     if user.status == "blocked":
         raise _BLOCKED
     await auth_service.sync_admin(db, user)
+    await _link_iauth_account(request, user)
     token = await auth_service.create_session(db, user.id, request.headers.get("user-agent", ""))
     return AuthOut(token=token, user=_user_out(user))
 
@@ -99,6 +118,7 @@ _BLOCKED = HTTPException(status_code=403, detail={"detail": "this account has be
 @router.post("/register", response_model=AuthOut, status_code=201)
 @limiter.limit(lambda: get_settings().rate_limit_auth)
 async def register(request: Request, body: RegisterIn, db: DbDep) -> AuthOut:
+    raise HTTPException(410, "Authentication is managed exclusively by IAuth. Continue at https://iauth.ibhax.com.")
     try:
         user = await auth_service.register(db, body.email, body.password, body.name)
     except ValueError as e:
@@ -115,6 +135,7 @@ async def register(request: Request, body: RegisterIn, db: DbDep) -> AuthOut:
 @router.post("/login", response_model=AuthOut)
 @limiter.limit(lambda: get_settings().rate_limit_auth)
 async def login(request: Request, body: LoginIn, db: DbDep) -> AuthOut:
+    raise HTTPException(410, "Authentication is managed exclusively by IAuth. Continue at https://iauth.ibhax.com.")
     try:
         user = await auth_service.login(db, body.email, body.password)
     except auth_service.AccountBlocked:
@@ -157,12 +178,13 @@ async def delete_me(request: Request, user: CurrentUser, db: DbDep) -> OkOut:
 @router.get("/config", response_model=AuthConfigOut)
 async def auth_config() -> AuthConfigOut:
     """Public client-side auth config (GIS client id, or empty = disabled)."""
-    return AuthConfigOut(google_client_id=get_settings().google_client_id)
+    return AuthConfigOut(google_client_id="")
 
 
 @router.post("/google", response_model=AuthOut)
 @limiter.limit("20/minute")
 async def google_login(request: Request, payload: GoogleIn, db: DbDep) -> AuthOut:
+    raise HTTPException(410, "Authentication is managed exclusively by IAuth. Continue at https://iauth.ibhax.com.")
     if not get_settings().google_client_id:
         raise HTTPException(404, "google sign-in disabled")
     try:

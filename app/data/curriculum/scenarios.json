@@ -58,7 +58,11 @@
         "why": "Swerving puts you into oncoming traffic and still crosses the pedestrian's path."
       }
     ],
-    "lesson": "hazard-perception-basics"
+    "lesson": "hazard-perception-basics",
+    "videos": {
+      "youtube": "https://www.youtube.com/results?search_query=India+road+safety+A+pedestrian+approaches+the+zebra+crossing+Town+road%2C+40+km%2Fh%2C+light+traffic.+A+zebra+crossing+is+ahead.",
+      "dailymotion": "https://www.dailymotion.com/search/India%20road%20safety%20A%20pedestrian%20approaches%20the%20zebra%20crossing%20Town%20road%2C%2040%20km%2Fh%2C%20light%20traffic.%20A%20zebra%20crossing%20is%20ahead./videos"
+    }
   },
   {
     "id": "sudden-brake",
@@ -121,7 +125,11 @@
         "why": "The foot brake is far more powerful and stable; yanking the parking brake can lock the rear wheels and spin the car."
       }
     ],
-    "lesson": "following-distance"
+    "lesson": "following-distance",
+    "videos": {
+      "youtube": "https://www.youtube.com/results?search_query=India+road+safety+The+car+ahead+brakes+hard+Two-lane+road%2C+60+km%2Fh.+You+are+following+a+car.",
+      "dailymotion": "https://www.dailymotion.com/search/India%20road%20safety%20The%20car%20ahead%20brakes%20hard%20Two-lane%20road%2C%2060%20km%2Fh.%20You%20are%20following%20a%20car./videos"
+    }
   },
   {
     "id": "bike-blindspot",
@@ -182,7 +190,11 @@
         "why": "Racing a vehicle you have not properly seen is guesswork, and it closes up on the bus ahead."
       }
     ],
-    "lesson": "following-distance"
+    "lesson": "following-distance",
+    "videos": {
+      "youtube": "https://www.youtube.com/results?search_query=India+road+safety+A+motorcycle+in+your+blind+spot+Divided+city+road%2C+two+lanes+your+way.+You+want+to+move+to+the+right+lane.",
+      "dailymotion": "https://www.dailymotion.com/search/India%20road%20safety%20A%20motorcycle%20in%20your%20blind%20spot%20Divided%20city%20road%2C%20two%20lanes%20your%20way.%20You%20want%20to%20move%20to%20the%20right%20lane./videos"
+    }
   },
   {
     "id": "animal",
@@ -229,7 +241,11 @@
         "why": "Bright light can freeze or confuse animals rather than move them."
       }
     ],
-    "lesson": "adverse-conditions"
+    "lesson": "adverse-conditions",
+    "videos": {
+      "youtube": "https://www.youtube.com/results?search_query=India+road+safety+Cattle+near+the+road+at+dusk+Rural+road+at+dusk%2C+50+km%2Fh.+A+cow+is+grazing+at+the+right+edge.",
+      "dailymotion": "https://www.dailymotion.com/search/India%20road%20safety%20Cattle%20near%20the%20road%20at%20dusk%20Rural%20road%20at%20dusk%2C%2050%20km%2Fh.%20A%20cow%20is%20grazing%20at%20the%20right%20edge./videos"
+    }
   },
   {
     "id": "side-road",
@@ -278,7 +294,11 @@
         "why": "You cannot see what is coming the other way, and a sudden lane change surprises everyone."
       }
     ],
-    "lesson": "junctions-roundabouts"
+    "lesson": "junctions-roundabouts",
+    "videos": {
+      "youtube": "https://www.youtube.com/results?search_query=India+road+safety+A+car+edges+out+of+a+side+road+Main+road%2C+50+km%2Fh.+A+side+road+joins+from+the+left.",
+      "dailymotion": "https://www.dailymotion.com/search/India%20road%20safety%20A%20car%20edges%20out%20of%20a%20side%20road%20Main%20road%2C%2050%20km%2Fh.%20A%20side%20road%20joins%20from%20the%20left./videos"
+    }
   },
   {
     "id": "lane-cut",
@@ -326,7 +346,11 @@
         "why": "A sudden swerve at 80 km/h is more dangerous than braking, and the shoulder may hold stopped vehicles or people."
       }
     ],
-    "lesson": "lane-change-overtake"
+    "lesson": "lane-change-overtake",
+    "videos": {
+      "youtube": "https://www.youtube.com/results?search_query=India+road+safety+A+car+suddenly+changes+lanes+in+front+of+you+Divided+highway%2C+80+km%2Fh.+A+car+is+in+the+right+lane+slightly+ahead.",
+      "dailymotion": "https://www.dailymotion.com/search/India%20road%20safety%20A%20car%20suddenly%20changes%20lanes%20in%20front%20of%20you%20Divided%20highway%2C%2080%20km%2Fh.%20A%20car%20is%20in%20the%20right%20lane%20slightly%20ahead./videos"
+    }
   },
   {
     "id": "school-zone",
@@ -385,7 +409,11 @@
         "why": "Overtaking near a school puts you closer to the kerb side children at higher speed."
       }
     ],
-    "lesson": "hazard-perception-basics"
+    "lesson": "hazard-perception-basics",
+    "videos": {
+      "youtube": "https://www.youtube.com/results?search_query=India+road+safety+Children+at+a+school+gate+Town+road%2C+40+km%2Fh.+School+is+just+finishing%3B+children+are+at+the+gate+beside+a+crossing.",
+      "dailymotion": "https://www.dailymotion.com/search/India%20road%20safety%20Children%20at%20a%20school%20gate%20Town%20road%2C%2040%20km%2Fh.%20School%20is%20just%20finishing%3B%20children%20are%20at%20the%20gate%20beside%20a%20crossing./videos"
+    }
   },
   {
     "id": "ball-child",
@@ -470,7 +498,11 @@
         "why": "A child focused on a ball may not react to the horn at all."
       }
     ],
-    "lesson": "hazard-perception-basics"
+    "lesson": "hazard-perception-basics",
+    "videos": {
+      "youtube": "https://www.youtube.com/results?search_query=India+road+safety+A+ball+rolls+into+the+road+Residential+street%2C+30+km%2Fh%2C+cars+parked+along+the+left.",
+      "dailymotion": "https://www.dailymotion.com/search/India%20road%20safety%20A%20ball%20rolls%20into%20the%20road%20Residential%20street%2C%2030%20km%2Fh%2C%20cars%20parked%20along%20the%20left./videos"
+    }
   },
   {
     "id": "phone-pedestrian",
@@ -517,7 +549,11 @@
         "why": "Moving out without slowing can bring you into oncoming traffic and still leaves little margin."
       }
     ],
-    "lesson": "hazard-perception-basics"
+    "lesson": "hazard-perception-basics",
+    "videos": {
+      "youtube": "https://www.youtube.com/results?search_query=India+road+safety+A+pedestrian+looking+at+a+phone+Busy+town+road%2C+40+km%2Fh.+A+man+walks+along+the+kerb%2C+eyes+on+his+phone.",
+      "dailymotion": "https://www.dailymotion.com/search/India%20road%20safety%20A%20pedestrian%20looking%20at%20a%20phone%20Busy%20town%20road%2C%2040%20km%2Fh.%20A%20man%20walks%20along%20the%20kerb%2C%20eyes%20on%20his%20phone./videos"
+    }
   },
   {
     "id": "elderly-crossing",
@@ -564,7 +600,11 @@
         "why": "Older pedestrians need more time and may stop or turn back. Pressure from you can make them stumble."
       }
     ],
-    "lesson": "hazard-perception-basics"
+    "lesson": "hazard-perception-basics",
+    "videos": {
+      "youtube": "https://www.youtube.com/results?search_query=India+road+safety+An+elderly+person+on+the+crossing+Town+road%2C+30+km%2Fh.+An+elderly+woman+is+crossing+slowly+from+the+right.",
+      "dailymotion": "https://www.dailymotion.com/search/India%20road%20safety%20An%20elderly%20person%20on%20the%20crossing%20Town%20road%2C%2030%20km%2Fh.%20An%20elderly%20woman%20is%20crossing%20slowly%20from%20the%20right./videos"
+    }
   },
   {
     "id": "bus-rush",
@@ -626,7 +666,11 @@
         "why": "You would drive towards the bus and the people around it."
       }
     ],
-    "lesson": "hazard-perception-basics"
+    "lesson": "hazard-perception-basics",
+    "videos": {
+      "youtube": "https://www.youtube.com/results?search_query=India+road+safety+Running+for+the+bus+Town+road%2C+40+km%2Fh.+A+bus+has+stopped+on+the+other+side.",
+      "dailymotion": "https://www.dailymotion.com/search/India%20road%20safety%20Running%20for%20the%20bus%20Town%20road%2C%2040%20km%2Fh.%20A%20bus%20has%20stopped%20on%20the%20other%20side./videos"
+    }
   },
   {
     "id": "median-crosser",
@@ -673,7 +717,11 @@
         "why": "Flashing does not stop you, and he may freeze in your path."
       }
     ],
-    "lesson": "hazard-perception-basics"
+    "lesson": "hazard-perception-basics",
+    "videos": {
+      "youtube": "https://www.youtube.com/results?search_query=India+road+safety+Someone+crossing+a+highway+Four-lane+highway%2C+70+km%2Fh%2C+you+are+in+the+left+lane.+A+man+stands+in+a+gap+in+the+median.",
+      "dailymotion": "https://www.dailymotion.com/search/India%20road%20safety%20Someone%20crossing%20a%20highway%20Four-lane%20highway%2C%2070%20km%2Fh%2C%20you%20are%20in%20the%20left%20lane.%20A%20man%20stands%20in%20a%20gap%20in%20the%20median./videos"
+    }
   },
   {
     "id": "road-worker",
@@ -732,7 +780,11 @@
         "why": "Rushing a work zone is how workers get hurt."
       }
     ],
-    "lesson": "hazard-perception-basics"
+    "lesson": "hazard-perception-basics",
+    "videos": {
+      "youtube": "https://www.youtube.com/results?search_query=India+road+safety+Road+works+ahead+Main+road%2C+50+km%2Fh.+Workers+are+repairing+the+road%3B+one+stands+in+your+lane+with+a+red+flag.",
+      "dailymotion": "https://www.dailymotion.com/search/India%20road%20safety%20Road%20works%20ahead%20Main%20road%2C%2050%20km%2Fh.%20Workers%20are%20repairing%20the%20road%3B%20one%20stands%20in%20your%20lane%20with%20a%20red%20flag./videos"
+    }
   },
   {
     "id": "festival-crowd",
@@ -804,7 +856,11 @@
         "why": "Close following leaves no room if someone stops or falls."
       }
     ],
-    "lesson": "hazard-perception-basics"
+    "lesson": "hazard-perception-basics",
+    "videos": {
+      "youtube": "https://www.youtube.com/results?search_query=India+road+safety+A+procession+on+the+road+at+night+Town+road+at+night%2C+30+km%2Fh.+A+temple+procession+is+walking+in+your+lane.",
+      "dailymotion": "https://www.dailymotion.com/search/India%20road%20safety%20A%20procession%20on%20the%20road%20at%20night%20Town%20road%20at%20night%2C%2030%20km%2Fh.%20A%20temple%20procession%20is%20walking%20in%20your%20lane./videos"
+    }
   },
   {
     "id": "auto-uturn",
@@ -851,7 +907,11 @@
         "why": "Following closely gives you no time to react to its next move."
       }
     ],
-    "lesson": "hazard-perception-basics"
+    "lesson": "hazard-perception-basics",
+    "videos": {
+      "youtube": "https://www.youtube.com/results?search_query=India+road+safety+An+auto-rickshaw+near+a+median+gap+City+road%2C+40+km%2Fh.+An+auto-rickshaw+ahead+slows+near+a+gap+in+the+centre.",
+      "dailymotion": "https://www.dailymotion.com/search/India%20road%20safety%20An%20auto-rickshaw%20near%20a%20median%20gap%20City%20road%2C%2040%20km%2Fh.%20An%20auto-rickshaw%20ahead%20slows%20near%20a%20gap%20in%20the%20centre./videos"
+    }
   },
   {
     "id": "auto-stop",
@@ -911,7 +971,11 @@
         "why": "The driver will stop anyway; you need the gap, not the horn."
       }
     ],
-    "lesson": "following-distance"
+    "lesson": "following-distance",
+    "videos": {
+      "youtube": "https://www.youtube.com/results?search_query=India+road+safety+An+auto+stops+for+a+passenger+Town+road%2C+40+km%2Fh.+An+auto-rickshaw+is+just+ahead%3B+someone+waves+from+the+kerb.",
+      "dailymotion": "https://www.dailymotion.com/search/India%20road%20safety%20An%20auto%20stops%20for%20a%20passenger%20Town%20road%2C%2040%20km%2Fh.%20An%20auto-rickshaw%20is%20just%20ahead%3B%20someone%20waves%20from%20the%20kerb./videos"
+    }
   },
   {
     "id": "bike-left-turn",
@@ -959,7 +1023,11 @@
         "why": "Cutting the corner sweeps across the path of anything on your left."
       }
     ],
-    "lesson": "junctions-roundabouts"
+    "lesson": "junctions-roundabouts",
+    "videos": {
+      "youtube": "https://www.youtube.com/results?search_query=India+road+safety+Turning+left+with+bikes+around+Town+junction%2C+slowing+to+15+km%2Fh+to+turn+left+into+the+side+road.",
+      "dailymotion": "https://www.dailymotion.com/search/India%20road%20safety%20Turning%20left%20with%20bikes%20around%20Town%20junction%2C%20slowing%20to%2015%20km%2Fh%20to%20turn%20left%20into%20the%20side%20road./videos"
+    }
   },
   {
     "id": "bike-wrongway",
@@ -1008,7 +1076,11 @@
         "why": "A head-on encounter at higher speed is far more dangerous."
       }
     ],
-    "lesson": "hazard-perception-basics"
+    "lesson": "hazard-perception-basics",
+    "videos": {
+      "youtube": "https://www.youtube.com/results?search_query=India+road+safety+A+motorcycle+on+the+wrong+side+Two-lane+road%2C+40+km%2Fh.+A+motorcycle+is+coming+towards+you+in+your+lane%2C+close+to+the+edge.",
+      "dailymotion": "https://www.dailymotion.com/search/India%20road%20safety%20A%20motorcycle%20on%20the%20wrong%20side%20Two-lane%20road%2C%2040%20km%2Fh.%20A%20motorcycle%20is%20coming%20towards%20you%20in%20your%20lane%2C%20close%20to%20the%20edge./videos"
+    }
   },
   {
     "id": "cycle-wobble",
@@ -1069,7 +1141,11 @@
         "why": "If the cyclist falls, you need room to stop."
       }
     ],
-    "lesson": "lane-change-overtake"
+    "lesson": "lane-change-overtake",
+    "videos": {
+      "youtube": "https://www.youtube.com/results?search_query=India+road+safety+A+cyclist+wobbling+ahead+Two-lane+road%2C+40+km%2Fh.+A+cyclist+with+a+heavy+load+wobbles+near+the+edge%3B+a+car+is+coming+the+other+way.",
+      "dailymotion": "https://www.dailymotion.com/search/India%20road%20safety%20A%20cyclist%20wobbling%20ahead%20Two-lane%20road%2C%2040%20km%2Fh.%20A%20cyclist%20with%20a%20heavy%20load%20wobbles%20near%20the%20edge%3B%20a%20car%20is%20coming%20the%20other%20way./videos"
+    }
   },
   {
     "id": "door-zone",
@@ -1129,7 +1205,11 @@
         "why": "Someone inside a parked car is a clue that a door could swing open into your path."
       }
     ],
-    "lesson": "hazard-perception-basics"
+    "lesson": "hazard-perception-basics",
+    "videos": {
+      "youtube": "https://www.youtube.com/results?search_query=India+road+safety+Passing+parked+cars+Narrow+town+road%2C+30+km%2Fh%2C+a+row+of+parked+cars+on+your+left.",
+      "dailymotion": "https://www.dailymotion.com/search/India%20road%20safety%20Passing%20parked%20cars%20Narrow%20town%20road%2C%2030%20km%2Fh%2C%20a%20row%20of%20parked%20cars%20on%20your%20left./videos"
+    }
   },
   {
     "id": "bike-undertake",
@@ -1177,7 +1257,11 @@
         "why": "Drifting into an occupied space forces a rider to brake or crash."
       }
     ],
-    "lesson": "lane-change-overtake"
+    "lesson": "lane-change-overtake",
+    "videos": {
+      "youtube": "https://www.youtube.com/results?search_query=India+road+safety+Pulling+in+to+the+left+Busy+city+road%2C+30+km%2Fh+in+slow+traffic.+You+want+to+pull+in+to+the+kerb+on+your+left+to+stop.",
+      "dailymotion": "https://www.dailymotion.com/search/India%20road%20safety%20Pulling%20in%20to%20the%20left%20Busy%20city%20road%2C%2030%20km%2Fh%20in%20slow%20traffic.%20You%20want%20to%20pull%20in%20to%20the%20kerb%20on%20your%20left%20to%20stop./videos"
+    }
   },
   {
     "id": "bike-pothole",
@@ -1225,7 +1309,11 @@
         "why": "The rider still has to avoid the pothole; the horn can cause a wobble."
       }
     ],
-    "lesson": "hazard-perception-basics"
+    "lesson": "hazard-perception-basics",
+    "videos": {
+      "youtube": "https://www.youtube.com/results?search_query=India+road+safety+A+rider+ahead+and+a+pothole+Town+road+after+rain%2C+40+km%2Fh.+A+motorcycle+is+ahead%3B+there+is+a+large+pothole+in+front+of+it.",
+      "dailymotion": "https://www.dailymotion.com/search/India%20road%20safety%20A%20rider%20ahead%20and%20a%20pothole%20Town%20road%20after%20rain%2C%2040%20km%2Fh.%20A%20motorcycle%20is%20ahead%3B%20there%20is%20a%20large%20pothole%20in%20front%20of%20it./videos"
+    }
   },
   {
     "id": "rider-group",
@@ -1299,7 +1387,11 @@
         "why": "At close range any fall happens right in front of you."
       }
     ],
-    "lesson": "following-distance"
+    "lesson": "following-distance",
+    "videos": {
+      "youtube": "https://www.youtube.com/results?search_query=India+road+safety+A+group+of+riders+weaving+Four-lane+road%2C+50+km%2Fh.+A+group+of+young+riders+is+weaving+between+both+lanes+ahead.",
+      "dailymotion": "https://www.dailymotion.com/search/India%20road%20safety%20A%20group%20of%20riders%20weaving%20Four-lane%20road%2C%2050%20km%2Fh.%20A%20group%20of%20young%20riders%20is%20weaving%20between%20both%20lanes%20ahead./videos"
+    }
   },
   {
     "id": "bus-stop-peds",
@@ -1360,7 +1452,11 @@
         "why": "Check oncoming traffic too, but the hidden pedestrian is the bigger risk."
       }
     ],
-    "lesson": "hazard-perception-basics"
+    "lesson": "hazard-perception-basics",
+    "videos": {
+      "youtube": "https://www.youtube.com/results?search_query=India+road+safety+Passing+a+stopped+bus+Town+road%2C+40+km%2Fh.+A+bus+has+stopped+at+a+stop+on+your+side.",
+      "dailymotion": "https://www.dailymotion.com/search/India%20road%20safety%20Passing%20a%20stopped%20bus%20Town%20road%2C%2040%20km%2Fh.%20A%20bus%20has%20stopped%20at%20a%20stop%20on%20your%20side./videos"
+    }
   },
   {
     "id": "bus-pullout",
@@ -1408,7 +1504,11 @@
         "why": "You'd be in the oncoming lane beside a moving bus."
       }
     ],
-    "lesson": "following-distance"
+    "lesson": "following-distance",
+    "videos": {
+      "youtube": "https://www.youtube.com/results?search_query=India+road+safety+A+bus+pulling+out+Town+road%2C+40+km%2Fh.+A+bus+at+a+stop+ahead+on+your+left+has+its+right+indicator+on.",
+      "dailymotion": "https://www.dailymotion.com/search/India%20road%20safety%20A%20bus%20pulling%20out%20Town%20road%2C%2040%20km%2Fh.%20A%20bus%20at%20a%20stop%20ahead%20on%20your%20left%20has%20its%20right%20indicator%20on./videos"
+    }
   },
   {
     "id": "broken-truck",
@@ -1471,7 +1571,11 @@
         "why": "The shoulder may be soft or hide people working on the truck."
       }
     ],
-    "lesson": "lane-change-overtake"
+    "lesson": "lane-change-overtake",
+    "videos": {
+      "youtube": "https://www.youtube.com/results?search_query=India+road+safety+A+broken-down+truck+in+your+lane+Two-lane+road%2C+50+km%2Fh.+A+truck+has+broken+down+in+your+lane%3B+a+car+is+coming+the+other+way.",
+      "dailymotion": "https://www.dailymotion.com/search/India%20road%20safety%20A%20broken-down%20truck%20in%20your%20lane%20Two-lane%20road%2C%2050%20km%2Fh.%20A%20truck%20has%20broken%20down%20in%20your%20lane%3B%20a%20car%20is%20coming%20the%20other%20way./videos"
+    }
   },
   {
     "id": "truck-left-turn",
@@ -1519,7 +1623,11 @@
         "why": "The driver can't make the truck turn any tighter."
       }
     ],
-    "lesson": "junctions-roundabouts"
+    "lesson": "junctions-roundabouts",
+    "videos": {
+      "youtube": "https://www.youtube.com/results?search_query=India+road+safety+A+truck+turning+left+Town+junction%2C+20+km%2Fh.+A+long+truck+ahead+is+turning+left+into+the+side+road+and+swings+out+to+the+right+first.",
+      "dailymotion": "https://www.dailymotion.com/search/India%20road%20safety%20A%20truck%20turning%20left%20Town%20junction%2C%2020%20km%2Fh.%20A%20long%20truck%20ahead%20is%20turning%20left%20into%20the%20side%20road%20and%20swings%20out%20to%20the%20right%20first./videos"
+    }
   },
   {
     "id": "hairpin-bus",
@@ -1568,7 +1676,11 @@
         "why": "Sounding the horn before a blind bend is useful; it doesn't replace giving way."
       }
     ],
-    "lesson": "adverse-conditions"
+    "lesson": "adverse-conditions",
+    "videos": {
+      "youtube": "https://www.youtube.com/results?search_query=India+road+safety+A+bus+on+a+hairpin+bend+Ghat+road%2C+30+km%2Fh%2C+climbing+a+tight+hairpin.+A+bus+is+coming+down+and+cutting+across+the+centre.",
+      "dailymotion": "https://www.dailymotion.com/search/India%20road%20safety%20A%20bus%20on%20a%20hairpin%20bend%20Ghat%20road%2C%2030%20km%2Fh%2C%20climbing%20a%20tight%20hairpin.%20A%20bus%20is%20coming%20down%20and%20cutting%20across%20the%20centre./videos"
+    }
   },
   {
     "id": "bus-race",
@@ -1616,7 +1728,11 @@
         "why": "It's already alongside; moving right pushes into it."
       }
     ],
-    "lesson": "emotion-decisions"
+    "lesson": "emotion-decisions",
+    "videos": {
+      "youtube": "https://www.youtube.com/results?search_query=India+road+safety+A+private+bus+overtaking+you+Two-lane+road%2C+50+km%2Fh.+A+private+bus+behind+is+overtaking+close+as+it+races+to+the+next+stop.",
+      "dailymotion": "https://www.dailymotion.com/search/India%20road%20safety%20A%20private%20bus%20overtaking%20you%20Two-lane%20road%2C%2050%20km%2Fh.%20A%20private%20bus%20behind%20is%20overtaking%20close%20as%20it%20races%20to%20the%20next%20stop./videos"
+    }
   },
   {
     "id": "hidden-bike",
@@ -1680,7 +1796,11 @@
         "why": "A courteous wave doesn't clear the lane beside the truck, where a bike can be hidden."
       }
     ],
-    "lesson": "junctions-roundabouts"
+    "lesson": "junctions-roundabouts",
+    "videos": {
+      "youtube": "https://www.youtube.com/results?search_query=India+road+safety+A+motorcycle+hidden+by+a+truck+Town+road%2C+20+km%2Fh.+You+want+to+turn+right+into+a+petrol+station%3B+an+oncoming+truck+has+stopped+to+let+you+across.",
+      "dailymotion": "https://www.dailymotion.com/search/India%20road%20safety%20A%20motorcycle%20hidden%20by%20a%20truck%20Town%20road%2C%2020%20km%2Fh.%20You%20want%20to%20turn%20right%20into%20a%20petrol%20station%3B%20an%20oncoming%20truck%20has%20stopped%20to%20let%20you%20across./videos"
+    }
   },
   {
     "id": "side-road-bike",
@@ -1729,7 +1849,11 @@
         "why": "You might meet oncoming traffic for a hazard that may not happen."
       }
     ],
-    "lesson": "junctions-roundabouts"
+    "lesson": "junctions-roundabouts",
+    "videos": {
+      "youtube": "https://www.youtube.com/results?search_query=India+road+safety+A+scooter+at+a+side+road+Main+road%2C+40+km%2Fh.+A+scooter+is+coming+fast+up+the+side+road+on+your+left.",
+      "dailymotion": "https://www.dailymotion.com/search/India%20road%20safety%20A%20scooter%20at%20a%20side%20road%20Main%20road%2C%2040%20km%2Fh.%20A%20scooter%20is%20coming%20fast%20up%20the%20side%20road%20on%20your%20left./videos"
+    }
   },
   {
     "id": "red-light-runner",
@@ -1778,7 +1902,11 @@
         "why": "You'd be in the middle of the junction when it arrives."
       }
     ],
-    "lesson": "junctions-roundabouts"
+    "lesson": "junctions-roundabouts",
+    "videos": {
+      "youtube": "https://www.youtube.com/results?search_query=India+road+safety+Moving+off+at+a+green+light+Signal+junction.+Your+light+has+just+turned+green.",
+      "dailymotion": "https://www.dailymotion.com/search/India%20road%20safety%20Moving%20off%20at%20a%20green%20light%20Signal%20junction.%20Your%20light%20has%20just%20turned%20green./videos"
+    }
   },
   {
     "id": "amber-light",
@@ -1838,7 +1966,11 @@
         "why": "Waiting leaves you too close to stop safely."
       }
     ],
-    "lesson": "stopping-distance-physics"
+    "lesson": "stopping-distance-physics",
+    "videos": {
+      "youtube": "https://www.youtube.com/results?search_query=India+road+safety+The+light+turns+amber+Signal+junction%2C+50+km%2Fh.+The+light+turns+amber+just+before+the+stop+line%3B+a+car+is+close+behind+you.",
+      "dailymotion": "https://www.dailymotion.com/search/India%20road%20safety%20The%20light%20turns%20amber%20Signal%20junction%2C%2050%20km%2Fh.%20The%20light%20turns%20amber%20just%20before%20the%20stop%20line%3B%20a%20car%20is%20close%20behind%20you./videos"
+    }
   },
   {
     "id": "blocked-view",
@@ -1901,7 +2033,11 @@
         "why": "The horn may help, but only slowing gives you time to stop."
       }
     ],
-    "lesson": "junctions-roundabouts"
+    "lesson": "junctions-roundabouts",
+    "videos": {
+      "youtube": "https://www.youtube.com/results?search_query=India+road+safety+A+side+road+hidden+by+a+parked+truck+Main+road%2C+40+km%2Fh.+A+truck+is+parked+just+before+a+side+road+on+your+left%2C+hiding+it+from+view.",
+      "dailymotion": "https://www.dailymotion.com/search/India%20road%20safety%20A%20side%20road%20hidden%20by%20a%20parked%20truck%20Main%20road%2C%2040%20km%2Fh.%20A%20truck%20is%20parked%20just%20before%20a%20side%20road%20on%20your%20left%2C%20hiding%20it%20from%20view./videos"
+    }
   },
   {
     "id": "ambulance",
@@ -1949,7 +2085,11 @@
         "why": "It may brake suddenly; slipstreaming an ambulance is dangerous."
       }
     ],
-    "lesson": "hazard-perception-basics"
+    "lesson": "hazard-perception-basics",
+    "videos": {
+      "youtube": "https://www.youtube.com/results?search_query=India+road+safety+An+ambulance+behind+you+Four-lane+road%2C+60+km%2Fh.+An+ambulance+with+lights+and+siren+is+coming+up+behind+you+in+your+lane.",
+      "dailymotion": "https://www.dailymotion.com/search/India%20road%20safety%20An%20ambulance%20behind%20you%20Four-lane%20road%2C%2060%20km%2Fh.%20An%20ambulance%20with%20lights%20and%20siren%20is%20coming%20up%20behind%20you%20in%20your%20lane./videos"
+    }
   },
   {
     "id": "tailgater",
@@ -1997,7 +2137,11 @@
         "why": "If you brake hard, the car behind can't stop in time."
       }
     ],
-    "lesson": "following-distance"
+    "lesson": "following-distance",
+    "videos": {
+      "youtube": "https://www.youtube.com/results?search_query=India+road+safety+A+car+close+behind+you+Four-lane+road%2C+70+km%2Fh.+A+car+is+driving+very+close+behind+you.",
+      "dailymotion": "https://www.dailymotion.com/search/India%20road%20safety%20A%20car%20close%20behind%20you%20Four-lane%20road%2C%2070%20km%2Fh.%20A%20car%20is%20driving%20very%20close%20behind%20you./videos"
+    }
   },
   {
     "id": "overtake-blind",
@@ -2059,7 +2203,11 @@
         "why": "Over a crest you can't see what's coming; here a car appeared just as you'd be alongside the lorry."
       }
     ],
-    "lesson": "lane-change-overtake"
+    "lesson": "lane-change-overtake",
+    "videos": {
+      "youtube": "https://www.youtube.com/results?search_query=India+road+safety+Overtaking+a+lorry+before+a+crest+Two-lane+road%2C+50+km%2Fh%2C+behind+a+slow+lorry.+The+road+rises+to+a+crest+ahead.",
+      "dailymotion": "https://www.dailymotion.com/search/India%20road%20safety%20Overtaking%20a%20lorry%20before%20a%20crest%20Two-lane%20road%2C%2050%20km%2Fh%2C%20behind%20a%20slow%20lorry.%20The%20road%20rises%20to%20a%20crest%20ahead./videos"
+    }
   },
   {
     "id": "oncoming-overtaker",
@@ -2122,7 +2270,11 @@
         "why": "Higher closing speed makes any collision far worse."
       }
     ],
-    "lesson": "hazard-perception-basics"
+    "lesson": "hazard-perception-basics",
+    "videos": {
+      "youtube": "https://www.youtube.com/results?search_query=India+road+safety+An+oncoming+car+overtaking+towards+you+Two-lane+road%2C+60+km%2Fh.+An+oncoming+car+pulls+out+to+overtake+a+truck+and+is+coming+into+your+lane.",
+      "dailymotion": "https://www.dailymotion.com/search/India%20road%20safety%20An%20oncoming%20car%20overtaking%20towards%20you%20Two-lane%20road%2C%2060%20km%2Fh.%20An%20oncoming%20car%20pulls%20out%20to%20overtake%20a%20truck%20and%20is%20coming%20into%20your%20lane./videos"
+    }
   },
   {
     "id": "slip-merge",
@@ -2171,7 +2323,11 @@
         "why": "A sudden stop on a highway invites a rear-end crash."
       }
     ],
-    "lesson": "lane-change-overtake"
+    "lesson": "lane-change-overtake",
+    "videos": {
+      "youtube": "https://www.youtube.com/results?search_query=India+road+safety+A+car+joining+from+a+slip+road+Four-lane+highway%2C+70+km%2Fh%2C+left+lane.+A+car+is+joining+from+a+slip+road+on+your+left.",
+      "dailymotion": "https://www.dailymotion.com/search/India%20road%20safety%20A%20car%20joining%20from%20a%20slip%20road%20Four-lane%20highway%2C%2070%20km%2Fh%2C%20left%20lane.%20A%20car%20is%20joining%20from%20a%20slip%20road%20on%20your%20left./videos"
+    }
   },
   {
     "id": "queue-end",
@@ -2248,7 +2404,11 @@
         "why": "Every lane ahead has stopped."
       }
     ],
-    "lesson": "following-distance"
+    "lesson": "following-distance",
+    "videos": {
+      "youtube": "https://www.youtube.com/results?search_query=India+road+safety+Traffic+stopped+ahead+Highway%2C+80+km%2Fh.+Over+a+bend%2C+traffic+ahead+has+stopped+in+a+queue.",
+      "dailymotion": "https://www.dailymotion.com/search/India%20road%20safety%20Traffic%20stopped%20ahead%20Highway%2C%2080%20km%2Fh.%20Over%20a%20bend%2C%20traffic%20ahead%20has%20stopped%20in%20a%20queue./videos"
+    }
   },
   {
     "id": "wrong-side-car",
@@ -2297,7 +2457,11 @@
         "why": "A head-on at higher speed is far more dangerous."
       }
     ],
-    "lesson": "hazard-perception-basics"
+    "lesson": "hazard-perception-basics",
+    "videos": {
+      "youtube": "https://www.youtube.com/results?search_query=India+road+safety+A+car+driving+the+wrong+way+Divided+highway%2C+70+km%2Fh%2C+left+lane.+A+car+is+coming+towards+you+in+the+right+lane+of+your+carriageway.",
+      "dailymotion": "https://www.dailymotion.com/search/India%20road%20safety%20A%20car%20driving%20the%20wrong%20way%20Divided%20highway%2C%2070%20km%2Fh%2C%20left%20lane.%20A%20car%20is%20coming%20towards%20you%20in%20the%20right%20lane%20of%20your%20carriageway./videos"
+    }
   },
   {
     "id": "dark-pedestrian",
@@ -2345,7 +2509,11 @@
         "why": "Pedestrians in dark clothes are seen late; you need extra margin."
       }
     ],
-    "lesson": "adverse-conditions"
+    "lesson": "adverse-conditions",
+    "videos": {
+      "youtube": "https://www.youtube.com/results?search_query=India+road+safety+A+pedestrian+in+dark+clothes+Unlit+road+at+night%2C+50+km%2Fh.+Someone+in+dark+clothes+is+walking+on+the+road+edge+in+your+direction.",
+      "dailymotion": "https://www.dailymotion.com/search/India%20road%20safety%20A%20pedestrian%20in%20dark%20clothes%20Unlit%20road%20at%20night%2C%2050%20km%2Fh.%20Someone%20in%20dark%20clothes%20is%20walking%20on%20the%20road%20edge%20in%20your%20direction./videos"
+    }
   },
   {
     "id": "high-beam-glare",
@@ -2407,7 +2575,11 @@
         "why": "When dazzled you can't see what's in your lane - like this unlit cyclist."
       }
     ],
-    "lesson": "adverse-conditions"
+    "lesson": "adverse-conditions",
+    "videos": {
+      "youtube": "https://www.youtube.com/results?search_query=India+road+safety+Dazzled+by+oncoming+lights+Night%2C+50+km%2Fh.+An+oncoming+car+has+its+high+beam+on+and+you%27re+dazzled%3B+there%27s+a+cyclist+with+no+light+near+your+side.",
+      "dailymotion": "https://www.dailymotion.com/search/India%20road%20safety%20Dazzled%20by%20oncoming%20lights%20Night%2C%2050%20km%2Fh.%20An%20oncoming%20car%20has%20its%20high%20beam%20on%20and%20you%27re%20dazzled%3B%20there%27s%20a%20cyclist%20with%20no%20light%20near%20your%20side./videos"
+    }
   },
   {
     "id": "rain-braking",
@@ -2457,7 +2629,11 @@
         "why": "Wet roads can double stopping distances; a bigger gap lets you brake without skidding."
       }
     ],
-    "lesson": "skids-water"
+    "lesson": "skids-water",
+    "videos": {
+      "youtube": "https://www.youtube.com/results?search_query=India+road+safety+The+car+ahead+brakes+in+rain+Heavy+rain%2C+50+km%2Fh.+The+car+ahead+suddenly+brakes.",
+      "dailymotion": "https://www.dailymotion.com/search/India%20road%20safety%20The%20car%20ahead%20brakes%20in%20rain%20Heavy%20rain%2C%2050%20km%2Fh.%20The%20car%20ahead%20suddenly%20brakes./videos"
+    }
   },
   {
     "id": "fog-tractor",
@@ -2506,7 +2682,11 @@
         "why": "Speed in fog leaves no time to react."
       }
     ],
-    "lesson": "adverse-conditions"
+    "lesson": "adverse-conditions",
+    "videos": {
+      "youtube": "https://www.youtube.com/results?search_query=India+road+safety+A+slow+vehicle+in+fog+Thick+fog%2C+50+km%2Fh.+A+slow+tractor+with+weak+lights+appears+ahead+in+your+lane.",
+      "dailymotion": "https://www.dailymotion.com/search/India%20road%20safety%20A%20slow%20vehicle%20in%20fog%20Thick%20fog%2C%2050%20km%2Fh.%20A%20slow%20tractor%20with%20weak%20lights%20appears%20ahead%20in%20your%20lane./videos"
+    }
   },
   {
     "id": "umbrella-ped",
@@ -2554,7 +2734,11 @@
         "why": "On a wet road that may be too late."
       }
     ],
-    "lesson": "adverse-conditions"
+    "lesson": "adverse-conditions",
+    "videos": {
+      "youtube": "https://www.youtube.com/results?search_query=India+road+safety+A+pedestrian+under+an+umbrella+Rain%2C+town+road%2C+40+km%2Fh%2C+approaching+a+crossing.+A+woman+holds+an+umbrella+low+over+her+head.",
+      "dailymotion": "https://www.dailymotion.com/search/India%20road%20safety%20A%20pedestrian%20under%20an%20umbrella%20Rain%2C%20town%20road%2C%2040%20km%2Fh%2C%20approaching%20a%20crossing.%20A%20woman%20holds%20an%20umbrella%20low%20over%20her%20head./videos"
+    }
   },
   {
     "id": "stray-dog",
@@ -2601,7 +2785,11 @@
         "why": "It can be in front of you in a moment."
       }
     ],
-    "lesson": "hazard-perception-basics"
+    "lesson": "hazard-perception-basics",
+    "videos": {
+      "youtube": "https://www.youtube.com/results?search_query=India+road+safety+A+dog+at+the+roadside+Village+road%2C+50+km%2Fh.+A+dog+is+sniffing+at+the+edge+and+looks+up+as+you+approach.",
+      "dailymotion": "https://www.dailymotion.com/search/India%20road%20safety%20A%20dog%20at%20the%20roadside%20Village%20road%2C%2050%20km%2Fh.%20A%20dog%20is%20sniffing%20at%20the%20edge%20and%20looks%20up%20as%20you%20approach./videos"
+    }
   },
   {
     "id": "cattle-herd",
@@ -2672,7 +2860,11 @@
         "why": "Lights don't move cattle and may unsettle them."
       }
     ],
-    "lesson": "hazard-perception-basics"
+    "lesson": "hazard-perception-basics",
+    "videos": {
+      "youtube": "https://www.youtube.com/results?search_query=India+road+safety+Cattle+being+herded+Rural+road%2C+40+km%2Fh.+A+herder+is+moving+cattle+along+the+road+towards+you.",
+      "dailymotion": "https://www.dailymotion.com/search/India%20road%20safety%20Cattle%20being%20herded%20Rural%20road%2C%2040%20km%2Fh.%20A%20herder%20is%20moving%20cattle%20along%20the%20road%20towards%20you./videos"
+    }
   },
   {
     "id": "village-cyclist",
@@ -2720,7 +2912,11 @@
         "why": "You may need that space for oncoming traffic, and the cyclist may still come out."
       }
     ],
-    "lesson": "junctions-roundabouts"
+    "lesson": "junctions-roundabouts",
+    "videos": {
+      "youtube": "https://www.youtube.com/results?search_query=India+road+safety+A+cyclist+from+a+village+lane+Rural+road%2C+50+km%2Fh.+A+cyclist+is+rolling+down+a+lane+on+your+left+without+slowing.",
+      "dailymotion": "https://www.dailymotion.com/search/India%20road%20safety%20A%20cyclist%20from%20a%20village%20lane%20Rural%20road%2C%2050%20km%2Fh.%20A%20cyclist%20is%20rolling%20down%20a%20lane%20on%20your%20left%20without%20slowing./videos"
+    }
   },
   {
     "id": "tractor-turn",
@@ -2768,7 +2964,11 @@
         "why": "The driver may not hear over the engine."
       }
     ],
-    "lesson": "lane-change-overtake"
+    "lesson": "lane-change-overtake",
+    "videos": {
+      "youtube": "https://www.youtube.com/results?search_query=India+road+safety+A+slow+tractor+ahead+Rural+road%2C+30+km%2Fh+behind+a+slow+tractor.+There%27s+a+field+entrance+on+the+left%3B+its+indicator+isn%27t+working.",
+      "dailymotion": "https://www.dailymotion.com/search/India%20road%20safety%20A%20slow%20tractor%20ahead%20Rural%20road%2C%2030%20km%2Fh%20behind%20a%20slow%20tractor.%20There%27s%20a%20field%20entrance%20on%20the%20left%3B%20its%20indicator%20isn%27t%20working./videos"
+    }
   },
   {
     "id": "parked-pullout",
@@ -2817,7 +3017,11 @@
         "why": "You're swapping one hazard for a bigger one."
       }
     ],
-    "lesson": "hazard-perception-basics"
+    "lesson": "hazard-perception-basics",
+    "videos": {
+      "youtube": "https://www.youtube.com/results?search_query=India+road+safety+A+parked+car+pulling+out+Town+road%2C+40+km%2Fh.+A+parked+car+ahead+has+its+wheels+turned+out+and+exhaust+smoke+showing.",
+      "dailymotion": "https://www.dailymotion.com/search/India%20road%20safety%20A%20parked%20car%20pulling%20out%20Town%20road%2C%2040%20km%2Fh.%20A%20parked%20car%20ahead%20has%20its%20wheels%20turned%20out%20and%20exhaust%20smoke%20showing./videos"
+    }
   },
   {
     "id": "reversing-car",
@@ -2866,6 +3070,10 @@
         "why": "You'd trade one risk for a head-on one."
       }
     ],
-    "lesson": "hazard-perception-basics"
+    "lesson": "hazard-perception-basics",
+    "videos": {
+      "youtube": "https://www.youtube.com/results?search_query=India+road+safety+A+car+reversing+out+of+a+gate+Residential+road%2C+30+km%2Fh.+A+car+is+reversing+out+of+a+house+gate+on+your+left.",
+      "dailymotion": "https://www.dailymotion.com/search/India%20road%20safety%20A%20car%20reversing%20out%20of%20a%20gate%20Residential%20road%2C%2030%20km%2Fh.%20A%20car%20is%20reversing%20out%20of%20a%20house%20gate%20on%20your%20left./videos"
+    }
   }
 ]

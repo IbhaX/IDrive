@@ -115,7 +115,7 @@ async def html_headers(
             "default-src 'self'; "
             "img-src 'self' data:" + (" https://*.google-analytics.com https://*.googletagmanager.com https://*.g.doubleclick.net https://www.google.com https://www.google.co.in" if _gtag else "") + "; "
             "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com; "
-            "font-src 'self' https://fonts.gstatic.com; "
+            "font-src 'self' https://icdn.ibhax.com https://fonts.gstatic.com; "
             # three.js (original addons via the hashed import map) comes from jsDelivr
             "script-src 'self' "
             + " ".join(importmap_hashes(BASE_DIR / "app" / "static"))
@@ -165,6 +165,18 @@ static_dir = BASE_DIR / "app" / "static"
 static_dir.mkdir(parents=True, exist_ok=True)
 
 app.mount("/static", VersionedStaticFiles(directory=static_dir), name="static")
+
+# Vite production assets are immutable, fingerprinted files served by FastAPI.
+react_dist = BASE_DIR / "dist"
+react_assets = react_dist / "assets"
+if react_assets.is_dir():
+    from fastapi.staticfiles import StaticFiles
+    app.mount("/assets", StaticFiles(directory=react_assets), name="react-assets")
+react_models = react_dist / "models"
+if react_models.is_dir():
+    from fastapi.staticfiles import StaticFiles
+    app.mount("/models", StaticFiles(directory=react_models), name="react-models")
+
 
 
 # Icons and the web-app manifest at the conventional root paths (browsers and
@@ -244,12 +256,28 @@ async def seo_head(path: str = "/", lang: str = "en") -> Response:
 async def shell() -> Response:
     """The bare app shell (no page content) - the service worker caches this
     as its offline fallback for every page URL."""
-    resp = render_page(static_dir=static_dir, name="index.html")
+    index = react_dist / "index.html"
+    if index.is_file():
+        resp = HTMLResponse(index.read_text(encoding="utf-8"), headers={"Cache-Control": "no-cache"})
+    else:
+        resp = render_page(static_dir=static_dir, name="index.html")
     resp.headers["X-Robots-Tag"] = "noindex"
     return resp
 
 
 # ---------- every page: server-rendered content inside the app shell ----------
+
+
+@app.get("/api/pages/{name}", include_in_schema=False)
+async def static_page_data(name: str, lang: str = "en") -> dict[str, object]:
+    """Expose existing server-authored information pages to the React renderer."""
+    if name not in {"about", "privacy", "terms", "install", "acceptable-use", "cookies", "refunds", "security", "data-rights"}:
+        return JSONResponse({"detail": "Not Found"}, status_code=404)
+    chosen = lang if lang in ("en", "ml", "ta", "hi", "kn", "te") else "en"
+    page = seo.resolve("/" + name, chosen)
+    if page is None or not page.static:
+        return JSONResponse({"detail": "Not Found"}, status_code=404)
+    return {"path": page.path, "title": page.title, "description": page.description, "body": page.body}
 
 
 @app.get("/sso/logout-frame", include_in_schema=False)
@@ -273,9 +301,35 @@ async def page(path: str, request: Request) -> Response:
     if path.endswith("/") and clean != "/":
         q = f"?{request.url.query}" if request.url.query else ""
         return RedirectResponse(clean + q, status_code=301)
-    pg = seo.resolve(clean, lang) or seo.not_found(lang)
+    pg = seo.resolve(clean, lang)
+    if pg is None and clean.startswith("/course/"):
+        module_id = clean.removeprefix("/course/")
+        module = curriculum.module(module_id) if "/" not in module_id else None
+        if module is not None:
+            title = str(module.title)
+            pg = seo.Page(path=clean, title=f"{title} | iDrive", description=str(module.summary),
+                          body="", indexable=False, status=200, static=True)
+    react_route_titles = {
+        "account": "Account settings", "search": "Search iDrive", "glossary": "Driving glossary",
+        "lesson": "Driving lesson", "learn": "Road signs", "sign": "Road sign",
+        "vehicle": "Vehicle knowledge", "hazard": "Hazard perception", "science": "Driving science",
+        "games": "Driving games", "exam": "Learner licence tests", "quiz": "Road sign quiz",
+        "cards": "Road sign flashcards", "ask": "Driving instructor", "progress": "Learning progress",
+        "admin": "Administration", "limits": "Speed limits", "theory": "Driving theory",
+    }
+    prefix = clean.strip("/").split("/", 1)[0]
+    if pg is None and prefix in react_route_titles:
+        title = react_route_titles[prefix]
+        pg = seo.Page(path=clean, title=title + " | iDrive", description=title,
+                      body="", indexable=False, status=200, static=True)
+    pg = pg or seo.not_found(lang)
     if pg.status == 404 and "text/html" in request.headers.get("accept", ""):
         return FileResponse("/var/www/ibhax-404/index.html", status_code=404,
                             headers={"Cache-Control": "no-store", "X-Robots-Tag": "noindex, nofollow"})
-    return HTMLResponse(seo.inject(shell_markup(static_dir), pg, lang), status_code=pg.status,
+    react_index = react_dist / "index.html"
+    if react_index.is_file():
+        markup = react_index.read_text(encoding="utf-8")
+    else:
+        markup = shell_markup(static_dir)
+    return HTMLResponse(seo.inject(markup, pg, lang, build=app_build(static_dir)), status_code=pg.status,
                         headers={"Cache-Control": "no-cache"})

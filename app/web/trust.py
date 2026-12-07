@@ -37,19 +37,40 @@ def _about(lang: str) -> tuple[str, str, str]:
         t = "iDrive-നെക്കുറിച്ച്"
         d = "iDrive ഇന്ത്യയ്ക്കും കേരളത്തിനുമുള്ള സൗജന്യ, സ്വതന്ത്ര ഡ്രൈവിങ് തിയറി പഠന ഉപകരണമാണ്. ഇത് ഒരു സർക്കാർ സേവനമല്ല."
         b = f"""<h1>{t}</h1><p class="answer">{d}</p>
-<h2>iDrive എന്താണ്</h2><p>റോഡ് ചിഹ്നങ്ങൾ, ഗതാഗത നിയമങ്ങൾ, അപകട തിരിച്ചറിവ്, വാഹന ശാസ്ത്രം എന്നിവ ലളിതമായി വിശദീകരിക്കുന്ന ഒരു സംവേദനാത്മക സ്കൂൾ. വിശദീകരണങ്ങൾ ഇംഗ്ലീഷ്, മലയാളം, തമിഴ്, ഹിന്ദി, കന്നഡ, തെലുങ്ക് എന്നീ ആറ് ഭാഷകളിൽ ലഭ്യമാണ്. ലേണേഴ്സ് ലൈസൻസ് ടെസ്റ്റിന് തയ്യാറെടുക്കാനും സുരക്ഷിതമായി ഓടിക്കാൻ പഠിക്കാനും ഇത് സഹായിക്കുന്നു.</p>
-<h2>iDrive എന്തല്ല</h2><p>iDrive ഏതെങ്കിലും സർക്കാർ, RTO, മോട്ടോർ വാഹന വകുപ്പ്, Parivahan എന്നിവയുമായി ബന്ധപ്പെട്ടതല്ല. ഇവിടത്തെ മോക്ക് ടെസ്റ്റുകൾ പരിശീലനത്തിന് മാത്രമാണ്; ഔദ്യോഗിക ടെസ്റ്റ് അല്ല. ലൈസൻസ് അപേക്ഷകൾക്കും ഔദ്യോഗിക നിയമങ്ങൾക്കും സർക്കാർ സൈറ്റുകൾ നോക്കുക. iDrive ഒരു ഡ്രൈവിങ് പരിശീലകനോ റോഡിലെ പരിശീലനമോ മാറ്റിസ്ഥാപിക്കുന്നില്ല.</p>
-<h2>ഉള്ളടക്കം എങ്ങനെ തയ്യാറാക്കുന്നു</h2><p>നിയമപരമായ പ്രസ്താവനകൾ പ്രസിദ്ധീകരിച്ച വിജ്ഞാപനങ്ങളെയും ചട്ടങ്ങളെയും ആധാരമാക്കിയതാണ്; ഓരോന്നിനും ഉറവിടവും പരിശോധിച്ച തീയതിയും പാഠത്തിൽ കാണിക്കുന്നു. പിഴത്തുകകൾ മാറിക്കൊണ്ടിരിക്കുന്നതിനാൽ ഞങ്ങൾ അവ പ്രസിദ്ധീകരിക്കുന്നില്ല. "റോഡിൽ നിന്ന്" കഥകൾ ഉദാഹരണങ്ങൾ മാത്രമാണ്. AI ഇൻസ്ട്രക്ടറുടെ ഉത്തരങ്ങൾ iDrive പാഠങ്ങളെ ആധാരമാക്കിയതാണെങ്കിലും തെറ്റാകാം - പ്രധാനപ്പെട്ട കാര്യങ്ങൾ ഉറവിടത്തിൽ പരിശോധിക്കുക.</p>
-<p>ഒരു തെറ്റ് കണ്ടാൽ ദയവായി അറിയിക്കുക; ഞങ്ങൾ അത് തിരുത്തും.</p>{_contact(lang)}"""
+<h2>നിങ്ങൾക്ക് എന്തൊക്കെ പഠിക്കാം</h2>
+<p>തുടക്കക്കാരുടെ അടിസ്ഥാന അറിവുകളിൽ നിന്ന് കൂടുതൽ ഉയർന്ന ഡ്രൈവിങ് അറിവുകളിലേക്ക് ക്രമീകരിച്ച 12 പഠന മൊഡ്യൂളുകളാണ് iDrive-ൽ ഉള്ളത്. ഡ്രൈവിങ് ഉത്തരവാദിത്തം, റോഡ് ബോധം, വാഹന നിയന്ത്രണങ്ങളും സംവിധാനങ്ങളും, ഡാഷ്ബോർഡ് മുന്നറിയിപ്പ് ലൈറ്റുകൾ, റോഡ് ചിഹ്നങ്ങൾ, ഗതാഗത നിയമങ്ങൾ, പ്രായോഗിക ഡ്രൈവിങ് രീതികൾ, പ്രതിരോധാത്മക ഡ്രൈവിങ്, വാഹന പരിപാലനം, അടിയന്തര സാഹചര്യങ്ങൾ, വാഹന ചലനശാസ്ത്രം, മനുഷ്യ ഘടകങ്ങൾ, ലൈസൻസിങ് എന്നിവ ഇതിൽ ഉൾപ്പെടുന്നു.</p>
+<ul>
+<li><strong>റോഡ് ചിഹ്നങ്ങളും സിഗ്നലുകളും:</strong> നിയന്ത്രണ, മുന്നറിയിപ്പ്, വിവര വിഭാഗങ്ങളിലായി 255 ചിഹ്നങ്ങൾ പഠിക്കാം. ഓരോ ചിഹ്നവും തുറന്ന് അതിന്റെ അർത്ഥം, ഡ്രൈവർ സ്വീകരിക്കേണ്ട നടപടി, അത് കാണപ്പെടുന്ന റോഡ് സാഹചര്യം എന്നിവ മനസ്സിലാക്കാം.</li>
+<li><strong>നിയമങ്ങളും റോഡ് കഴിവുകളും:</strong> ലെയ്ൻ പാലിക്കൽ, മുൻഗണനാവകാശം, വേഗം, സുരക്ഷിത അകലം, മറികടക്കൽ, ജംഗ്ഷനുകൾ, റോഡിലെ കൂടുതൽ ശ്രദ്ധ ആവശ്യമായ യാത്രക്കാർ തുടങ്ങിയ 18 വിഷയങ്ങളും അനുബന്ധ ലേഖനങ്ങളും പഠിക്കാം.</li>
+<li><strong>വാഹന അറിവ്:</strong> ഡാഷ്ബോർഡ് മുന്നറിയിപ്പ് ലൈറ്റുകൾ, വാഹന ഭാഗങ്ങൾ, അടിസ്ഥാന പരിപാലന പരിശോധനകൾ, വാഹനം നീങ്ങാനും നിർത്താനും സഹായിക്കുന്ന സംവിധാനങ്ങൾ എന്നിവ മനസ്സിലാക്കാം.</li>
+<li><strong>അപകട തിരിച്ചറിവ്:</strong> കാൽനടയാത്രക്കാർ, ഇരുചക്രവാഹനങ്ങൾ, ജംഗ്ഷനുകൾ, ഹൈവേകൾ, വലിയ വാഹനങ്ങൾ, ഗ്രാമീണ റോഡുകൾ, കാലാവസ്ഥ, നഗര ഗതാഗതം എന്നിവ ഉൾപ്പെടുന്ന 52 സംവേദനാത്മക റോഡ് സാഹചര്യങ്ങൾ പരിശീലിക്കാം. അപകടസാധ്യത വളരുന്നത് നേരത്തേ തിരിച്ചറിഞ്ഞ് പ്രതികരണം തിരഞ്ഞെടുക്കാൻ അഭ്യസിക്കാം.</li>
+<li><strong>ഡ്രൈവിങ് ശാസ്ത്രം:</strong> പ്രതികരണ സമയം, നിർത്തൽ ദൂരം, ബ്രേക്കിങ്, റോഡ് ഗ്രിപ്പ്, വളവുകളിലെ ചലനം, കാഴ്ചപരിധി, സുരക്ഷിത ഡ്രൈവിങ്ങിന് പിന്നിലെ മറ്റു ശാസ്ത്രീയ ആശയങ്ങൾ എന്നിവ പരീക്ഷണങ്ങളിലൂടെ മനസ്സിലാക്കാം.</li>
+</ul>
+<h2>പരിശീലിച്ച് അറിവ് പരിശോധിക്കുക</h2>
+<p>ചിഹ്നങ്ങൾ തിരിച്ചറിയൽ, വിഷയാധിഷ്ഠിത പരിശീലനം, ഫ്ലാഷ് കാർഡുകൾ, തെറ്റിയ ചോദ്യങ്ങൾ വീണ്ടും കൊണ്ടുവരുന്ന ആവർത്തന പഠനം എന്നിവ ഉപയോഗിക്കാം. ചോദ്യശേഖരത്തിൽ 471 മൾട്ടിപ്പിൾ ചോയ്സ് ചോദ്യങ്ങളുണ്ട്. സമയപരിധിയുള്ള മോക്ക് പരീക്ഷയിൽ ചിഹ്നങ്ങളും തിയറിയും ഉൾപ്പെടുത്തി 30 ചോദ്യങ്ങൾ വരും; ഉത്തരങ്ങൾ സെർവറിലാണ് വിലയിരുത്തുന്നത്. മോക്ക് പരീക്ഷാ ഫലം പഠനസഹായം മാത്രമാണ്; ഔദ്യോഗിക പരീക്ഷാഫലം ഉറപ്പാക്കുന്നതല്ല.</p>
+<p>പരിശീലന ഉപകരണങ്ങൾ, മോക്ക് പരീക്ഷകൾ, ഉപകരണങ്ങൾക്കിടയിലെ പുരോഗതി സമന്വയം എന്നിവയ്ക്ക് അക്കൗണ്ട് ആവശ്യമാണ്. പൊതുവായ ചിഹ്ന ലൈബ്രറിയും തിയറി വായനയും സൈൻ ഇൻ ചെയ്യാതെ ഉപയോഗിക്കാം.</p>
+<h2>ചെയ്ത് പഠിക്കുക</h2>
+<p>ചില വിഷയങ്ങൾക്ക് സംവേദനാത്മക ദൃശ്യാവിഷ്കാരങ്ങളും ഡ്രൈവിങ് ഗെയിമുകളും ഉണ്ട്. പ്രതികരണ സമയം, ബ്രേക്കിങ് ദൂരം, സുരക്ഷിത അകലം, ശ്രദ്ധ, റോഡിലെ തീരുമാനങ്ങൾ തുടങ്ങിയ ആശയങ്ങൾ പരീക്ഷിച്ച് ഫലം പരിശോധിക്കാം. ഇവ പഠനത്തിനുള്ള സിമുലേഷനുകളാണ്; യഥാർത്ഥ ഗതാഗതത്തിലെ എല്ലാ സാഹചര്യങ്ങളും ഫലങ്ങളും പുനരാവിഷ്കരിക്കാനാവില്ല.</p>
+<h2>നിങ്ങളുടെ പഠന പുരോഗതി</h2>
+<p>അക്കൗണ്ട് ഉപയോഗിക്കുമ്പോൾ പൂർത്തിയാക്കിയ പാഠങ്ങൾ, പരിശീലന പ്രകടനം, ആവർത്തന പഠനത്തിനുള്ള ഇനങ്ങൾ, ബുക്ക്മാർക്കുകൾ, പഠന നേട്ടങ്ങൾ എന്നിവ ഒരുമിച്ച് സൂക്ഷിക്കാം. പഠന പ്രവർത്തനത്തെ അടിസ്ഥാനമാക്കി ഡാഷ്ബോർഡ് പുരോഗതി, തയ്യാറെടുപ്പ്, കൂടുതൽ പരിശീലനം ആവശ്യമുള്ള മേഖലകൾ എന്നിവ കാണിക്കുന്നു. സൈൻ ഇൻ ചെയ്താൽ ഉപകരണങ്ങൾക്കിടയിൽ പുരോഗതി സമന്വയിപ്പിക്കാനും കഴിയും.</p>
+<h2>ഭാഷകളും ഉപയോഗ സൗകര്യവും</h2>
+<p>ഇംഗ്ലീഷ്, മലയാളം, തമിഴ്, ഹിന്ദി, കന്നഡ, തെലുങ്ക് എന്നീ ആറ് ഭാഷകളിൽ iDrive പഠന ഉള്ളടക്കവും ഇന്റർഫേസ് പിന്തുണയും നൽകുന്നു. ഭാഷാ തിരഞ്ഞെടുപ്പിൽ നിന്ന് ഭാഷ തിരഞ്ഞെടുക്കാം. ഫോണുകളിലും വലിയ സ്ക്രീനുകളിലും ഉപയോഗിക്കാൻ രൂപകൽപ്പന ചെയ്തതും ഇൻസ്റ്റാൾ ചെയ്യാവുന്ന വെബ് ആപ്പ് അനുഭവമുള്ളതുമാണ്.</p>
+<h2>ഓൺലൈനിലും ഓഫ്‌ലൈനിലും</h2>
+<p>iDrive ഒരു Progressive Web App (PWA) ആണ്. അനുയോജ്യമായ ഫോണിലോ കമ്പ്യൂട്ടറിലോ ബ്രൗസറിൽ നിന്ന് ആപ്പായി ചേർക്കാം. ആപ്പ് തുറന്ന് പഠന പാക്ക് സംരക്ഷിച്ച ശേഷം ചിഹ്നങ്ങൾ, പാഠങ്ങൾ, തിയറി ഉള്ളടക്കം തുടങ്ങിയ പിന്തുണയുള്ള വായനാ ഭാഗങ്ങൾ ഓഫ്‌ലൈനിലും ലഭ്യമായേക്കാം. മോക്ക് പരീക്ഷകൾ, പരിശീലന ഉപകരണങ്ങൾ, പുരോഗതി സമന്വയം, AI ഉത്തരങ്ങൾ തുടങ്ങിയ അക്കൗണ്ട്/നെറ്റ്‌വർക്ക് ആശ്രിത സൗകര്യങ്ങൾക്ക് ഇന്റർനെറ്റ് ആവശ്യമാണ്.</p>
+<h2>AI ഇൻസ്ട്രക്ടർ</h2>
+<p>സൈൻ ഇൻ ചെയ്ത ഉപയോക്താക്കൾക്ക് ബന്ധപ്പെട്ട iDrive പാഠങ്ങളും റഫറൻസുകളും ഉപയോഗിച്ച് ഒരു വിഷയം വിശദീകരിക്കാൻ AI ഇൻസ്ട്രക്ടറോട് ചോദിക്കാം. ഉത്തരങ്ങളിൽ ഉറവിടങ്ങൾ കാണിച്ചേക്കാം; എങ്കിലും AI ഉത്തരം അപൂർണ്ണമോ തെറ്റോ ആകാം. AI സേവനം ലഭ്യമല്ലെങ്കിൽ ബന്ധപ്പെട്ട iDrive ഉള്ളടക്കം കണ്ടെത്താൻ തിരച്ചിൽ സഹായിക്കും. അടിയന്തര റോഡ് തീരുമാനങ്ങൾക്കോ ഔദ്യോഗിക ഉറവിടത്തിന് പകരമായോ AI ഉത്തരങ്ങളെ ആശ്രയിക്കരുത്.</p>
+<h2>കൃത്യത, ഉറവിടങ്ങൾ, പരിമിതികൾ</h2>
+<p>നിയമപരമോ ചട്ടപരമോ ആയ പ്രസ്താവനകൾ വരുന്നിടത്ത് പിന്തുണയ്ക്കുന്ന റഫറൻസും പരിശോധിച്ച തീയതിയും കാണിക്കാനാണ് iDrive ശ്രമിക്കുന്നത്. നിയമങ്ങളും വിജ്ഞാപനങ്ങളും റോഡിന്റെ സാഹചര്യങ്ങളും പ്രാദേശിക നിർദ്ദേശങ്ങളും മാറാം. മാറാൻ സാധ്യതയുള്ളതിനാൽ പിഴത്തുകകൾ പ്രസിദ്ധീകരിക്കുന്നില്ല. ഉദാഹരണ റോഡ് കഥകളും സിമുലേഷനുകളും പഠനത്തിനുള്ളവയാണ്; യഥാർത്ഥ സംഭവങ്ങളുടെ റിപ്പോർട്ടുകളോ യഥാർത്ഥ ഫലങ്ങളുടെ ഉറപ്പോ അല്ല.</p>
+<p>റോഡിൽ നിലവിലുള്ള ചിഹ്നങ്ങൾ, സിഗ്നലുകൾ, അധികാരപ്പെട്ട ഉദ്യോഗസ്ഥരുടെ നിർദ്ദേശങ്ങൾ, യഥാർത്ഥ സാഹചര്യങ്ങൾ എന്നിവയാണ് എല്ലായ്പ്പോഴും പാലിക്കേണ്ടത്. നിലവിലെ ലൈസൻസിങ് ആവശ്യകതകളും നിയമത്തിന്റെ ഔദ്യോഗിക പാഠവും ബന്ധപ്പെട്ട സർക്കാർ ഉറവിടങ്ങളിൽ, നിങ്ങളുടെ പ്രാദേശിക RTO-യിലും Parivahan-ലും പരിശോധിക്കുക. യഥാർത്ഥ ഡ്രൈവിങ് കഴിവുകൾ നേടാൻ യോഗ്യനായ പരിശീലകനെയും നിയമാനുസൃതമായ മേൽനോട്ടത്തിലുള്ള പരിശീലനത്തെയും ആശ്രയിക്കുക.</p>
+<h2>സ്വതന്ത്ര പദ്ധതി; സർക്കാർ സേവനമല്ല</h2>
+<p>iDrive ഒരു സ്വതന്ത്ര വിദ്യാഭ്യാസ പദ്ധതിയാണ്. ഇത് ഇന്ത്യാ സർക്കാർ, കേരള സർക്കാർ, ഏതെങ്കിലും റീജിയണൽ ട്രാൻസ്‌പോർട്ട് ഓഫീസ് (RTO), മോട്ടോർ വാഹന വകുപ്പ്, Parivahan എന്നിവ നടത്തുന്നതോ അംഗീകരിക്കുന്നതോ പിന്തുണയ്ക്കുന്നതോ പരിപാലിക്കുന്നതോ അല്ല. ലൈസൻസ് അപേക്ഷകൾ സ്വീകരിക്കുകയോ ലൈസൻസ് നൽകുകയോ ഔദ്യോഗിക ലേണേഴ്സ്/ഡ്രൈവിങ് പരീക്ഷകൾ നടത്തുകയോ ചെയ്യുന്നില്ല.</p>
+<h2>അഭിപ്രായങ്ങളും തിരുത്തലുകളും</h2>
+<p>പഠന ഉള്ളടക്കം വ്യക്തവും കൃത്യവുമായിരിക്കണം. വിശദീകരണം വ്യക്തമല്ലാത്തതോ, വിവർത്തന പ്രശ്നമോ, പ്രവർത്തിക്കാത്ത സൗകര്യമോ, വസ്തുതാപരമായ പിശകോ കണ്ടാൽ അറിയിക്കുക; അത് പരിശോധിച്ച് മെച്ചപ്പെടുത്താൻ സഹായിക്കും.</p>
+{_contact(lang)}"""
         return t, d, b
     t = "About iDrive"
-    d = "iDrive is a free, independent driving-theory study tool for India and Kerala. It is not a government service."
-    b = f"""<h1>{t}</h1><p class="answer">{d}</p>
-<h2>What iDrive is</h2><p>An interactive school that explains road signs, traffic rules, hazard perception and vehicle science in plain language, with explanations in English, Malayalam, Tamil, Hindi, Kannada and Telugu. It helps you prepare for the learner licence test and, more importantly, to drive safely.</p>
-<h2>What iDrive is not</h2><p>iDrive is not affiliated with any government, RTO, Motor Vehicles Department or Parivahan. The mock tests here are practice only, not the official test. For licence applications and the official text of the law, use the government sites. iDrive does not replace a driving instructor or supervised practice on the road.</p>
-<h2>How the content is made</h2><p>Legal statements are based on published notifications and rules; each one shows its source and the date it was last checked, inside the lesson. We do not publish fine amounts, because they change. "From the road" stories are illustrative. The AI instructor's answers are grounded in iDrive's lessons but can still be wrong - check anything important against the source.</p>
-<p>If you find a mistake, please tell us and we will correct it.</p>{_contact(lang)}"""
-    return t, d, b
+    d = "Explore iDrive’s multilingual driving-theory curriculum, road-sign library, practice tests, hazard scenarios, interactive science labs, offline learning and safety-first approach for India and Kerala."
+    return t, d, _translations()["pages"]["about"]["en"]["body"].replace("{{CONTACT_BLOCK}}", _contact("en"))
 
 
 def _privacy(lang: str) -> tuple[str, str, str]:
@@ -131,7 +152,36 @@ def _install(lang: str) -> tuple[str, str, str]:
     return t, d, b
 
 
-_PAGES = {"about": _about, "privacy": _privacy, "terms": _terms, "install": _install}
+def _additional_policy(name: str, lang: str) -> tuple[str, str, str]:
+    labels = {
+        "acceptable-use": ("Acceptable Use Policy", "Rules for using iDrive responsibly."),
+        "cookies": ("Cookies & Storage Policy", "How iDrive uses browser storage and essential cookies."),
+        "refunds": ("Refund Policy", "Information about payments, cancellations and refunds on iDrive."),
+        "security": ("Security", "How iDrive protects accounts and handles security reports."),
+        "data-rights": ("GDPR & Data Rights", "Your rights to access, correct, export or delete personal data."),
+    }
+    title, desc = labels[name]
+    bodies = {
+        "acceptable-use": "<h2>Permitted use</h2><p>Use iDrive as an independent educational aid for learning driving theory and road safety. You must comply with applicable laws and respect the rights and safety of other people.</p><h2>Prohibited conduct</h2><ul><li>Do not use the service to harass, threaten, deceive or harm others.</li><li>Do not attempt unauthorized access, scrape or overload the service, bypass access controls, or interfere with other learners.</li><li>Do not upload or submit content that infringes another person's rights or contains unlawful material.</li><li>Do not misuse the AI instructor to generate harmful or unlawful instructions.</li></ul><h2>Learning and road safety</h2><p>iDrive is not a substitute for official instructions, qualified driver training, posted road signs or directions from authorized officers. Always follow real-world road conditions and current law.</p><h2>Enforcement</h2><p>We may restrict or suspend access where necessary to protect the service, users or comply with law.</p>",
+        "cookies": "<h2>Browser storage</h2><p>iDrive stores selected preferences such as language, theme and learning progress in browser storage. If you sign in, account progress is synchronized with the service. The app may cache supported lessons and assets so they remain available offline.</p><h2>Essential cookies</h2><p>Authentication and session features may use cookies or similar browser technologies to keep your account signed in and protect requests. Clearing or blocking these may sign you out or limit functionality.</p><h2>Analytics</h2><p>Any analytics or advertising measurement currently enabled on this installation is described in the Privacy Policy. Browser controls can be used to clear or restrict stored data.</p>",
+        "refunds": "<h2>Current service</h2><p>iDrive is presented as a free driving-theory learning aid. If a paid feature or purchase is introduced, the price, billing period, cancellation process and applicable refund terms will be shown before payment.</p><h2>Payment queries</h2><p>For a payment that you believe was charged incorrectly, contact the service using the contact details in the Privacy Policy and include the transaction reference. We will review the details and respond in accordance with applicable consumer law and the terms shown at checkout.</p><h2>Legal rights</h2><p>Nothing in this policy limits any mandatory rights you may have under applicable consumer-protection law.</p>",
+        "security": "<h2>Protecting accounts</h2><p>iDrive uses authenticated sessions and server-side authorization for account features. Passwords are stored as salted hashes rather than in plaintext. Traffic is served over HTTPS.</p><h2>Data and access</h2><p>Access to account information is limited to service operation, support and abuse prevention. See the Privacy Policy for the information stored and how to request deletion.</p><h2>Report a vulnerability</h2><p>If you discover a security issue, report it using the contact address in the Privacy Policy. Include the affected page or endpoint and concise reproduction steps. Do not access other users' data, disrupt availability or publicly disclose an unremediated issue.</p><h2>Limitations</h2><p>No internet service can guarantee absolute security. Keep your password and devices secure and sign out on shared devices.</p>",
+        "data-rights": "<h2>Your choices and rights</h2><p>Depending on the law that applies to you, you may be able to request access to personal information, correction of inaccurate information, deletion, restriction of processing, or a copy of data you provided. You may also object to certain processing or withdraw consent where consent is the legal basis.</p><h2>How to make a request</h2><p>Use the account deletion control where available or contact us using the details in the Privacy Policy. Tell us which right you wish to exercise and the account email address. We may ask for reasonable verification before acting.</p><h2>Response and retention</h2><p>We will respond within the timeframe required by applicable law. Some records may need to be retained for security, legal, accounting or dispute-resolution purposes.</p><h2>Complaints</h2><p>You may lodge a complaint with the data-protection authority competent for your location.</p>",
+    }
+    updated = f'<p class="answer">{desc} Last updated: {UPDATED}.</p>'
+    body = f'<h1>{title}</h1>{updated}{bodies[name]}'
+    if lang == "ml":
+        body = f'<h1>{title}</h1>{updated}<p>ഈ നയത്തിന്റെ നിലവിലെ പതിപ്പ് വ്യക്തതയ്ക്കായി ഇംഗ്ലീഷിലാണ് നൽകിയിരിക്കുന്നത്. ഇംഗ്ലീഷ് പതിപ്പാണ് നിയന്ത്രക പതിപ്പ്.</p>{bodies[name]}'
+    body += _contact(lang)
+    return title, desc, body
+
+
+_PAGES = {"about": _about, "privacy": _privacy, "terms": _terms, "install": _install,
+          "acceptable-use": lambda lang: _additional_policy("acceptable-use", lang),
+          "cookies": lambda lang: _additional_policy("cookies", lang),
+          "refunds": lambda lang: _additional_policy("refunds", lang),
+          "security": lambda lang: _additional_policy("security", lang),
+          "data-rights": lambda lang: _additional_policy("data-rights", lang)}
 
 
 @lru_cache(maxsize=1)

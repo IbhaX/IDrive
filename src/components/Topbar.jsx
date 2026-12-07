@@ -1,0 +1,28 @@
+import { useState } from 'react';
+import { Icon } from './Icon';
+import Brand from './Brand';
+import { useApp } from '../context/AppContext';
+import {uiText} from '../lib/i18n';
+import {LANGUAGE_OPTIONS} from '../lib/api';
+
+const nav=[['home','Home','Home','tHome'],['course','Learn','BookOpen','tCourse'],['learn','Signs','ShieldCheck','tSigns'],['vehicle','Vehicle','CarFront','tVehicle'],['science','Science','Activity','tScience'],['hazard','Hazards','Target','tHazard'],['games','Games','Play','tGames'],['exam','Tests','ClipboardCheck','tTests'],['ask','Instructor','CircleHelp','tAsk'],['progress','Progress','Trophy','tProg']];
+export default function Topbar(){
+ const {language,setLanguage,theme,setTheme,state,signIn,signOut}=useApp();
+ const t=(key,fallback)=>uiText(state.ui,key,language,fallback);const [menu,setMenu]=useState(false);const [more,setMore]=useState(false);
+ const active=location.pathname.split('/').filter(Boolean)[0]||'home';
+ const current=nav.some(n=>n[0]===active)?active:(['lesson','theory','quiz','cards','glossary'].includes(active)?'course':(['limits','sign'].includes(active)?'learn':'home'));
+ return <header className="topbar">
+  <div className="topbar-main"><Brand/>
+   <nav className="desktop-nav" aria-label="Main navigation">{nav.map(([id,label,ico,key])=><a key={id} href={id==='home'?'/':`/${id}`} className={current===id?'active':''}><Icon name={ico}/><span>{t(key,label)}</span></a>)}</nav>
+   <div className="top-controls">
+    <a href="/search" className="icon-button top-search" aria-label={t('searchAll','Search everything')} title={t('searchAll','Search everything')}><Icon name="Search"/></a>
+    <label className="language-picker"><Icon name="Globe2"/><select aria-label="Select language" value={language} onChange={e=>setLanguage(e.target.value)}>{LANGUAGE_OPTIONS.map(([code,name])=><option value={code} key={code}>{name}</option>)}</select><Icon name="ChevronDown" className="select-chevron"/></label>
+    <button id="themeBtn" className="icon-button" onClick={setTheme} aria-label="Appearance: theme and background" title="Appearance"><Icon name={theme==='light'?'Moon':'Sun'}/></button>
+    {state.user?<a className="user-pill" href="/account" title="Account"><span>{(state.user.name||state.user.email||'U').slice(0,1).toUpperCase()}</span><b>{state.user.name||state.user.email}</b></a>:<button className="signin-button" onClick={signIn}><Icon name="LogIn"/> {t('signIn','Sign in')}</button>}
+    <button className="icon-button mobile-menu" onClick={()=>setMenu(v=>!v)} aria-label="Toggle navigation">{menu?<Icon name="X"/>:<Icon name="Menu"/>}</button>
+   </div>
+    <div className="more-anchor"><button className={`icon-button more-toggle ${more?'active':''}`} onClick={()=>setMore(v=>!v)} aria-label="More sections" aria-expanded={more} title="More"><Icon name="MoreHorizontal"/></button>{more&&<div className="more-popover">{[['/theory','BookOpenText','Driving theory'],['/limits','Gauge','Speed limits'],['/cards','BookMarked','Sign flashcards'],['/search','Search','Search library'],['/install','Download','Install iDrive'],['/account','UserRound','Account'],...(state.isAdmin?[['/admin','ShieldCheck','Administration']]:[])].map(([href,icon,label])=><a href={href} key={href} onClick={()=>setMore(false)}><Icon name={icon}/>{label}<Icon name="ChevronRight" className="more-arrow"/></a>)}</div>}</div>
+  </div>
+  {menu&&<nav className="mobile-menu-panel">{nav.map(([id,label,ico,key])=><a key={id} href={id==='home'?'/':`/${id}`} onClick={()=>setMenu(false)}><Icon name={ico}/>{t(key,label)}</a>)}{[['/theory','BookOpenText','Driving theory'],['/limits','Gauge','Speed limits'],['/cards','BookMarked','Sign flashcards'],['/install','Download','Install iDrive'],...(state.isAdmin?[['/admin','ShieldCheck','Administration']]:[])].map(([href,icon,label])=><a href={href} key={href} onClick={()=>setMenu(false)}><Icon name={icon}/>{label}</a>)}<a href="/search" onClick={()=>setMenu(false)}><Icon name="Search"/>{t('search','Search')}</a><a href="/account" onClick={()=>setMenu(false)}><Icon name="UserRound"/>Account</a></nav>}
+ </header>
+}

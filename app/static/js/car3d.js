@@ -23,7 +23,16 @@ const C = { state: "idle", el: null, sel: null, xray: false, parts: [], onPick: 
 let T, renderer, scene, camera, controls, car, frame, raf = 0, dirty = true, clock;
 const meshesFor = {};      // part id -> [mesh]
 const anchors = {};        // part id -> THREE.Vector3 (world)
-let bodyMats = [];
+let bodyMats = [], paintMats = [];
+C.paintColor = "#d51f35";
+C.setPaint = (color) => { C.paintColor = color; paintMats.forEach(m => { if (m.color) m.color.set(color); m.needsUpdate = true; }); dirty = true; };
+function compat() {
+  if (!window.I18n) window.I18n = { u: () => "", one: v => Array.isArray(v) ? (v[0] || "") : String(v ?? ""), esc: v => String(v ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c])) };
+  if (!window.Motion) window.Motion = { gsap: null, reduced: () => true };
+  if (!window.S) window.S = { param2: null };
+  if (!window.Vehicle) window.Vehicle = { group: "all" };
+}
+
 
 C.supported = () => {
   try { const c = document.createElement("canvas"); return !!(window.WebGLRenderingContext && (c.getContext("webgl2") || c.getContext("webgl"))); }
@@ -35,6 +44,7 @@ const remember = () => { try { localStorage.setItem("idrive-3d", "1"); } catch (
 /* The viewer lives in one persistent element so re-rendering the explorer
    (group filter, picking a part) never reloads the model. */
 C.mount = (slot, parts, sel, onPick) => {
+  compat();
   C.parts = parts; C.onPick = onPick;
   if (!C.el) {
     C.el = document.createElement("div");
@@ -185,9 +195,10 @@ function build(root) {
     if (names.some(n => /headlight/i.test(n))) lightMeshes.push(o);
     for (const [pid, re] of Object.entries(MODEL_PARTS)) if (names.some(n => re.test(n))) (meshesFor[pid] = meshesFor[pid] || []).push(o);
     const isRunning = names.some(n => /^(tire|rim|brake|disc)/i.test(n));
-    if (!isRunning) mats.forEach(m => { if (!bodyMats.includes(m)) bodyMats.push(m); });
+    mats.forEach(m => { if (/^Paint [12]/i.test(m.name || "")) { if (!paintMats.includes(m)) paintMats.push(m); } else if (!isRunning && !bodyMats.includes(m)) bodyMats.push(m); });
   });
   bodyMats.forEach(m => { m.userData.base = { transparent: m.transparent, opacity: m.opacity, depthWrite: m.depthWrite, transmission: m.transmission || 0 }; });
+  C.setPaint(C.paintColor);
 
   // centre on the floor
   const box = new T.Box3().setFromObject(root), size = box.getSize(new T.Vector3()), ctr = box.getCenter(new T.Vector3());

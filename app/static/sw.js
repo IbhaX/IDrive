@@ -10,10 +10,10 @@
 const BUILD = "__BUILD__";
 const SHELL = "idrive-shell-" + BUILD;
 const STATIC = "idrive-static-" + BUILD;
-const DATA = "idrive-data-v1";
+const DATA = "idrive-data-v2";
 const MODELS = "idrive-3d-v3";   // three.js + the 3D car, pinned versions: keep across deploys
 const KEEP = [SHELL, STATIC, DATA, MODELS, "idrive-fonts-v1"];
-const CROSS_CACHE = [/^https:\/\/cdn\.jsdelivr\.net\/npm\/three@/, /^https:\/\/raw\.githubusercontent\.com\/KhronosGroup\/glTF-Sample-Assets\//];
+const CROSS_CACHE = [/^https:\/\/cdn\.ibhax\.com\/latest\/(?:ibhax-ds\.(?:css|js)|ichat-theme\.css)$/, /^https:\/\/cdn\.jsdelivr\.net\/npm\/three@/, /^https:\/\/raw\.githubusercontent\.com\/KhronosGroup\/glTF-Sample-Assets\//];
 
 const FONTS = "idrive-fonts-v1";
 const CACHEABLE_API = [
@@ -34,11 +34,19 @@ self.addEventListener("install", (event) => {
       const html = await res.clone().text();
       await shell.put("/shell", res);
       // precache every versioned asset the shell references
-      const urls = [...new Set([...html.matchAll(/(?:src|href)="(\/static\/[^"]+)"/g)].map((m) => m[1]))];
+      const urls = [...new Set([
+        ...[...html.matchAll(/(?:src|href)="(\/static\/[^"]+)"/g)].map((m) => m[1]),
+        ...[...html.matchAll(/(?:src|href)="(\/assets\/[^"]+)"/g)].map((m) => m[1]),
+      ])];
       urls.push("/manifest.webmanifest", "/static/img/icon-192.png", "/static/img/favicon.svg");
       const st = await caches.open(STATIC);
       await Promise.all(urls.map((u) => st.add(u).catch(() => {})));
     }
+    const shared = await caches.open(MODELS);
+    await Promise.all([
+      'https://icdn.ibhax.com/latest/ibhax-ds.css?v=19759a7182dc',
+      'https://icdn.ibhax.com/latest/ibhax-ds.js?v=19759a7182dc'
+    ].map(async (url) => { try { const r = await fetch(url); if (r.ok) await shared.put(url, r); } catch (_) {} }));
     await self.skipWaiting();
   })());
 });
@@ -145,7 +153,7 @@ self.addEventListener("fetch", (event) => {
     event.respondWith(caches.open(MODELS).then(async (c) => (await c.match(req)) || fetch(req).then((r) => { if (r.ok) c.put(req, r.clone()); return r; })));
     return;
   }
-  if (url.pathname.startsWith("/static/")) {
+  if (url.pathname.startsWith("/static/") || url.pathname.startsWith("/assets/")) {
     event.respondWith(cacheFirst(req));
     return;
   }

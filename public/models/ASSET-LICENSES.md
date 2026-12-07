@@ -1,0 +1,21 @@
+# 3D vehicle assets
+
+## Realistic Modern Car
+- Source: https://mint.gg/free-3d-models/realistic-modern-car
+- Download: https://cdn.mint.gg/owned-artifacts/a60a5a2cef62fb81063937cdadca51d8dce06bd6f2336c466f22bbfd9282a922
+- Format: GLB (glTF 2.0)
+- Size: 1,881,256 bytes
+- Geometry: 19,326 triangles; one mesh; one material; three embedded textures
+- License: CC0 1.0 Universal (public domain dedication)
+- Use: iDrive interactive vehicle explorer
+
+The source model is static and does not include a rig or separate wheel meshes. OrbitControls provides interactive viewing; wheel animation is not included.
+
+## White Luxury SUV
+- Source: https://mint.gg/free-3d-models/white-luxury-suv
+- Download: https://cdn.mint.gg/owned-artifacts/84b8ea9b79a6293e45b14a91e3bd564344ca3cb15c96cb725d97e371528dbec7
+- Format: GLB (glTF 2.0)
+- Size: 2,182,536 bytes
+- Geometry: 19,608 triangles; one mesh; one material; three embedded textures
+- License: CC0 1.0 Universal (public domain dedication)
+- Use: optional SUV model in iDrive interactive vehicle explorer

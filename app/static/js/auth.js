@@ -6,6 +6,12 @@
 (() => {
 "use strict";
 const A = { user: null, syncing: false, putTimer: null, version: 0 };
+function iauthUrl(next) {
+  let theme = document.documentElement.dataset.theme || "";
+  try { theme = theme || localStorage.getItem("idrive-theme") || ""; } catch (_) {}
+  theme = theme === "light" ? "daylight" : "aurora";
+  return "https://iauth.ibhax.com/sso/login?app=idrive&theme=" + theme + "&next=" + encodeURIComponent(next);
+}
 
 A.signedIn = () => !!A.user;
 A.isAdmin = () => !!(A.user && A.user.role === "admin");
@@ -22,6 +28,9 @@ A.chipHtml = () => {
 A.renderChip = () => { const s = document.getElementById("authSlot"); if (s) s.innerHTML = A.chipHtml(); };
 
 A.openModal = (mode) => {
+  const next = location.origin + location.pathname + location.search + location.hash;
+  location.assign(iauthUrl(next));
+  return;
   const m = document.getElementById("amodal"), card = document.getElementById("acard");
   mode = mode || "login";
   const isLogin = mode === "login";
@@ -39,8 +48,8 @@ A.openModal = (mode) => {
     </div>
     <div class="aerr" id="aerr" role="alert"></div>
     <div class="row"><button class="btn primary big" id="ago">${esc(isLogin ? I18n.u("signIn") : I18n.u("createAcct"))}</button><button class="btn" id="aclose">${esc(I18n.u("close"))}</button></div>
-    <div class="gzone" id="gzone"><div class="adiv"><span>${esc(I18n.u("or"))}</span></div><a class="google-auth-btn" id="gbtn" href="https://ibhax.com/sso/login?next=https%3A%2F%2Fidrive.ibhax.com%2F"><svg class="google-mark" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.74 7.18l7.66 5.94c4.48-4.14 7.12-10.24 7.12-17.59z"/><path fill="#FBBC05" d="M10.53 28.59A14.4 14.4 0 0 1 9.75 24c0-1.59.27-3.13.76-4.59l-7.98-6.19A23.9 23.9 0 0 0 0 24c0 3.87.93 7.53 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.9-5.86l-7.66-5.94c-2.13 1.43-4.86 2.28-8.24 2.28-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg><span class="google-divider" aria-hidden="true"></span><span class="google-label">${esc(I18n.u("googleContinue"))}</span></a></div>
-    ${isLogin ? `<a class="btn" href="https://ibhax.com/sso/login?next=https%3A%2F%2Fidrive.ibhax.com%2F" style="display:block;text-align:center;margin-top:10px">${esc(I18n.u("passkeyUse"))}</a>` : ""}
+    <div class="gzone" id="gzone"><div class="adiv"><span>${esc(I18n.u("or"))}</span></div><a class="google-auth-btn" id="gbtn" href="${iauthUrl("https://idrive.ibhax.com/")}"><svg class="google-mark" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.74 7.18l7.66 5.94c4.48-4.14 7.12-10.24 7.12-17.59z"/><path fill="#FBBC05" d="M10.53 28.59A14.4 14.4 0 0 1 9.75 24c0-1.59.27-3.13.76-4.59l-7.98-6.19A23.9 23.9 0 0 0 0 24c0 3.87.93 7.53 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.9-5.86l-7.66-5.94c-2.13 1.43-4.86 2.28-8.24 2.28-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg><span class="google-divider" aria-hidden="true"></span><span class="google-label">${esc(I18n.u("googleContinue"))}</span></a></div>
+    ${isLogin ? `<a class="btn" href="${iauthUrl("https://idrive.ibhax.com/")}" style="display:block;text-align:center;margin-top:10px">${esc(I18n.u("passkeyUse"))}</a>` : ""}
     <p class="muted">${esc(I18n.u("authNote"))}</p>`;
   m.hidden = false;
   m.classList.add("opening");
@@ -142,7 +151,7 @@ A.submit = async (isLogin) => {
 
 A.signOut = async () => {
   try { await Api.post("/api/auth/logout"); } catch (e) {}
-  location.assign("https://ibhax.com/sso/logout?return=" + encodeURIComponent("https://ibhax.com/"));
+  location.assign("https://iauth.ibhax.com/sso/logout?return=" + encodeURIComponent("https://ibhax.com/"));
   return;
   Api.setToken("");
   A.user = null;

@@ -1,0 +1,1 @@
+export default function Brand(){return <a className="brand" href="/" aria-label="iDrive home"><img className="bmark" src="/static/img/logo-mark.svg" alt=""/><span><b>iDrive</b><small>Driving theory, properly explained</small></span></a>}

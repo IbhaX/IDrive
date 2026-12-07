@@ -290,6 +290,7 @@ class Scenario(BaseModel):
     question: str
     choices: list[Choice] = Field(min_length=2, max_length=5)
     lesson: Optional[str] = None
+    videos: dict[str, str] = Field(default_factory=dict)
 
 
 # ---------- loaders ----------
@@ -556,7 +557,7 @@ def lesson_payload(lesson_id: str) -> Optional[dict[str, Any]]:
 LESSON_SKIP: frozenset[str] = frozenset({"id", "level", "minutes", "a", "related", "refs", "verified", "lab", "scenario", "kind"})
 LIGHT_SKIP: frozenset[str] = frozenset({"id", "sign", "colour", "severity"})
 PART_SKIP: frozenset[str] = frozenset({"id", "group", "x", "y", "related", "lessons"})
-SCEN_SKIP: frozenset[str] = frozenset({"id", "layout", "cat", "mood", "duration", "actors", "hazard", "ok", "lesson"})
+SCEN_SKIP: frozenset[str] = frozenset({"id", "layout", "cat", "mood", "duration", "actors", "hazard", "ok", "lesson", "videos"})
 
 
 @lru_cache(maxsize=1)

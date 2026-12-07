@@ -994,7 +994,7 @@ def page_static(name: str, lang: Lang) -> Optional[Page]:
                          a("/hazard", ui("tHazard", lang), lang), a("/science", ui("tScience", lang), lang), a("/games", ui("tGames", lang), lang)]))
     elif name in ("privacy", "terms"):
         explore = f"<p>{a('/about', T('About iDrive', 'iDrive-നെക്കുറിച്ച്', lang), lang)} · {a('/privacy' if name == 'terms' else '/terms', T('Privacy policy', 'സ്വകാര്യതാ നയം', lang) if name == 'terms' else T('Terms of use', 'ഉപയോഗ നിബന്ധനകൾ', lang), lang)} · {a('/', 'iDrive', lang)}</p>"
-    page_type = {"about": "AboutPage", "privacy": "WebPage", "terms": "WebPage", "install": "WebPage"}[name]
+    page_type = "AboutPage" if name == "about" else "WebPage"
     ld = {"@context": "https://schema.org", "@type": page_type, "name": title, "description": clip(desc, 300), "inLanguage": lang,
           "url": site_url() + href(f"/{name}", lang), "isPartOf": {"@type": "WebSite", "name": "iDrive", "url": site_url()}}
     return Page(path=f"/{name}", title=f"{title} | iDrive", description=clip(desc),
@@ -1002,7 +1002,7 @@ def page_static(name: str, lang: Lang) -> Optional[Page]:
                 crumbs=crumbs, static=True, jsonld=[ld, breadcrumb_ld(crumbs, lang)])
 
 
-STATIC_PAGES = ("about", "privacy", "terms", "install")
+STATIC_PAGES = ("about", "privacy", "terms", "install", "acceptable-use", "cookies", "refunds", "security", "data-rights")
 
 
 # ---------- resolver ----------
@@ -1096,6 +1096,8 @@ def head_tags(page: Page, lang: Lang) -> str:
         tags.append('<meta name="robots" content="noindex">')
     tags += [
         f'<meta property="og:url" content="{esc(canon)}">',
+        f'<meta property="og:image" content="{esc(base + "/static/img/icon-512.png")}">',
+        f'<meta name="twitter:image" content="{esc(base + "/static/img/icon-512.png")}">',
         f'<meta property="og:locale" content="{"ml_IN" if lang == "ml" else "ta_IN" if lang == "ta" else "hi_IN" if lang == "hi" else "kn_IN" if lang == "kn" else "te_IN" if lang == "te" else "en_IN"}">',
         f'<meta property="og:locale:alternate" content="{"en_IN" if lang == "ml" else "ml_IN" if lang == "en" else "en_IN"}">',
         f'<meta name="twitter:url" content="{esc(canon)}">',
@@ -1134,16 +1136,25 @@ def head_json(path: str, lang: Lang) -> dict[str, Any]:
             "robots": ROBOTS_OK if ok else "noindex", "ogType": page.og_type, "status": page.status, "jsonld": page.jsonld}
 
 
-def inject(markup: str, page: Page, lang: Lang) -> str:
-    markup = markup.replace("<html>", f'<html lang="{lang}">', 1)
+def inject(markup: str, page: Page, lang: Lang, build: str = "") -> str:
+    # The React shell already declares a default language; replace any existing
+    # html element rather than only handling the old bare <html> form.
+    markup = re.sub(r"<html\b[^>]*>", f'<html lang="{esc(lang)}">', markup, count=1, flags=re.I)
     markup = _TITLE.sub(lambda _: f"<title>{esc(page.title)}</title>", markup, 1)
     markup = _DESC.sub(lambda _: f'<meta name="description" content="{esc(page.description)}">', markup, 1)
     markup = _OGT.sub(lambda _: f'<meta property="og:title" content="{esc(page.title)}">', markup, 1)
     markup = _OGD.sub(lambda _: f'<meta property="og:description" content="{esc(page.description)}">', markup, 1)
     if page.og_type != "website":
         markup = markup.replace('<meta property="og:type" content="website">', f'<meta property="og:type" content="{page.og_type}">', 1)
-    markup = markup.replace("</head>", head_tags(page, lang) + "\n</head>", 1)
-    markup = _APP.sub(lambda m: m.group(1) + page.body + m.group(2), markup, 1)
+    extra = f'<meta name="app-build" content="{esc(build)}">\n' if build else ""
+    markup = markup.replace("</head>", extra + head_tags(page, lang) + "\n</head>", 1)
+    if _APP.search(markup):
+        markup = _APP.sub(lambda m: m.group(1) + page.body + m.group(2), markup, 1)
+    elif page.body:
+        # React owns the live application. Keep the server-authored page content
+        # as a no-JS/SEO fallback; createRoot replaces the loading shell normally.
+        fallback = '<noscript><main class="wrap" id="app" tabindex="-1">' + page.body + '</main></noscript>'
+        markup = markup.replace("</body>", fallback + "\n</body>", 1)
     return markup
 
 
@@ -1165,7 +1176,7 @@ def _mtime_date(paths: list[Path]) -> str:
 CUR = DATA_DIR / "curriculum"
 SITEMAPS: dict[str, tuple[Callable[[], list[str]], list[Path]]] = {
     "static": (lambda: ["/", "/learn", "/course", "/theory", "/hazard", "/science", "/games", "/vehicle", "/vehicle/lights",
-                        "/vehicle/explore", "/limits", "/exam", "/quiz", "/cards", "/about", "/privacy", "/terms", "/install"],
+                        "/vehicle/explore", "/limits", "/exam", "/quiz", "/cards", "/about", "/privacy", "/terms", "/acceptable-use", "/cookies", "/refunds", "/security", "/data-rights", "/install"],
                [DATA_DIR / "ui_extra.json", BASE_DIR / "app" / "web" / "trust.py"]),
     "signs": (lambda: [f"/sign/{s['id']}" for s in content.signs()], [DATA_DIR / "signs.json", CUR / "sign_details.json", CUR / "ml" / "sign_details.json"]),
     "categories": (lambda: [f"/learn/{c['id']}" for c in content.categories()], [DATA_DIR / "categories.json", DATA_DIR / "signs.json"]),

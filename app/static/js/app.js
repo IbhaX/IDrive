@@ -79,7 +79,7 @@ function applyStatic() {
   document.documentElement.lang = ["ta","ta-en"].includes(I18n.lang()) ? "ta" : ["hi","hi-en"].includes(I18n.lang()) ? "hi" : ["kn","kn-en"].includes(I18n.lang()) ? "kn" : ["te","te-en"].includes(I18n.lang()) ? "te" : I18n.lang() === "ml" ? "ml" : "en";
   document.getElementById("subline").textContent = I18n.u("sub2");
   const play = document.querySelector('meta[name="play-url"]');
-  document.getElementById("foot").innerHTML = `${esc(I18n.u("foot"))}<span class="footlinks"><a href="/about">${esc(I18n.u("ftAbout"))}</a><a href="/privacy">${esc(I18n.u("ftPrivacy"))}</a><a href="/terms">${esc(I18n.u("ftTerms"))}</a><a href="/install">${esc(I18n.u("ftInstall"))}</a>${play ? `<a href="${I18n.attr(play.content)}" rel="noopener" target="_blank">${esc(I18n.u("ftPlay"))}</a>` : ""}</span>`;
+  document.getElementById("foot").innerHTML = `${esc(I18n.u("foot"))}<span class="footlinks"><a href="/about">${esc(I18n.u("ftAbout"))}</a><a href="/privacy">${esc(I18n.u("ftPrivacy"))}</a><a href="/terms">${esc(I18n.u("ftTerms"))}</a><a href="/acceptable-use">Acceptable Use</a><a href="/cookies">Cookies</a><a href="/refunds">Refund Policy</a><a href="/security">Security</a><a href="/data-rights">GDPR &amp; Data Rights</a><a href="/install">${esc(I18n.u("ftInstall"))}</a>${play ? `<a href="${I18n.attr(play.content)}" rel="noopener" target="_blank">${esc(I18n.u("ftPlay"))}</a>` : ""}</span>`;
   if (window.Pwa && Pwa.paintOffline) Pwa.paintOffline();
   document.getElementById("langs").innerHTML = langHtml();
   const sb = document.getElementById("searchBtn");
@@ -122,7 +122,10 @@ function isRouteHash(h) {
   return !!(v && (VIEWS[v] || ALIASES[v]));
 }
 function pathToRoute(path) {
-  const p = decodeURIComponent(path).replace(/^\/+|\/+$/g, "");
+  let p = decodeURIComponent(path).replace(/^\/+|\/+$/g, "");
+  // Strip the compatibility prefix only for route matching.
+  if (p === "__legacy") p = "";
+  else if (p.startsWith("__legacy/")) p = p.slice("__legacy/".length);
   if (!p) return "home";
   const [v, a] = p.split("/");
   if (v === "glossary") return "theory/gloss" + (a ? "/" + a : "");
@@ -131,10 +134,12 @@ function pathToRoute(path) {
 }
 function routeToPath(r) {
   const [v, a, b] = (r || "home").split("/");
-  if (!v || v === "home") return "/";
-  if (v === "page") return "/" + (a || "about");
-  if (v === "theory" && a === "gloss" && b) return "/glossary/" + encodeURIComponent(b);
-  return "/" + r.split("/").map(encodeURIComponent).join("/");
+  let path;
+  if (!v || v === "home") path = "/";
+  else if (v === "page") path = "/" + (a || "about");
+  else if (v === "theory" && a === "gloss" && b) path = "/glossary/" + encodeURIComponent(b);
+  else path = "/" + r.split("/").map(encodeURIComponent).join("/");
+  return location.pathname.startsWith("/__legacy") ? "/__legacy" + path : path;
 }
 function curRoute() {
   if (document.querySelector('meta[name="app-notfound"]')) return "page/notfound";
@@ -450,17 +455,22 @@ window.addEventListener("visibilitychange", () => {
 window.addEventListener("pagehide", saveLocal);
 
 /* ---------- boot ---------- */
-/* startup splash: let the intro finish (≈1.5 s), then lift it off */
+/* Dismiss the startup splash as soon as the requested page has rendered. */
 window.hideSplash = () => {
   const el = document.getElementById("splash");
   if (!el || el.classList.contains("out")) return;
-  const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const wait = Math.max(0, (reduced ? 3000 : 4550) - (Date.now() - (window.__splashT0 || 0)));
-  setTimeout(() => {
+  const dismiss = () => {
+    if (!el.isConnected || el.classList.contains("out")) return;
     el.classList.add("out");
     document.documentElement.classList.remove("splashing");
-    setTimeout(() => el.remove(), reduced ? 200 : 650);
-  }, wait);
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (reduced) el.remove();
+    else el.addEventListener("transitionend", (event) => {
+      if (event.target === el && event.propertyName === "opacity") el.remove();
+    }, { once: true });
+  };
+  // Let the browser paint the completed page behind the overlay before fading it.
+  requestAnimationFrame(() => requestAnimationFrame(dismiss));
 };
 
 (async function boot() {

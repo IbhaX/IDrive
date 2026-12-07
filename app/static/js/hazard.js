@@ -172,6 +172,7 @@ H.panel = () => {
     box.innerHTML = `<div class="fb ${c.ok ? "ok" : "no"}"><b>${e(c.ok ? u("right") : wrongMsg)}</b> ${e(c.why)}</div>
     ${c.ok ? "" : `<div class="kv"><h4>${e(u("hzSafest"))}</h4><p>${e(right.t)}</p><p class="muted">${e(right.why)}</p></div>`}
     <details class="primer"><summary>${e(u("hzWhyOthers"))}</summary><div class="lbody"><ul>${s.choices.filter(x => !x.ok && x !== c).map(x => `<li><b>${e(x.t)}</b> - ${e(x.why)}</li>`).join("")}</ul></div></details>
+    <section class="hzvideos" aria-label="Video references"><div class="hzvideos-head"><span class="eyebrow">${e(u("hzVideoRefs"))}</span><p>${e(u("hzVideoRefsSub"))}</p></div><div class="hzvideo-links"><a class="btn ghost" href="${e(s.videos?.youtube || `https://www.youtube.com/results?search_query=${encodeURIComponent('India road safety ' + s.title)}`)}" target="_blank" rel="noopener noreferrer">▶ YouTube</a><a class="btn ghost" href="${e(s.videos?.dailymotion || `https://www.dailymotion.com/search/${encodeURIComponent('India road safety ' + s.title)}/videos`)}" target="_blank" rel="noopener noreferrer">▸ Dailymotion</a></div><small class="muted">${e(u("hzVideoRefsNote"))}</small></section>
     <div class="row"><button class="btn" data-act="hzreplay">↻ ${e(u("tryAgain"))}</button>${H.nextId() ? `<a class="btn primary" href="#hazard/${H.nextId()}">${e(u("next"))} →</a>` : `<a class="btn primary" href="#hazard">${e(u("allScenarios"))}</a>`}${s.lesson ? `<a class="btn ghost" href="#lesson/${s.lesson}">${e(u("readLesson"))}</a>` : ""}</div>`;
   }
 };

@@ -3,6 +3,7 @@ import { ArrowRight, BookOpen, CarFront, CheckCircle2, CircleHelp, ClipboardChec
 import { useApp } from '../context/AppContext';
 import ProgressRing from '../components/ProgressRing';
 import {InstrumentCluster} from '../automotive';
+import NightRoad from '../automotive/NightRoad';
 import SectionHeading from '../components/SectionHeading';
 import {localized} from '../lib/api';
 import {uiText,interpolate} from '../lib/i18n';
@@ -27,7 +28,7 @@ export default function HomePage(){
  return <div className="home-page">
   <section className="welcome-hero">
    <div className="welcome-copy"><div className="eyebrow"><span className="eyebrow-dot"/>{tr('heroEyebrow','DRIVING THEORY, PROPERLY EXPLAINED')}</div><h1>{tr('heroTitle','Understand the road before you drive on it.')}</h1><p>{tr('heroLede','A practical driving school for India. Learn how vehicles work, understand road signs and traffic rules, and build safer instincts through interactive lessons and realistic practice.',{m:modules.length,l:lessons.length})}</p><div className="hero-actions"><a className="button-primary" href={next?`/lesson/${next}`:'/course'}><Play size={17} fill="currentColor"/> {tr(done?'continue':'startLearning',done?'Continue learning':'Start learning')} <ArrowRight size={17}/></a><a className="button-secondary" href="/course">{tr('seeCurriculum','Explore curriculum')}</a></div><div className="hero-footnote"><span><CheckCircle2 size={15}/> Free learning resources</span><span><Wifi size={15}/> Offline-ready lessons</span></div></div>
-   <RoadIllustration/>
+   <NightRoad/>
   </section>
 
   <section className="home-cluster"><InstrumentCluster left={pct} right={Math.min(streak,30)} gear={done?'D':'P'} mode={pct===100?'MASTER':'LEARN'} fuel={pct} mid={`${done}/${lessons.length||0}`} midUnit=" lessons"/></section>

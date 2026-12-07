@@ -11,7 +11,7 @@ SP.keep = (path, html) => {
   const name = (path || "").replace(/^\/+|\/+$/g, "");
   if (document.querySelector('meta[name="app-notfound"]')) { SP.cache[key("notfound", "en")] = SP.cache[key("notfound", "ml")] = html; return; }
   const tagged = document.querySelector('meta[name="app-static"]');
-  if (!tagged || !/^(about|privacy|terms|install)$/.test(name)) return;
+  if (!tagged || !/^(about|privacy|terms|install|acceptable-use|cookies|refunds|security|data-rights)$/.test(name)) return;
   const pageLang = new URLSearchParams(location.search).get("lang");
   SP.cache[key(name, ["ml","ta","hi","kn","te"].includes(pageLang) ? pageLang : "en")] = html;
 };
@@ -31,7 +31,7 @@ async function load(name, lang) {
 
 SP.view = async (app) => {
   const p = S.param || "";
-  const name = /^(about|privacy|terms|install)$/.test(p) || (p === "notfound" && SP.cache[key(p, "en")]) ? p : "about";
+  const name = /^(about|privacy|terms|install|acceptable-use|cookies|refunds|security|data-rights)$/.test(p) || (p === "notfound" && SP.cache[key(p, "en")]) ? p : "about";
   // Bilingual modes show the selected local language, then English.
   const langs = name === "notfound" ? ["en"] : I18n.lang() === "both" ? ["ml", "en"] : I18n.lang() === "ta-en" ? ["ta", "en"] : I18n.lang()==="hi-en"?["hi","en"]:I18n.lang()==="kn-en"?["kn","en"]:I18n.lang()==="te-en"?["te","en"]:[langOf()];
   let html = langs.every((l) => SP.cache[key(name, l)]) ? langs.map((l) => SP.cache[key(name, l)]).join("") : "";
