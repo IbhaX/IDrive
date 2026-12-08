@@ -125,8 +125,8 @@ export async function mountLab(canvas,{lab='stopping',values={},onFrame}={}){
   const kindOf=g=>g==null?'dry':g>=.6?'dry':g>=.4?'wet':g>=.27?'gravel':'snow';
   function buildWeather(kind){
     if(weather){scene.remove(weather);weather.geometry.dispose();weather.material.dispose();weather=null;}
-    if(kind==='wet'){const N=1100,a=new Float32Array(N*6);for(let i=0;i<N;i++){const x=(Math.random()-.5)*50,y=Math.random()*18,z=(Math.random()-.5)*70;a.set([x,y,z,x-.05,y+.8,z],i*6);}const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(a,3));weather=new THREE.LineSegments(g,new THREE.LineBasicMaterial({color:0xd3e2ff,transparent:true,opacity:.5,depthWrite:false}));weather.userData.kind='wet';}
-    else if(kind==='snow'){const N=1600,a=new Float32Array(N*3);for(let i=0;i<N;i++)a.set([(Math.random()-.5)*50,Math.random()*18,(Math.random()-.5)*70],i*3);const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(a,3));weather=new THREE.Points(g,new THREE.PointsMaterial({color:0xffffff,size:.14,transparent:true,opacity:.9,depthWrite:false}));weather.userData.kind='snow';}
+    if(kind==='wet'){const N=2400,a=new Float32Array(N*6);for(let i=0;i<N;i++){const x=(Math.random()-.5)*50,y=Math.random()*18,z=(Math.random()-.5)*70;a.set([x,y,z,x-.03,y+.5,z],i*6);}const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(a,3));weather=new THREE.LineSegments(g,new THREE.LineBasicMaterial({color:0xe4eeff,transparent:true,opacity:.75,depthWrite:false}));weather.userData.kind='wet';}
+    else if(kind==='snow'){const N=3200,a=new Float32Array(N*3);for(let i=0;i<N;i++)a.set([(Math.random()-.5)*50,Math.random()*18,(Math.random()-.5)*70],i*3);const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(a,3));weather=new THREE.Points(g,new THREE.PointsMaterial({color:0xffffff,size:.3,transparent:true,opacity:.95,depthWrite:false}));weather.userData.kind='snow';}
     if(weather){weather.frustumCulled=false;weather.renderOrder=20;scene.add(weather);}
   }
   function buildPebbles(on){
@@ -145,9 +145,9 @@ export async function mountLab(canvas,{lab='stopping',values={},onFrame}={}){
     if(!(fam==='brake'||fam==='corner'||fam==='travel'))return;
     const usable=fam==='brake'||fam==='corner'||fam==='travel';
     const k=usable?kindOf(values.grip):'dry';
-    const cfg={dry:{rc:0xb8b8b8,rr:.95,gc:0xa9cf93,sun:1,fog:null},wet:{rc:0x4d5258,rr:.07,gc:0x7fa06c,sun:.55,fog:[0x93a0ad,60,340]},gravel:{rc:0xb39f80,rr:1,gc:0xa9cf93,sun:1,fog:null},snow:{rc:0xdbe4ee,rr:.65,gc:0xf1f6fb,sun:.8,fog:[0xdfe6ee,30,230]}}[k];
+    const cfg={dry:{rc:0xb8b8b8,rr:.95,gc:0xa9cf93,sun:1,fog:null},wet:{rc:0x4d5258,rr:.07,gc:0x7fa06c,sun:.8,fog:[0x93a0ad,60,340]},gravel:{rc:0xb39f80,rr:1,gc:0xa9cf93,sun:1,fog:null},snow:{rc:0xdbe4ee,rr:.65,gc:0xf1f6fb,sun:.8,fog:[0xdfe6ee,30,230]}}[k];
     roadMats.forEach(m=>{m.color.setHex(cfg.rc);m.roughness=cfg.rr;if(m.normalMap)m.normalScale.set(k==='snow'?.25:1,k==='snow'?.25:1);m.needsUpdate=true;});
-    groundMats.forEach(m=>{m.color.setHex(cfg.gc);m.needsUpdate=true;});
+    groundMats.forEach(m=>{if(m.userData.map0===undefined)m.userData.map0=m.map;m.map=k==='snow'?null:m.userData.map0;m.color.setHex(k==='snow'?0xf3f7fb:k==='gravel'?0xc2a67c:k==='wet'?0x8fb283:0xa9cf93);m.needsUpdate=true;});
     if(!nightFlag){sun.intensity=(studio?2.4:3.1)*cfg.sun;scene.fog=cfg.fog?new THREE.Fog(cfg.fog[0],cfg.fog[1],cfg.fog[2]):(studio?new THREE.Fog(0x1b2433,30,90):new THREE.Fog(0xa9bccd,120,520));}
     if(k!==surfKind){surfKind=k;buildWeather(k);}
     buildPebbles(k==='gravel');
@@ -155,7 +155,7 @@ export async function mountLab(canvas,{lab='stopping',values={},onFrame}={}){
   function weatherStep(dt){
     if(!weather)return;weather.position.copy(camera.position);
     const pos=weather.geometry.attributes.position,a=pos.array,t=performance.now()*.001;
-    if(weather.userData.kind==='wet'){for(let i=0;i<a.length;i+=6){a[i+1]-=24*dt;a[i+4]-=24*dt;if(a[i+1]<-2){const y=16+Math.random()*3;a[i+1]=y;a[i+4]=y+.8;}}}
+    if(weather.userData.kind==='wet'){for(let i=0;i<a.length;i+=6){a[i+1]-=24*dt;a[i+4]-=24*dt;if(a[i+1]<-2){const y=16+Math.random()*3;a[i+1]=y;a[i+4]=y+.5;}}}
     else{for(let i=0;i<a.length;i+=3){a[i+1]-=1.7*dt;a[i]+=Math.sin(t*.9+i)*.35*dt;if(a[i+1]<-2)a[i+1]=16+Math.random()*3;}}
     pos.needsUpdate=true;
   }
