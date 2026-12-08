@@ -28,3 +28,8 @@ The source model is static and does not include a rig or separate wheel meshes. 
 fire_hydrant, utility_box_01, metal_trash_can, concrete_road_barrier, street_lamp_01 (glTF 1k) - polyhaven.com
 grass_medium_01, fern_02, boulder_01 (Poly Haven, CC0)
 shrub_02, shrub_03, shrub_04 (Poly Haven, CC0)
+
+## Motorcycles (CC0, mint.gg)
+- sportbike.glb: red-sport-bike-motorcycle
+- commuter.glb: red-commuter-motorcycle
+- taxi.glb: motorcycle-taxi-with-rider

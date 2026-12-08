@@ -11,8 +11,38 @@ function dummy(col=0xe8b04a,sc=1){const g=new THREE.Group();const m=std(col,.6,.
   g.traverse(o=>{if(o.isMesh)o.castShadow=true;});g.userData={torso,head};g.scale.setScalar(sc);return g;}
 function textPanel(w=300,h=360){const c=document.createElement('canvas');c.width=w;c.height=h;const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;const s=new THREE.Sprite(new THREE.SpriteMaterial({map:t,transparent:true,depthTest:false}));s.renderOrder=30;s.userData={c,t};return s;}
 export const makers3={
-async lean(c){const {world,setText,label,values}=c;let b;try{b=await bikeFromGLB('taxi');}catch(e){b=bikeWithRider('#b91c1c');}const lean=new THREE.Group(),yaw=new THREE.Group();lean.add(b.group);yaw.add(lean);world.add(yaw);const gl=label('',{w:430,h:64,fs:26});world.add(gl);let S;
-  return{start(){const sp=clamp(values.speed||50,10,120)/3.6,R=clamp(values.radius||35,12,38);S={t:0,v:sp,R,th:0,a:Math.atan(sp*sp/(G*R)),la:0};},
+async lean(c){const {world,setText,label,values,mkCar}=c;let b;try{b=await bikeFromGLB('taxi');}catch(e){b=bikeWithRider('#b91c1c');}const lean=new THREE.Group(),yaw=new THREE.Group();lean.add(b.group);yaw.add(lean);world.add(yaw);const gl=label('',{w:430,h:64,fs:26});world.add(gl);let S;const scen=new THREE.Group();world.add(scen);const parked=[];
+  const cols=['#9aa3ad','#b4232a','#1d3557','#e5e7eb','#2f5d3a'];
+  async function buildScenery(R){scen.traverse(o=>{if(o.geometry)o.geometry.dispose();});scen.clear();
+    const mk=(g,m)=>{const o=new THREE.Mesh(g,m);o.receiveShadow=true;o.rotation.x=-Math.PI/2;return o;};
+    const asph=new THREE.MeshStandardMaterial({color:0x2b2f36,roughness:.93,metalness:0});
+    const road=mk(new THREE.RingGeometry(R-3.4,R+3.4,160,1),asph);road.position.y=.02;scen.add(road);
+    const kerbM=new THREE.MeshStandardMaterial({color:0xb9bcc0,roughness:.8});
+    for(const rr of[R-3.6,R+3.6]){const k=mk(new THREE.RingGeometry(rr-.2,rr+.2,160,1),kerbM);k.position.y=.05;scen.add(k);}
+    const walk=mk(new THREE.RingGeometry(R+3.8,R+6.2,160,1),new THREE.MeshStandardMaterial({color:0x8d9096,roughness:.9}));walk.position.y=.045;scen.add(walk);
+    const edgeM=new THREE.MeshBasicMaterial({color:0xf4f0dc,transparent:true,opacity:.9,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2});
+    for(const rr of[R-3,R+3]){const e=mk(new THREE.RingGeometry(rr-.07,rr+.07,160,1),edgeM);e.position.y=.03;scen.add(e);}
+    const dash=new THREE.MeshBasicMaterial({color:0xf2c230,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2});
+    const nd=Math.round(2*Math.PI*R/4.5);const dg=new THREE.PlaneGeometry(.14,2.2);dg.rotateX(-Math.PI/2);const di=new THREE.InstancedMesh(dg,dash,nd),mt=new THREE.Matrix4(),q=new THREE.Quaternion(),e3=new THREE.Euler();
+    for(let i=0;i<nd;i++){const a=i/nd*Math.PI*2;e3.set(0,-a,0);q.setFromEuler(e3);mt.compose(V3(Math.cos(a)*R,.032,Math.sin(a)*R),q,V3(1,1,1));di.setMatrixAt(i,mt);}scen.add(di);
+    // grass island + outside
+    const isl=mk(new THREE.CircleGeometry(R-3.8,96),new THREE.MeshStandardMaterial({color:0x4d7a3a,roughness:1}));isl.position.y=.03;scen.add(isl);
+    const trunk=new THREE.MeshStandardMaterial({color:0x5a4030,roughness:1}),leaf=[0x2f6b34,0x3d7d3a,0x24592b].map(c=>new THREE.MeshStandardMaterial({color:c,roughness:.9}));
+    function tree(x,z,h){const g=new THREE.Group();const t=new THREE.Mesh(new THREE.CylinderGeometry(.14,.22,h*.45,8),trunk);t.position.y=h*.22;t.castShadow=true;g.add(t);for(let k=0;k<3;k++){const c=new THREE.Mesh(new THREE.IcosahedronGeometry(h*(.34-k*.06),1),leaf[(k+Math.floor(Math.abs(x+z)))%3]);c.position.set((k-1)*.25,h*(.55+k*.2),(k%2-.5)*.3);c.castShadow=true;g.add(c);}g.position.set(x,0,z);scen.add(g);}
+    for(let i=0;i<10;i++){const a=i/10*Math.PI*2+.2,r=Math.max(0,R-9-(i%3)*2);if(R>14)tree(Math.cos(a)*r*.7,Math.sin(a)*r*.7,4+(i%4)*.6);}
+    for(let i=0;i<34;i++){const a=i/34*Math.PI*2+(i%2)*.06,r=R+8.5+(i%3)*3.2;tree(Math.cos(a)*r,Math.sin(a)*r,5+(i*7%5)*.7);}
+    // buildings far out
+    const bm=[0xc9c1b4,0xaab4c0,0xb8a79a,0x9aa5ad].map(c=>new THREE.MeshStandardMaterial({color:c,roughness:.85})),wm=new THREE.MeshStandardMaterial({color:0x2a3946,roughness:.25,metalness:.5});
+    for(let i=0;i<16;i++){const a=i/16*Math.PI*2+.1,r=R+27+(i%3)*5,w=9+(i*5%6),h=9+(i*11%8)*2.2,d=9;const g=new THREE.Group();const b=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),bm[i%4]);b.position.y=h/2;b.castShadow=true;g.add(b);for(let f=1;f*3<h;f++){const wn=new THREE.Mesh(new THREE.BoxGeometry(w*.8,1.2,.1),wm);wn.position.set(0,f*3,d/2+.02);g.add(wn);}g.position.set(Math.cos(a)*r,0,Math.sin(a)*r);g.rotation.y=-a+Math.PI/2;scen.add(g);}
+    // lamp posts
+    const pm=new THREE.MeshStandardMaterial({color:0x3a3f45,metalness:.6,roughness:.5});
+    for(let i=0;i<14;i++){const a=i/14*Math.PI*2+.15,r=R+5.4;const g=new THREE.Group();const p=new THREE.Mesh(new THREE.CylinderGeometry(.06,.09,6,8),pm);p.position.y=3;g.add(p);const arm=new THREE.Mesh(new THREE.BoxGeometry(1.4,.08,.08),pm);arm.position.set(-.7,6,0);g.add(arm);const lp=new THREE.Mesh(new THREE.BoxGeometry(.5,.1,.22),new THREE.MeshBasicMaterial({color:0xfff2c8}));lp.position.set(-1.35,5.95,0);g.add(lp);g.position.set(Math.cos(a)*r,0,Math.sin(a)*r);g.rotation.y=-a;scen.add(g);}
+    // parked cars on the outer verge
+    const spots=[.5,1.9,2.6,3.9,5.2];
+    for(let i=0;i<spots.length;i++){try{const k=await mkCar(cols[i%cols.length],i%2?'suv':'sedan');const a=spots[i],r=R+4.9;k.group.position.set(Math.cos(a)*r,0,Math.sin(a)*r);k.group.rotation.y=Math.atan2(Math.sin(a),-Math.cos(a))+(i%2?Math.PI:0);scen.add(k.group);}catch(e){}}
+  }
+  let built=0;
+  return{start(){const sp=clamp(values.speed||50,10,120)/3.6,R=clamp(values.radius||35,12,38);if(built!==R){built=R;buildScenery(R);}S={t:0,v:sp,R,th:0,a:Math.atan(sp*sp/(G*R)),la:0};},
   step(dt){const s=S;s.t+=dt;s.th+=s.v/s.R*dt;const x=Math.cos(s.th)*s.R,z=Math.sin(s.th)*s.R,tx=-Math.sin(s.th),tz=Math.cos(s.th);yaw.position.set(x,0,z);yaw.rotation.y=Math.atan2(-tx,-tz);const k=sm(clamp(s.t/1.5,0,1));s.la=s.a*k;lean.rotation.z=-s.la*Math.sign(1);
     gl.position.set(x,2.5,z);setText(gl,`lean ${(s.la*57.3).toFixed(0)}° · ${(Math.tan(s.la)).toFixed(2)} g sideways`,'rgba(10,14,22,.85)');const done=s.t>14;
     const ca=.2+.6*(.5+.5*Math.sin(s.t*.35)),cd=4.6,ox=Math.cos(s.th),oz=Math.sin(s.th);return{follow:V3(x+ox*cd*Math.cos(ca)-tx*cd*Math.sin(ca),1.15+.35*Math.sin(s.t*.35+1),z+oz*cd*Math.cos(ca)-tz*cd*Math.sin(ca)),look:V3(x+tx*.8,.85,z+tz*.8),fov:40,speed:s.v,dist:s.th*s.R,info:done?T('sc.3.17.1',[(s.v*3.6).toFixed(0),s.R.toFixed(0),(s.a*57.3).toFixed(0)]):null,done};}};},
