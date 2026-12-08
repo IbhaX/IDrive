@@ -1,5 +1,8 @@
 import * as THREE from 'three';
 import {lt as T} from '../lib/labtext';
+import {loadProp} from './vehicles';
+import {seatedDummy,beltRibbon} from './occassets';
+import {makeDeformer} from './crashfx';
 const G=9.81,clamp=(x,a,b)=>Math.max(a,Math.min(b,x)),lerp=(a,b,k)=>a+(b-a)*k,sm=x=>x*x*(3-2*x);
 const V3=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z);
 const std=(col,r=.5,m=.1)=>new THREE.MeshStandardMaterial({color:col,roughness:r,metalness:m});
@@ -13,14 +16,28 @@ function sled(){const g=new THREE.Group();const fl=new THREE.Mesh(new THREE.BoxG
   const wheel=new THREE.Mesh(new THREE.TorusGeometry(.2,.025,10,32),std(0x111111,.6));wheel.position.set(0,.95,-.78);wheel.rotation.x=1.1;g.add(wheel);g.userData.wheel=wheel;
   g.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});return g;}
 export const makers4={
-async occ(c){const {world,label,setText,fx,values,lab}=c;
+async occ(c){const {world,label,setText,fx,values,lab,mkCar}=c;
   const two=lab!=='airbag';const sleds=[];const defs=lab==='airbag'?[{x:0,belt:true,name:''}]:lab==='seatbelt'?[{x:-2,belt:true,name:'BELTED'},{x:2,belt:false,name:'NO BELT'}]:[{x:-2,belt:true,name:'CHILD SEAT'},{x:2,belt:false,name:'HELD IN ARMS'}];
-  for(const d of defs){const sg=new THREE.Group();const sl=sled();sg.add(sl);const dm=dummy(lab==='seatbelt'?(d.belt?0x2ee59d:0xff6a4a):0xe8b04a,lab==='childseat'?.55:1);dm.position.set(0,.42,.45);sg.add(dm);sg.position.x=d.x;world.add(sg);
-    if(d.belt){const belt=new THREE.Mesh(new THREE.BoxGeometry(.08,.04,.95),std(0xdddddd,.8,0));belt.position.set(.0,1.0,.1);belt.rotation.x=.9;belt.name='belt';dm.add(belt);}
-    let bag=null;if(lab==='airbag'){bag=new THREE.Mesh(new THREE.SphereGeometry(.3,24,18),new THREE.MeshStandardMaterial({color:0xf4f4f0,roughness:.9,transparent:true,opacity:.92}));bag.position.set(0,.95,-.8);bag.scale.setScalar(.01);sg.add(bag);}
-    const lb=label(d.name||'',{w:300,h:56,fs:24});lb.position.set(d.x,2.8,0);world.add(lb);sleds.push({g:sg,dm,bag,lb,d,sl});}
+  const ghost=o=>{o.traverse(m=>{if(!m.isMesh)return;const mats=(Array.isArray(m.material)?m.material:[m.material]).map(x=>{const y=x.clone();y.transparent=true;y.opacity=.2;y.depthWrite=false;y.side=THREE.DoubleSide;return y;});m.material=Array.isArray(m.material)?mats:mats[0];m.castShadow=false;});};
+  const FL=.3,HIP=FL+.45;                            // cabin floor height, seat-hip height
+  for(const d of defs){const sg=new THREE.Group();
+    const carO=await mkCar('#b9c0c9','sedan');const defo=makeDeformer(carO);ghost(carO.group);sg.add(carO.group);
+    const cab=await loadProp('/models/car-interior-dashboard.glb',1.5,'x');cab.position.set(0,FL,-.3);sg.add(cab);
+    let dm,fl=null;
+    if(lab==='childseat'){dm=new THREE.Group();const bb=await loadProp('/models/baby-sitting-up.glb',.5,'y');bb.rotation.y=Math.PI;bb.position.y=-.3;dm.add(bb);dm.userData.meshes=[];bb.traverse(o=>{if(o.isMesh){o.material=o.material.clone();dm.userData.meshes.push(o);}});dm.position.set(.38,HIP+.12,.1);
+      if(d.belt){const st=await loadProp('/models/racing-bucket-seat.glb',.8,'x');st.rotation.y=Math.PI;st.position.set(.38,FL,.12);sg.add(st);}
+      else{const adult=await seatedDummy();adult.position.set(.38,HIP,.2);adult.userData.meshes.forEach(o=>{o.material=o.material.clone();});sg.add(adult);dm.userData.adult=adult;dm.position.set(.38,HIP+.28,-.12);}}
+    else{dm=await seatedDummy();dm.userData.meshes.forEach(o=>{o.material=o.material.clone();});dm.position.set(-.38,HIP,.15);
+      if(d.belt){const bm=[beltRibbon([[-.30,.55,.14],[-.22,.5,-.08],[-.02,.3,-.19],[.16,.06,-.18]],.055),beltRibbon([[.16,.06,-.18],[-.0,.03,-.22],[-.2,.03,-.18],[-.32,.02,.1]],.055)];bm.forEach(b=>dm.add(b));}}
+    dm.userData.base=dm.position.clone();sg.add(dm);sg.position.x=d.x;world.add(sg);
+    // steering wheel / dash target for the airbag lab
+    let bag=null;if(lab==='airbag'){bag=new THREE.Mesh(new THREE.SphereGeometry(.3,24,18),new THREE.MeshStandardMaterial({color:0xf4f4f0,roughness:.9,transparent:true,opacity:.92}));bag.position.set(-.38,FL+.85,-.62);bag.scale.setScalar(.01);sg.add(bag);}
+    const lb=label(d.name||'',{w:300,h:56,fs:24});lb.position.set(d.x,2.8,0);world.add(lb);sleds.push({g:sg,dm,bag,lb,d,defo,carO});}
+  const flash=(dm,on)=>{const ms=[];dm.traverse(o=>{if(o.isMesh)ms.push(o);});if(dm.userData.adult)dm.userData.adult.traverse(o=>{if(o.isMesh)ms.push(o);});for(const o of ms){const m=o.material;if(m&&m.emissive){m.emissive.setHex(on?0xff2a1a:0);m.emissiveIntensity=on?.7:0;}}};
+  // wall the cars hit
+  {const w=new THREE.Mesh(new THREE.BoxGeometry(9,2.6,.8),new THREE.MeshStandardMaterial({color:0x8c8c88,roughness:.95}));w.position.set(0,1.3,-9.15);w.receiveShadow=w.castShadow=true;world.add(w);const st=new THREE.Mesh(new THREE.BoxGeometry(9.02,.22,.82),new THREE.MeshStandardMaterial({color:0xe0b020,roughness:.7}));st.position.set(0,2.1,-9.15);world.add(st);}
   const gl=label('',{w:520,h:64,fs:24});world.add(gl);let S;
-  return{start(){const v0=clamp(values.speed||50,10,120)/3.6;S={t:0,v0,u:-1,sz:0,sp:7,T:lab==='childseat'?.1:.08,done:false,hit:[null,null],hitV:[0,0],ts:.3,peak:0};sleds.forEach(s=>{s.g.position.z=0;s.dm.position.set(0,.42,.45);s.dm.rotation.set(0,0,0);s.dm.userData.m.emissive?.set?.(0);if(s.bag)s.bag.scale.setScalar(.01);s.g.rotation.set(0,0,0);});},
+  return{start(){const v0=clamp(values.speed||50,10,120)/3.6;S={t:0,v0,u:-1,sz:0,sp:7,T:lab==='childseat'?.1:.08,done:false,hit:[null,null],hitV:[0,0],ts:.3,peak:0};sleds.forEach(s=>{s.g.position.z=0;s.dm.position.copy(s.dm.userData.base);s.dm.rotation.set(0,0,0);flash(s.dm,false);s.defo.reset();if(s.bag)s.bag.scale.setScalar(.01);s.g.rotation.set(0,0,0);});},
   step(dt){const s=S;const wallZ=-9;let ts=s.u<0?(s.sz>wallZ+4?.35:.35):.035;const sd=dt*ts;if(s.u<0){s.sz-=s.v0*sd*1;if(s.sz<=-6.5){s.u=0;s.sz=-6.5;s.shake=.6;fx&&0;}}else{s.u+=sd;}
     const Tw=s.T,a=s.v0/Tw;let sledZ=s.sz;if(s.u>=0){const u=Math.min(s.u,Tw);sledZ=-6.5-(s.v0*u-.5*a*u*u);}
     const results=[];sleds.forEach((sl,i)=>{sl.g.position.z=sledZ;let rel=0,hit=false;if(s.u>=0){const u=s.u;const d=sl.d;
@@ -28,9 +45,10 @@ async occ(c){const {world,label,setText,fx,values,lab}=c;
         else if(d.belt){rel=.2*sm(clamp(u/(Tw*1.2),0,1));}
         else{const free=.5*a*u*u;const lim=lab==='childseat'?.85:.46;rel=Math.min(free,lim);if(free>=lim){hit=true;s.hitV[i]=a*Math.sqrt(2*lim/a);}}
       }
-      sl.dm.position.z=.45-rel;sl.dm.rotation.x=-clamp(rel*1.5,0,.7)*(lab==='airbag'?.6:1);sl.dm.userData.m.color&&0;if(hit&&!s.hit[i]){s.hit[i]=true;s.shake=.8;}
+      sl.dm.position.z=sl.dm.userData.base.z-rel;sl.dm.rotation.x=-clamp(rel*1.5,0,.7)*(lab==='airbag'?.6:1);if(hit&&!s.hit[i]){s.hit[i]=true;s.shake=.8;}
+      if(s.u>=0){const cr=Math.max(0,-(sledZ+6.5));if(Math.abs(cr-(sl.cr||0))>.004){sl.cr=cr;sl.defo.apply(cr,s.u>=Tw);}}
       if(sl.bag){sl.bag.position.set(0,.95,-.78);}
-      sl.dm.userData.m.color.set(hit?0xff4a3a:(lab==='seatbelt'?(sl.d.belt?0x2ee59d:0xe8b04a):0xe8b04a));results.push(hit);});
+      flash(sl.dm,hit);results.push(hit);});
     const m=values.mass||values.weight||75;let txt='',info=null;const kg=lab==='childseat'?(values.weight||15):(lab==='seatbelt'?75:75);
     if(s.u>=0){const gPeak=s.v0/Tw/G;if(lab==='seatbelt')txt=T('sc.4.34.1',[s.hit[1]?'unbelted: hits dash at '+(s.hitV[1]*3.6).toFixed(0)+' km/h':'decelerating '+gPeak.toFixed(0)+' g']);else if(lab==='childseat')txt=T('sc.4.34.2',[(kg*s.v0/.1/1000).toFixed(1)]);else txt=T('sc.4.34.3',[(Math.max(0,(values.distance||20)-s.peak*100)).toFixed(0)]);}
     else txt=T('sc.4.35.1',[(s.v0*3.6).toFixed(0)]);setText(gl,txt,'rgba(10,14,22,.88)');gl.position.set(0,3.6,sledZ);

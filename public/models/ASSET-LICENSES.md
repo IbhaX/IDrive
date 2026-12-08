@@ -34,3 +34,6 @@ shrub_02, shrub_03, shrub_04 (Poly Haven, CC0)
 - commuter.glb: red-commuter-motorcycle
 - taxi.glb: motorcycle-taxi-with-rider
 - cyclist.glb: cyclist-riding-road-bike (mint.gg, CC0)
+
+## Seat belt / airbag / child seat labs (mint.gg, CC0)
+- crash-test-dummy.glb, car-interior-dashboard.glb, car-steering-wheel.glb, racing-bucket-seat.glb, baby-sitting-up.glb - https://mint.gg/free-3d-models (CC0)

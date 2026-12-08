@@ -231,3 +231,12 @@ export function buildCarFallback(color='#64748b'){
   [[-.86,-1.3],[.86,-1.3],[-.86,1.3],[.86,1.3]].forEach(p=>addWheel(v,p[0],.33,p[1],.33,.22));
   v.head=[[-.7,.8,-2.16],[.7,.8,-2.16]];v.tail=[[-.7,.85,2.14],[.7,.85,2.14]];v.body=g;return v;
 }
+
+/** Generic prop loader: scales the model so its extent along `axis` equals `size`, rests it on y=0 and centres it in x/z. */
+export async function loadProp(url,size,axis='y'){
+  const gltf=await loadGLB(url);const model=gltf.scene.clone(true);
+  const b0=new THREE.Box3().setFromObject(model),sz=b0.getSize(new THREE.Vector3());model.scale.setScalar(size/sz[axis]);
+  const b=new THREE.Box3().setFromObject(model);model.position.set(-(b.min.x+b.max.x)/2,-b.min.y,-(b.min.z+b.max.z)/2);
+  model.traverse(o=>{if(!o.isMesh)return;o.castShadow=true;o.receiveShadow=true;const m=o.material;if(m&&'roughness' in m)m.roughness=Math.min(m.roughness??.6,.8);});
+  const g=new THREE.Group();g.add(model);return g;
+}
