@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import {lt as T} from '../lib/labtext';
-import {loadProp} from './vehicles';
+import {loadProp,bikeFromGLB} from './vehicles';
 import {seatedDummy,beltRibbon} from './occassets';
 import {makeDeformer} from './crashfx';
 const G=9.81,clamp=(x,a,b)=>Math.max(a,Math.min(b,x)),lerp=(a,b,k)=>a+(b-a)*k,sm=x=>x*x*(3-2*x);
@@ -71,16 +71,60 @@ async occ(c){const {world,scene,camera,label,setText,fx,values,lab,mkCar}=c;
     if(s.u>.55||(s.u>=0&&s.u>.5))s.done=true;
     if(s.done){if(lab==='seatbelt')info=T('sc.4.37.1',[(s.v0*3.6).toFixed(0),(s.v0/Tw/G).toFixed(0),(s.v0*3.6).toFixed(0)]);else if(lab==='childseat')info=T('sc.4.37.2',[kg,(kg*s.v0/.1/1000).toFixed(1)]);else info=(values.distance||20)<25?T('sc.4.37.3',[(values.distance||20).toFixed(0)]):T('sc.4.37.4',[(values.distance||20).toFixed(0)]);}
     const side=lab==='airbag';return{follow:(lab==='airbag'?V3(3.4,2.1,sledZ+5.4):V3(6.8,2.7,Math.max(sledZ-1.4,-8.3))),look:(lab==='airbag'?V3(0,.9,sledZ-.5):V3(0,.8,sledZ+.3)),fov:lab==='airbag'?40:38,speed:s.u<0?s.v0:0,dist:-sledZ,info,done:s.done,shake:s.shake};}};},
-async helmet(c){const {world,label,setText,fx,values}=c;const mk=(x,helm)=>{const g=new THREE.Group();const head=new THREE.Mesh(new THREE.SphereGeometry(.12,28,20),std(0xe8c8a0,.5));head.position.y=.12;g.add(head);if(helm){const shell=new THREE.Mesh(new THREE.SphereGeometry(.17,32,20,0,Math.PI*2,0,Math.PI*.62),new THREE.MeshPhysicalMaterial({color:0xd0201a,roughness:.25,metalness:.2,clearcoat:1}));shell.position.y=.13;shell.name='shell';g.add(shell);const liner=new THREE.Mesh(new THREE.SphereGeometry(.145,28,18,0,Math.PI*2,0,Math.PI*.6),std(0xf2f2ee,.9,0));liner.position.y=.125;liner.name='liner';g.add(liner);}g.position.x=x;g.traverse(o=>{if(o.isMesh)o.castShadow=true;});world.add(g);return g;};
-  const A=mk(-.9,false),B=mk(.9,true);const gl=label('',{w:560,h:64,fs:24}),la=label('BARE HEAD',{w:260,h:52,fs:24}),lb=label('WITH HELMET',{w:300,h:52,fs:24});world.add(gl,la,lb);const pole=new THREE.Mesh(new THREE.BoxGeometry(.03,1,.03),std(0x4fb0ff,.3,.1));world.add(pole);let S;
-  return{start(){const v=clamp(values.speed||40,10,100)/3.6,h=v*v/(2*G);S={t:0,v,h,y:h,vy:0,done:false,hit:false,tH:0};A.scale.set(1,1,1);B.scale.set(1,1,1);B.getObjectByName('liner')?.scale.set(1,1,1);},
-  step(dt){const s=S;const ts=s.hit?.06:s.y<.5?.25:1;const sd=dt*ts;s.t+=dt;if(!s.hit){s.vy-=G*sd;s.y+=s.vy*sd;if(s.y<=0){s.y=0;s.hit=true;s.tH=0;s.shake=.8;s.vyi=-s.vy;}}else{s.tH+=sd;}
-    const k=s.hit?clamp(s.tH/.012,0,1):0,rb=s.hit?Math.max(0,1-(s.tH-.012)/.03):0;const comp=s.hit?Math.sin(clamp(s.tH/.03,0,1)*Math.PI):0;A.position.y=s.y;B.position.y=s.y;A.scale.y=1-.07*comp;B.scale.y=1;const li=B.getObjectByName('liner');if(li)li.scale.y=1-.3*comp;
-    const gb=s.v*s.v/(2*.005)/G,gh=s.v*s.v/(2*.025)/G;pole.scale.y=Math.max(.01,s.h);pole.position.set(0,s.h/2,-.2);A.getObjectByName&&0;
-    A.children[0].material.emissive=new THREE.Color(s.hit?0x550000:0x000000);la.position.set(-.9,s.y+.7,0);lb.position.set(.9,s.y+.7,0);gl.position.set(0,Math.max(1.4,s.y*.5+1),0);
-    setText(gl,s.hit?T('sc.4.46.1',[gb.toFixed(0),gh.toFixed(0)]):`falling ${(s.v*3.6).toFixed(0)} km/h equivalent (${s.h.toFixed(1)} m)`,s.hit&&gb>250?'rgba(200,40,30,.92)':'rgba(10,14,22,.88)');
-    if(s.hit&&s.tH>.2&&s.t>1)s.done=true;if(s.t>6)s.done=true;const hy=Math.max(.4,Math.min(s.y,s.h));
-    return{follow:V3(0,Math.max(.9,hy*.6+.6),Math.max(4,s.h*.5+3)),look:V3(0,Math.max(.4,hy*.5),0),fov:38,speed:0,dist:0,shake:s.shake,info:s.done?T('sc.4.48.1',[(s.v*3.6).toFixed(0),gb.toFixed(0),gh.toFixed(0)]):null,done:s.done};}};},
+async helmet(c){const {world,scene,camera,label,setText,values,mkCar}=c;
+  // ---- barrier (Poly Haven, CC0) tiled across the road ----
+  const bar0=await loadProp('/models/props/concrete_road_barrier/concrete_road_barrier_1k.gltf',1.8,'y');
+  let bb=new THREE.Box3().setFromObject(bar0),bs=bb.getSize(new THREE.Vector3());const turn=bs.x<bs.z;if(turn){bar0.rotation.y=Math.PI/2;}
+  bb=new THREE.Box3().setFromObject(bar0);bs=bb.getSize(new THREE.Vector3());
+  const FZ=-6,WALL=new THREE.Group();world.add(WALL);const nB=Math.ceil(11/bs.x);
+  for(let i=0;i<nB;i++){const b=bar0.clone(true);b.position.set((i-(nB-1)/2)*bs.x*.995,0,FZ-bs.z/2);WALL.add(b);}
+  const faceZ=FZ;                                    // front face of the barrier
+  // ---- riders: crash-test dummies on the CC0 sport bike; one with a real helmet ----
+  const lanes=[{x:-1.7,helm:false,name:'BARE HEAD'},{x:1.7,helm:true,name:'WITH HELMET'}];
+  const HELM_Y=.56,HIP_Y=.9,BIKE_L=2.05;
+  const rid=[];
+  for(const L of lanes){
+    const bike=await bikeFromGLB('sport',{flip:true});world.add(bike.group);
+    const rg=new THREE.Group();world.add(rg);const dm=await seatedDummy();dm.userData.meshes.forEach(o=>{o.material=o.material.clone();});rg.add(dm);
+    let hm=null;if(L.helm){hm=await loadProp('/models/black-motorcycle-helmet.glb',.3,'y');hm.rotation.y=Math.PI;hm.position.set(0,HELM_Y,-.03);hm.traverse(o=>{if(o.isMesh){o.material=o.material.clone();}});dm.add(hm);}
+    rid.push({L,bike,rg,dm,hm});}
+  const gl=label('',{w:640,h:64,fs:24});world.add(gl);
+  // ---- survival HUD (fixed on screen, one per rider) ----
+  const mkMeter=(x,name)=>{const cv=document.createElement('canvas');cv.width=360;cv.height=96;const tx=new THREE.CanvasTexture(cv);tx.colorSpace=THREE.SRGBColorSpace;const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:tx,transparent:true,depthTest:false}));sp.scale.set(1.45,.39,1);sp.position.set(x,-.82,-3);sp.renderOrder=40;if(!camera.parent)scene.add(camera);camera.add(sp);return{cv,tx,k:-1,name};};
+  const draw=(m,pct,sub)=>{const k=Math.round(pct);const key=k+sub;if(m.k===key)return;m.k=key;const x=m.cv.getContext('2d'),W=m.cv.width,H=m.cv.height;x.clearRect(0,0,W,H);x.fillStyle='rgba(10,14,22,.88)';x.beginPath();x.roundRect(0,0,W,H,16);x.fill();
+    const col=k>=90?'#2ee59d':k>=60?'#e8c04a':k>=30?'#f08a3a':'#e5483a';x.fillStyle='#9fb0c4';x.font='600 20px system-ui,sans-serif';x.textAlign='left';x.fillText(m.name+' · SURVIVAL',16,28);
+    x.fillStyle=col;x.font='800 34px system-ui,sans-serif';x.textAlign='right';x.fillText(k+'%',W-16,34);x.fillStyle='rgba(255,255,255,.12)';x.beginPath();x.roundRect(16,48,W-32,30,10);x.fill();x.fillStyle=col;x.beginPath();x.roundRect(16,48,Math.max(12,(W-32)*k/100),30,10);x.fill();m.tx.needsUpdate=true;};
+  const meters=lanes.map((L,i)=>mkMeter(i?1.1:-.45,L.name));
+  const flash=(dm,v,col)=>{dm.traverse(o=>{if(o.isMesh&&o.material&&o.material.emissive){o.material.emissive.setHex(v?col:0);o.material.emissiveIntensity=v?.8:0;}});};
+  const surv=g=>100/(1+Math.exp((g-300)/80));
+  let S;const HD=.7,LEAN0=.5;
+  return{start(){const v=clamp(values.speed||40,10,100)/3.6;S={t:0,v,tau:0,hitT:[null,null],done:false,shake:0};flash(rid[0].dm,false);flash(rid[1].dm,false);rid.forEach(r=>{r.bike.group.rotation.set(0,0,0);r.dm.rotation.set(-LEAN0,0,0);});meters.forEach(m=>{m.k=-1;});},
+  step(dt){const s=S;s.t+=dt;const VIS=8,d0=15;
+    const contactBike=faceZ+BIKE_L/2+.02;                    // bike centre z when its nose touches the barrier
+    const approach=Math.max(0,d0-VIS*s.t);                    // metres still to go
+    const impact=approach<=0;let ts=1;if(impact){ts=.035;} const sd=dt*ts;if(impact)s.tau+=sd;
+    const vn=s.v*.6,gb=vn*vn/(2*.004)/G,gh=vn*vn/(2*.03)/G;
+    rid.forEach((r,i)=>{const L=r.L;
+      let bz=contactBike+approach;const hz0=bz+.12;let hipZ=hz0,hipY=HIP_Y,th=LEAN0,bikeRot=0,bikeLift=0;
+      if(impact){const tau=s.tau,tr=sm(clamp(tau/.06,0,1));
+        bz=contactBike;bikeRot=-.38*tr;bikeLift=.22*tr;
+        const trav=s.v*tau;hipZ=hz0-trav;th=LEAN0+.65*clamp(trav/.8,0,1);hipY=HIP_Y+.38*Math.sin(clamp(trav/1.1,0,1)*Math.PI/2);
+        const hZ=hipZ-HD*Math.sin(th),hR=L.helm?.17:.115;
+        if(s.hitT[i]===null&&hZ-hR<=faceZ){s.hitT[i]=tau;s.shake=.8;}
+        if(s.hitT[i]!==null){const th0=s.hitT[i],ta=tau-th0;
+          // head is stopped by the barrier; hips keep going, then the rider slumps down the face
+          const k=sm(clamp(ta/.07,0,1)),slump=sm(clamp((ta-.05)/.16,0,1));
+          th=Math.min(1.3,th+.2*k+.25*slump);hipZ=faceZ+hR+HD*Math.sin(th)+.02;hipY=HIP_Y-.16*slump-.03*Math.sin(Math.min(1,ta/.04)*Math.PI);}}
+      r.bike.group.position.set(L.x,bikeLift,bz);r.bike.group.rotation.x=bikeRot;
+      r.rg.position.set(L.x-.0,hipY+(i?0:0),hipZ);r.dm.rotation.x=-th;
+      if(r.hm&&s.hitT[i]!==null){const ta=s.tau-s.hitT[i];const c=Math.sin(clamp(ta/.05,0,1)*Math.PI);r.hm.scale.set(1,1,1-.1*c);}
+      flash(r.dm,s.hitT[i]!==null&&s.tau-s.hitT[i]<.06,L.helm?0xff9a20:0xff2a1a);
+      const g=L.helm?gh:gb;const pr=s.hitT[i]===null?0:sm(clamp((s.tau-s.hitT[i])/.04,0,1));draw(meters[i],100-(100-surv(g))*pr,String(pr>0));});
+    const hitAny=s.hitT[0]!==null;
+    setText(gl,hitAny?`head impact: bare ${gb.toFixed(0)} g  vs  helmet ${gh.toFixed(0)} g`:`riding at ${(s.v*3.6).toFixed(0)} km/h towards a concrete barrier`,hitAny&&gb>250?'rgba(200,40,30,.92)':'rgba(10,14,22,.88)');gl.position.set(0,3.1,faceZ+3);
+    if(hitAny&&s.tau-Math.max(s.hitT[0],s.hitT[1]??0)>.26)s.done=true;if(s.t>16)s.done=true;
+    const bz=impact?contactBike:contactBike+approach;
+    return{follow:V3(4.0,3.0,faceZ+(impact?3.2:3.2+Math.min(approach,8)*.5)),look:V3(0,1.0,faceZ+.4),fov:44,speed:impact?0:VIS,dist:0,shake:s.shake,info:s.done?T('sc.4.48.1',[(s.v*3.6).toFixed(0),gb.toFixed(0),gh.toFixed(0)]):null,done:s.done};}};},
 async hotcar(c){const {world,mkCar,label,setText,values}=c;const car=await mkCar('#e5e7eb','suv');world.add(car.group);const tp=document.createElement('canvas');tp.width=200;tp.height=420;const tx=new THREE.CanvasTexture(tp);tx.colorSpace=THREE.SRGBColorSpace;const th=new THREE.Sprite(new THREE.SpriteMaterial({map:tx,transparent:true,depthTest:false}));th.scale.set(1.6,3.3,1);th.position.set(3.4,2,0);th.renderOrder=30;world.add(th);
   const sun=new THREE.Group();for(let i=0;i<14;i++){const l=new THREE.Mesh(new THREE.CylinderGeometry(.015,.015,7,6),new THREE.MeshBasicMaterial({color:0xffd070,transparent:true,opacity:.35,blending:THREE.AdditiveBlending,depthWrite:false}));l.position.set(-2.8+i*.4,4.2,-1.5+(i%3)*1.2);l.rotation.z=.5;sun.add(l);}world.add(sun);const gl=label('',{w:520,h:64,fs:24});gl.position.set(0,3.9,0);world.add(gl);let S;
   const draw=(T)=>{const x=tp.getContext('2d');x.clearRect(0,0,200,420);x.fillStyle='rgba(10,14,22,.85)';x.beginPath();x.roundRect(60,8,80,330,38);x.fill();x.beginPath();x.arc(100,370,40,0,7);x.fill();const f=clamp((T-10)/55,0,1);const col=T>40?'#ff4a3a':T>32?'#ffb02e':'#39d98a';x.fillStyle=col;x.beginPath();x.roundRect(80,330-(1-0)*0-f*290-0,40,f*290+20,18);x.fill();x.beginPath();x.arc(100,370,32,0,7);x.fill();x.fillStyle='#fff';x.font='700 30px sans-serif';x.textAlign='center';x.fillText(Math.round(T)+'°C',100,415);tx.needsUpdate=true;};

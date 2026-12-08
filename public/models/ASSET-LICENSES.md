@@ -37,3 +37,6 @@ shrub_02, shrub_03, shrub_04 (Poly Haven, CC0)
 
 ## Seat belt / airbag / child seat labs (mint.gg, CC0)
 - crash-test-dummy.glb, car-interior-dashboard.glb, car-steering-wheel.glb, racing-bucket-seat.glb, baby-sitting-up.glb - https://mint.gg/free-3d-models (CC0)
+
+## Helmet lab (mint.gg, CC0)
+- black-motorcycle-helmet.glb - https://mint.gg/free-3d-models/black-motorcycle-helmet (CC0). Also uses sportbike.glb, crash-test-dummy.glb and the Poly Haven concrete_road_barrier above.
