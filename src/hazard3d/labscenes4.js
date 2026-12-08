@@ -1,0 +1,147 @@
+import * as THREE from 'three';
+const G=9.81,clamp=(x,a,b)=>Math.max(a,Math.min(b,x)),lerp=(a,b,k)=>a+(b-a)*k,sm=x=>x*x*(3-2*x);
+const V3=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z);
+const std=(col,r=.5,m=.1)=>new THREE.MeshStandardMaterial({color:col,roughness:r,metalness:m});
+function dummy(col=0xe8b04a,sc=1){const g=new THREE.Group();const m=std(col,.6,.05);const torso=new THREE.Mesh(new THREE.CapsuleGeometry(.17,.42,6,12),m);torso.position.set(0,.74,0);g.add(torso);const head=new THREE.Mesh(new THREE.SphereGeometry(.12,18,14),std(0xf0d8b0,.5));head.position.set(0,1.24,0);g.add(head);
+  const th=new THREE.Mesh(new THREE.CapsuleGeometry(.09,.4,4,8),m);th.position.set(0,.44,-.26);th.rotation.x=Math.PI/2;g.add(th);const sh=new THREE.Mesh(new THREE.CapsuleGeometry(.07,.36,4,8),m);sh.position.set(0,.2,-.46);g.add(sh);
+  g.traverse(o=>{if(o.isMesh)o.castShadow=true;});g.userData={m,head};g.scale.setScalar(sc);return g;}
+function sled(){const g=new THREE.Group();const fl=new THREE.Mesh(new THREE.BoxGeometry(1.5,.12,3),std(0x2a2f38,.5,.7));fl.position.set(0,.06,-.2);g.add(fl);
+  const seat=new THREE.Mesh(new THREE.BoxGeometry(.8,.12,.7),std(0x30343c,.9,0));seat.position.set(0,.45,.45);g.add(seat);const back=new THREE.Mesh(new THREE.BoxGeometry(.8,.8,.12),std(0x30343c,.9,0));back.position.set(0,.85,.85);g.add(back);
+  const dash=new THREE.Mesh(new THREE.BoxGeometry(1.4,.5,.4),std(0x1b1d22,.7,.1));dash.position.set(0,.8,-1.1);g.add(dash);
+  const ws=new THREE.Mesh(new THREE.PlaneGeometry(1.4,.8),new THREE.MeshPhysicalMaterial({color:0xaed4ea,transparent:true,opacity:.3,roughness:.05,side:2}));ws.position.set(0,1.45,-1.25);ws.rotation.x=-.45;g.add(ws);
+  const wheel=new THREE.Mesh(new THREE.TorusGeometry(.2,.025,10,32),std(0x111111,.6));wheel.position.set(0,.95,-.78);wheel.rotation.x=1.1;g.add(wheel);g.userData.wheel=wheel;
+  g.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});return g;}
+export const makers4={
+async occ(c){const {world,label,setText,fx,values,lab}=c;
+  const two=lab!=='airbag';const sleds=[];const defs=lab==='airbag'?[{x:0,belt:true,name:''}]:lab==='seatbelt'?[{x:-2,belt:true,name:'BELTED'},{x:2,belt:false,name:'NO BELT'}]:[{x:-2,belt:true,name:'CHILD SEAT'},{x:2,belt:false,name:'HELD IN ARMS'}];
+  for(const d of defs){const sg=new THREE.Group();const sl=sled();sg.add(sl);const dm=dummy(lab==='seatbelt'?(d.belt?0x2ee59d:0xff6a4a):0xe8b04a,lab==='childseat'?.55:1);dm.position.set(0,.42,.45);sg.add(dm);sg.position.x=d.x;world.add(sg);
+    if(d.belt){const belt=new THREE.Mesh(new THREE.BoxGeometry(.08,.04,.95),std(0xdddddd,.8,0));belt.position.set(.0,1.0,.1);belt.rotation.x=.9;belt.name='belt';dm.add(belt);}
+    let bag=null;if(lab==='airbag'){bag=new THREE.Mesh(new THREE.SphereGeometry(.3,24,18),new THREE.MeshStandardMaterial({color:0xf4f4f0,roughness:.9,transparent:true,opacity:.92}));bag.position.set(0,.95,-.8);bag.scale.setScalar(.01);sg.add(bag);}
+    const lb=label(d.name||'',{w:300,h:56,fs:24});lb.position.set(d.x,2.8,0);world.add(lb);sleds.push({g:sg,dm,bag,lb,d,sl});}
+  const gl=label('',{w:520,h:64,fs:24});world.add(gl);let S;
+  return{start(){const v0=clamp(values.speed||50,10,120)/3.6;S={t:0,v0,u:-1,sz:0,sp:7,T:lab==='childseat'?.1:.08,done:false,hit:[null,null],hitV:[0,0],ts:.3,peak:0};sleds.forEach(s=>{s.g.position.z=0;s.dm.position.set(0,.42,.45);s.dm.rotation.set(0,0,0);s.dm.userData.m.emissive?.set?.(0);if(s.bag)s.bag.scale.setScalar(.01);s.g.rotation.set(0,0,0);});},
+  step(dt){const s=S;const wallZ=-9;let ts=s.u<0?(s.sz>wallZ+4?.35:.35):.035;const sd=dt*ts;if(s.u<0){s.sz-=s.v0*sd*1;if(s.sz<=-6.5){s.u=0;s.sz=-6.5;s.shake=.6;fx&&0;}}else{s.u+=sd;}
+    const T=s.T,a=s.v0/T;let sledZ=s.sz;if(s.u>=0){const u=Math.min(s.u,T);sledZ=-6.5-(s.v0*u-.5*a*u*u);}
+    const results=[];sleds.forEach((sl,i)=>{sl.g.position.z=sledZ;let rel=0,hit=false;if(s.u>=0){const u=s.u;const d=sl.d;
+        if(lab==='airbag'){const gap=clamp((values.distance||20),5,50)/100;const r=Math.min(.22*sm(clamp(u/(T*1.2),0,1)),.5);rel=r;const bagR=.3*sm(clamp((u-.01)/.045,0,1));if(sl.bag)sl.bag.scale.setScalar(Math.max(.01,bagR/.3));const bagFront=.55-bagR*.8;const chest=gap;hit=rel>=chest-.02&&bagR<.28;s.peak=Math.max(s.peak,rel);}
+        else if(d.belt){rel=.2*sm(clamp(u/(T*1.2),0,1));}
+        else{const free=.5*a*u*u;const lim=lab==='childseat'?.85:.46;rel=Math.min(free,lim);if(free>=lim){hit=true;s.hitV[i]=a*Math.sqrt(2*lim/a);}}
+      }
+      sl.dm.position.z=.45-rel;sl.dm.rotation.x=-clamp(rel*1.5,0,.7)*(lab==='airbag'?.6:1);sl.dm.userData.m.color&&0;if(hit&&!s.hit[i]){s.hit[i]=true;s.shake=.8;}
+      if(sl.bag){sl.bag.position.set(0,.95,-.78);}
+      sl.dm.userData.m.color.set(hit?0xff4a3a:(lab==='seatbelt'?(sl.d.belt?0x2ee59d:0xe8b04a):0xe8b04a));results.push(hit);});
+    const m=values.mass||values.weight||75;let txt='',info=null;const kg=lab==='childseat'?(values.weight||15):(lab==='seatbelt'?75:75);
+    if(s.u>=0){const gPeak=s.v0/T/G;if(lab==='seatbelt')txt=`${s.hit[1]?'unbelted: hits dash at '+(s.hitV[1]*3.6).toFixed(0)+' km/h':'decelerating '+gPeak.toFixed(0)+' g'} | belted: spread over chest`;else if(lab==='childseat')txt=`restrained: ${(kg*s.v0/.1/1000).toFixed(1)} kN over 0.1 s | in arms: thrown forward`;else txt=`chest ${(Math.max(0,(values.distance||20)-s.peak*100)).toFixed(0)} cm from the bag`;}
+    else txt=`approaching at ${(s.v0*3.6).toFixed(0)} km/h`;setText(gl,txt,'rgba(10,14,22,.88)');gl.position.set(0,3.6,sledZ);
+    if(s.u>.55||(s.u>=0&&s.u>.5))s.done=true;
+    if(s.done){if(lab==='seatbelt')info=`A ${(s.v0*3.6).toFixed(0)} km/h stop is ${(s.v0/T/G).toFixed(0)} g. The belted dummy is held by the strong pelvis and chest; the unbelted one keeps moving at ${(s.v0*3.6).toFixed(0)} km/h until the dash stops it.`;else if(lab==='childseat')info=`Even a ${kg} kg child exerts ${(kg*s.v0/.1/1000).toFixed(1)} kN held back for 0.1 s — impossible to hold in arms. A fitted child seat takes that load safely.`;else info=(values.distance||20)<25?`Only ${(values.distance||20).toFixed(0)} cm from the wheel: the chest meets the bag while it is still inflating at ~300 km/h — dangerous. Keep 25 cm or more.`:`${(values.distance||20).toFixed(0)} cm clearance lets the bag fully inflate before your chest reaches it.`;}
+    return{follow:V3(lab==='airbag'?3.4:6.2,2.1,sledZ+5.4),look:V3(0,.9,sledZ-.5),fov:40,speed:s.u<0?s.v0:0,dist:-sledZ,info,done:s.done,shake:s.shake};}};},
+async helmet(c){const {world,label,setText,fx,values}=c;const mk=(x,helm)=>{const g=new THREE.Group();const head=new THREE.Mesh(new THREE.SphereGeometry(.12,28,20),std(0xe8c8a0,.5));head.position.y=.12;g.add(head);if(helm){const shell=new THREE.Mesh(new THREE.SphereGeometry(.17,32,20,0,Math.PI*2,0,Math.PI*.62),new THREE.MeshPhysicalMaterial({color:0xd0201a,roughness:.25,metalness:.2,clearcoat:1}));shell.position.y=.13;shell.name='shell';g.add(shell);const liner=new THREE.Mesh(new THREE.SphereGeometry(.145,28,18,0,Math.PI*2,0,Math.PI*.6),std(0xf2f2ee,.9,0));liner.position.y=.125;liner.name='liner';g.add(liner);}g.position.x=x;g.traverse(o=>{if(o.isMesh)o.castShadow=true;});world.add(g);return g;};
+  const A=mk(-.9,false),B=mk(.9,true);const gl=label('',{w:560,h:64,fs:24}),la=label('BARE HEAD',{w:260,h:52,fs:24}),lb=label('WITH HELMET',{w:300,h:52,fs:24});world.add(gl,la,lb);const pole=new THREE.Mesh(new THREE.BoxGeometry(.03,1,.03),std(0x4fb0ff,.3,.1));world.add(pole);let S;
+  return{start(){const v=clamp(values.speed||40,10,100)/3.6,h=v*v/(2*G);S={t:0,v,h,y:h,vy:0,done:false,hit:false,tH:0};A.scale.set(1,1,1);B.scale.set(1,1,1);B.getObjectByName('liner')?.scale.set(1,1,1);},
+  step(dt){const s=S;const ts=s.hit?.06:s.y<.5?.25:1;const sd=dt*ts;s.t+=dt;if(!s.hit){s.vy-=G*sd;s.y+=s.vy*sd;if(s.y<=0){s.y=0;s.hit=true;s.tH=0;s.shake=.8;s.vyi=-s.vy;}}else{s.tH+=sd;}
+    const k=s.hit?clamp(s.tH/.012,0,1):0,rb=s.hit?Math.max(0,1-(s.tH-.012)/.03):0;const comp=s.hit?Math.sin(clamp(s.tH/.03,0,1)*Math.PI):0;A.position.y=s.y;B.position.y=s.y;A.scale.y=1-.07*comp;B.scale.y=1;const li=B.getObjectByName('liner');if(li)li.scale.y=1-.3*comp;
+    const gb=s.v*s.v/(2*.005)/G,gh=s.v*s.v/(2*.025)/G;pole.scale.y=Math.max(.01,s.h);pole.position.set(0,s.h/2,-.2);A.getObjectByName&&0;
+    A.children[0].material.emissive=new THREE.Color(s.hit?0x550000:0x000000);la.position.set(-.9,s.y+.7,0);lb.position.set(.9,s.y+.7,0);gl.position.set(0,Math.max(1.4,s.y*.5+1),0);
+    setText(gl,s.hit?`bare head ${gb.toFixed(0)} g (fracture risk) · helmet ${gh.toFixed(0)} g`:`falling ${(s.v*3.6).toFixed(0)} km/h equivalent (${s.h.toFixed(1)} m)`,s.hit&&gb>250?'rgba(200,40,30,.92)':'rgba(10,14,22,.88)');
+    if(s.hit&&s.tH>.2&&s.t>1)s.done=true;if(s.t>6)s.done=true;const hy=Math.max(.4,Math.min(s.y,s.h));
+    return{follow:V3(0,Math.max(.9,hy*.6+.6),Math.max(4,s.h*.5+3)),look:V3(0,Math.max(.4,hy*.5),0),fov:38,speed:0,dist:0,shake:s.shake,info:s.done?`Same ${(s.v*3.6).toFixed(0)} km/h impact: the bare skull stops in ~5 mm (${gb.toFixed(0)} g); the helmet liner crushes ~25 mm and cuts the peak to ~${gh.toFixed(0)} g. Wear it fastened, and replace it after any hard knock.`:null,done:s.done};}};},
+async hotcar(c){const {world,mkCar,label,setText,values}=c;const car=await mkCar('#e5e7eb','suv');world.add(car.group);const tp=document.createElement('canvas');tp.width=200;tp.height=420;const tx=new THREE.CanvasTexture(tp);tx.colorSpace=THREE.SRGBColorSpace;const th=new THREE.Sprite(new THREE.SpriteMaterial({map:tx,transparent:true,depthTest:false}));th.scale.set(1.6,3.3,1);th.position.set(3.4,2,0);th.renderOrder=30;world.add(th);
+  const sun=new THREE.Group();for(let i=0;i<14;i++){const l=new THREE.Mesh(new THREE.CylinderGeometry(.015,.015,7,6),new THREE.MeshBasicMaterial({color:0xffd070,transparent:true,opacity:.35,blending:THREE.AdditiveBlending,depthWrite:false}));l.position.set(-2.8+i*.4,4.2,-1.5+(i%3)*1.2);l.rotation.z=.5;sun.add(l);}world.add(sun);const gl=label('',{w:520,h:64,fs:24});gl.position.set(0,3.9,0);world.add(gl);let S;
+  const draw=(T)=>{const x=tp.getContext('2d');x.clearRect(0,0,200,420);x.fillStyle='rgba(10,14,22,.85)';x.beginPath();x.roundRect(60,8,80,330,38);x.fill();x.beginPath();x.arc(100,370,40,0,7);x.fill();const f=clamp((T-10)/55,0,1);const col=T>40?'#ff4a3a':T>32?'#ffb02e':'#39d98a';x.fillStyle=col;x.beginPath();x.roundRect(80,330-(1-0)*0-f*290-0,40,f*290+20,18);x.fill();x.beginPath();x.arc(100,370,32,0,7);x.fill();x.fillStyle='#fff';x.font='700 30px sans-serif';x.textAlign='center';x.fillText(Math.round(T)+'°C',100,415);tx.needsUpdate=true;};
+  return{start(){S={t:0,T0:clamp(values.temperature||34,15,45),mins:clamp(values.minutes||20,1,60),done:false};},
+  step(dt){const s=S;s.t+=dt;const fr=clamp(s.t/9,0,1),minNow=s.mins*fr;const T=s.T0+Math.min(25,minNow*.55)*(minNow>=s.mins?1:1)*1+(s.mins*.55>25?0:0);const Tin=s.T0+Math.min(25,minNow*.55);draw(Tin);const a=s.t*.12;
+    car.group.rotation.y=0;sun.position.y=Math.sin(s.t*.3)*.1;setText(gl,`${minNow.toFixed(0)} min parked · cabin ${Tin.toFixed(0)}°C (outside ${s.T0}°C)`,Tin>40?'rgba(200,40,30,.92)':'rgba(10,14,22,.88)');if(fr>=1&&s.t>11)s.done=true;
+    return{follow:V3(Math.sin(a)*7.5+1,2.6,Math.cos(a)*7.5),look:V3(.8,1.2,0),fov:40,speed:0,dist:0,info:s.done?`Outside ${s.T0}°C, the cabin hits ${(s.T0+Math.min(25,s.mins*.55)).toFixed(0)}°C in ${s.mins} min — and cracking a window barely helps. Children and pets can suffer heatstroke in minutes: never leave them in a parked car.`:null,done:s.done};}};},
+async fourstroke(c){const {world,scene,label,setText,values}=c;
+  const mt=(col,r=.35,m=.9)=>new THREE.MeshStandardMaterial({color:col,roughness:r,metalness:m,envMapIntensity:1.3});
+  const steel=mt(0x9aa3ad),dark=mt(0x30353d,.5,.8),gold=mt(0xd0a640,.3,.95),glass=new THREE.MeshPhysicalMaterial({color:0xcfe6f5,transparent:true,opacity:.16,roughness:.04,metalness:0,side:2,depthWrite:false,envMapIntensity:1.6});
+  const g=new THREE.Group();world.add(g);const YC=.9,R=.42,Lr=1.25,BR=.6,HEAD=3.05;
+  // block: back half-shell, rear plate, crankcase
+  const shell=new THREE.Mesh(new THREE.CylinderGeometry(.8,.8,1.5,56,1,false,Math.PI/2,Math.PI),mt(0x59616c,.45,.8));shell.position.set(0,2.35,0);shell.material.side=2;g.add(shell);
+  const back=new THREE.Mesh(new THREE.BoxGeometry(2.4,5.1,.2),mt(0x2a2e35,.6,.6));back.position.set(0,2.3,-.95);g.add(back);
+  const liner=new THREE.Mesh(new THREE.CylinderGeometry(BR+.02,BR+.02,1.5,48,1,true),glass);liner.position.set(0,2.35,0);g.add(liner);
+  const cc=new THREE.Mesh(new THREE.CylinderGeometry(1.05,1.05,1.15,48,1,false,Math.PI/2,Math.PI),mt(0x4a525c,.5,.8));cc.position.set(0,.85,0);cc.material.side=2;g.add(cc);
+  const headB=new THREE.Mesh(new THREE.BoxGeometry(1.7,.6,1.35),mt(0x6a727d,.4,.85));headB.position.set(0,HEAD+.3,-.1);g.add(headB);
+  const hs=new THREE.Mesh(new THREE.BoxGeometry(1.7,.04,1.4),new THREE.MeshStandardMaterial({color:0x222,roughness:.8}));hs.position.set(0,HEAD-.02,-.1);g.add(hs);
+  // crank assembly
+  const crank=new THREE.Group();crank.position.set(0,YC,0);g.add(crank);
+  const web=new THREE.Mesh(new THREE.CylinderGeometry(.62,.62,.16,48),dark);web.rotation.x=Math.PI/2;web.position.z=-.12;crank.add(web);
+  const cw=new THREE.Mesh(new THREE.CylinderGeometry(.62,.62,.18,32,1,false,Math.PI*.55,Math.PI*.9),mt(0x8a8f96,.35,.9));cw.rotation.x=Math.PI/2;cw.position.z=-.12;cw.rotation.z=0;crank.add(cw);
+  const pin=new THREE.Mesh(new THREE.CylinderGeometry(.1,.1,.34,24),steel);pin.rotation.x=Math.PI/2;pin.position.set(0,R,0);crank.add(pin);
+  const shaft=new THREE.Mesh(new THREE.CylinderGeometry(.11,.11,.9,24),steel);shaft.rotation.x=Math.PI/2;shaft.position.z=-.5;crank.add(shaft);
+  const fw=new THREE.Mesh(new THREE.CylinderGeometry(1.0,1.0,.16,64),mt(0x3b4048,.35,.9));fw.rotation.x=Math.PI/2;fw.position.z=-.6;crank.add(fw);
+  for(let i=0;i<42;i++){const a=i/42*Math.PI*2;const t=new THREE.Mesh(new THREE.BoxGeometry(.1,.08,.16),mt(0x4a5059));t.position.set(Math.cos(a)*1.02,Math.sin(a)*1.02,-.6);t.rotation.z=a;crank.add(t);}
+  const dot=new THREE.Mesh(new THREE.CylinderGeometry(.08,.08,.18,16),new THREE.MeshBasicMaterial({color:0xff5a3a}));dot.rotation.x=Math.PI/2;dot.position.set(0,.88,-.6);crank.add(dot);
+  // piston + rod
+  const piston=new THREE.Group();g.add(piston);const pb=new THREE.Mesh(new THREE.CylinderGeometry(BR-.02,BR-.02,.55,48),gold);pb.position.y=0;piston.add(pb);for(const dy of[.2,.1]){const rg=new THREE.Mesh(new THREE.TorusGeometry(BR-.02,.018,8,48),dark);rg.rotation.x=Math.PI/2;rg.position.y=dy;piston.add(rg);}
+  const crown=new THREE.Mesh(new THREE.SphereGeometry(BR-.02,32,10,0,Math.PI*2,0,.3),gold);crown.scale.y=.45;crown.position.y=.275;piston.add(crown);const wp=new THREE.Mesh(new THREE.CylinderGeometry(.07,.07,1.0,16),steel);wp.rotation.x=Math.PI/2;wp.position.y=-.05;piston.add(wp);
+  const rod=new THREE.Mesh(new THREE.BoxGeometry(.13,1,.1),mt(0xb4bcc6,.3,.95));g.add(rod);
+  // gas + flame + spark + light
+  const gas=new THREE.Mesh(new THREE.CylinderGeometry(BR-.03,BR-.03,1,40),new THREE.MeshBasicMaterial({color:0x7fc8ff,transparent:true,opacity:.2,depthWrite:false}));g.add(gas);
+  const flame=new THREE.Mesh(new THREE.SphereGeometry(.5,24,18),new THREE.MeshBasicMaterial({color:0xffd27a,transparent:true,opacity:0,blending:THREE.AdditiveBlending,depthWrite:false}));g.add(flame);
+  const plug=new THREE.Mesh(new THREE.CylinderGeometry(.07,.07,.5,16),mt(0xe6e6e0,.3,.1));plug.position.set(0,HEAD+.85,0);g.add(plug);const plugTip=new THREE.Mesh(new THREE.CylinderGeometry(.03,.03,.25,10),steel);plugTip.position.set(0,HEAD-.1,0);g.add(plugTip);
+  const spark=new THREE.Mesh(new THREE.SphereGeometry(.1,12,10),new THREE.MeshBasicMaterial({color:0xaee0ff,transparent:true,opacity:0,blending:THREE.AdditiveBlending,depthWrite:false}));spark.position.set(0,HEAD-.22,0);g.add(spark);
+  const fl=new THREE.PointLight(0xff8a2a,0,9,1.6);fl.position.set(0,HEAD-.5,.2);g.add(fl);
+  // valves, springs and cams
+  const mkValve=(x,col)=>{const v=new THREE.Group();const st=new THREE.Mesh(new THREE.CylinderGeometry(.03,.03,1.5,12),steel);st.position.y=.75;v.add(st);const ds=new THREE.Mesh(new THREE.CylinderGeometry(.2,.2,.05,32),mt(col,.3,.9));ds.position.y=0;v.add(ds);const cone=new THREE.Mesh(new THREE.CylinderGeometry(.03,.2,.07,32),mt(col,.3,.9));cone.position.y=.05;v.add(cone);v.position.set(x,HEAD-.02,0);g.add(v);
+    const pts=[];for(let i=0;i<=60;i++){const a=i/60*Math.PI*2*6;pts.push(V3(Math.cos(a)*.11,i/60*.55,Math.sin(a)*.11));}const sp=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts),120,.012,6),mt(0xcfd4da,.3,.9));sp.position.set(x,HEAD+.58,0);g.add(sp);v.userData.sp=sp;return v;};
+  const vI=mkValve(-.3,0x5ab0ff),vE=mkValve(.3,0xff8a3a);
+  const mkCam=(x)=>{const sh=new THREE.Shape();for(let i=0;i<=64;i++){const a=i/64*Math.PI*2,r=.17+.13*Math.pow(Math.max(0,Math.cos(a)),6);const px=Math.cos(a)*r,py=Math.sin(a)*r;i?sh.lineTo(px,py):sh.moveTo(px,py);}const m=new THREE.Mesh(new THREE.ExtrudeGeometry(sh,{depth:.22,bevelEnabled:false}),mt(0xb0b8c2,.3,.95));m.position.set(x,HEAD+1.55,-.1);g.add(m);return m;};
+  const camI=mkCam(-.3),camE=mkCam(.3);const camShaft=new THREE.Mesh(new THREE.CylinderGeometry(.05,.05,1.6,12),steel);camShaft.rotation.z=Math.PI/2;camShaft.position.set(0,HEAD+1.55,0);g.add(camShaft);
+  const rockers=[0,1].map(i=>{const r=new THREE.Mesh(new THREE.BoxGeometry(.5,.07,.12),mt(0x9aa3ad,.4,.9));r.position.set((i?.3:-.3),HEAD+1.3,0);g.add(r);return r;});
+  // intake / exhaust runners
+  const inC=new THREE.CatmullRomCurve3([V3(-3,3.8,0),V3(-1.9,3.95,0),V3(-.9,3.8,0),V3(-.42,3.5,0),V3(-.3,3.05,0),V3(-.28,2.5,0),V3(-.1,2.2,0)]);
+  const exC=new THREE.CatmullRomCurve3([V3(.1,2.2,0),V3(.28,2.5,0),V3(.3,3.05,0),V3(.42,3.5,0),V3(.9,3.8,0),V3(1.9,3.95,0),V3(3,3.8,0)]);
+  const tubeI=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(inC.points.slice(0,5)),60,.2,20),new THREE.MeshPhysicalMaterial({color:0x7fc8ff,transparent:true,opacity:.22,roughness:.05,side:2,depthWrite:false}));g.add(tubeI);
+  const tubeE=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(exC.points.slice(2)),60,.2,20),new THREE.MeshPhysicalMaterial({color:0xffa060,transparent:true,opacity:.22,roughness:.05,side:2,depthWrite:false}));g.add(tubeE);
+  // particles along the flow paths
+  const NP=90;const mkPts=(col)=>{const gm=new THREE.BufferGeometry();gm.setAttribute('position',new THREE.BufferAttribute(new Float32Array(NP*3),3));const p=new THREE.Points(gm,new THREE.PointsMaterial({color:col,size:.07,transparent:true,opacity:.85,blending:THREE.AdditiveBlending,depthWrite:false}));p.frustumCulled=false;g.add(p);return p;};
+  const pI=mkPts(0x9fd8ff),pE=mkPts(0xb8a898);const uI=new Float32Array(NP).map(()=>Math.random()),uE=new Float32Array(NP).map(()=>Math.random()),jI=[...Array(NP)].map(()=>V3((Math.random()-.5)*.25,(Math.random()-.5)*.1,(Math.random()-.5)*.25)),jE=[...Array(NP)].map(()=>V3((Math.random()-.5)*.25,(Math.random()-.5)*.1,(Math.random()-.5)*.25));
+  // pedestal + labels
+  const ped=new THREE.Mesh(new THREE.CylinderGeometry(2.6,2.8,.18,64),mt(0x1a1e26,.4,.8));ped.position.y=-.1;ped.receiveShadow=true;g.add(ped);
+  const nameL=label('',{w:520,h:72,fs:30});nameL.position.set(0,5.3,.5);g.add(nameL);
+  const sub=label('',{w:640,h:56,fs:22});sub.position.set(0,-.7,1.8);g.add(sub);
+  g.traverse(o=>{if(o.isMesh&&o.material&&o.material.opacity===undefined||o.isMesh&&!o.material.transparent){o.castShadow=true;}});
+  const NAMES=['1 · INTAKE','2 · COMPRESSION','3 · POWER','4 · EXHAUST'],DESC=['Piston moves down · intake valve open · fuel-air mix is drawn in','Both valves shut · piston rises · mixture is squeezed and heats up','Spark ignites the mixture · expanding gas pushes the piston down','Piston rises · exhaust valve open · burnt gas is pushed out'];
+  let S;const TAU=Math.PI*2;
+  return{live:true,start(){S={t:0,th:Math.PI*.25,last:-1,free:false,ph:0};},
+  step(dt){const s=S;s.t+=dt;const run=!!values.running,spd=clamp(values.speed||1,.5,2),tgt=clamp(Math.round(values.stroke||0),0,3);
+    if(run){s.th=(s.th+TAU/ (5/spd) *dt)%(4*Math.PI);s.free=true;}
+    else{const k=s.free?(()=>{s.free=false;return 0;})():0;const want=tgt*Math.PI+Math.PI*(.5+.45*Math.sin(s.t*1.6*spd));const cur=s.th;let d=want-cur;d=((d+2*Math.PI*2)%(4*Math.PI))-2*Math.PI;if(s.th>want+Math.PI*2)d=want-cur;s.th+=clamp(d,-dt*9,dt*9);s.th=(s.th+4*Math.PI)%(4*Math.PI);}
+    const th=s.th,stroke=Math.floor(th/Math.PI)%4;if(run&&stroke!==s.last&&typeof values.onStroke==='function'){values.onStroke(stroke);}s.last=stroke;
+    const ang=th%TAU;crank.rotation.z=-ang;const cx=Math.sin(ang)*R,cy=YC+Math.cos(ang)*R;const py=cy+Math.sqrt(Lr*Lr-cx*cx);piston.position.set(0,py,0);
+    rod.position.set(cx/2,(cy+py)/2,.14);rod.scale.y=Math.hypot(cx,py-cy);rod.rotation.z=Math.atan2(cx,py-cy)*-1;
+    // valves
+    const bump=(a0,a1)=>{let x=((th-a0)+4*Math.PI)%(4*Math.PI);const w=a1-a0;return x<w?Math.pow(Math.sin(x/w*Math.PI),.6):0;};
+    const liftI=bump(-.25+4*Math.PI,Math.PI+.35+4*Math.PI),liftE=bump(3*Math.PI-.35,4*Math.PI+.25);
+    vI.position.y=HEAD-.02-liftI*.2;vE.position.y=HEAD-.02-liftE*.2;vI.userData.sp.scale.y=1-liftI*.25;vE.userData.sp.scale.y=1-liftE*.25;camI.rotation.z=-th/2;camE.rotation.z=-th/2+ (Math.PI*1.5);
+    rockers[0].rotation.z=liftI*.12;rockers[1].rotation.z=-liftE*.12;
+    // gas
+    const crownY=py+.32,gap=Math.max(.05,HEAD-crownY);gas.scale.set(1,gap,1);gas.position.y=crownY+gap/2;
+    const pw=th-2*Math.PI;const burn=(stroke===2)?clamp(pw/(Math.PI*.55),0,1):0;
+    const sparkOn=(th>2*Math.PI-.22&&th<2*Math.PI+.12);spark.material.opacity=sparkOn?(.6+.4*Math.random()):0;spark.scale.setScalar(.8+Math.random()*.5);
+    let col=0x7fc8ff,op=.18;if(stroke===0){col=0x9fd8ff;op=.16+.1*(th/Math.PI);}else if(stroke===1){const k=(th-Math.PI)/Math.PI;col=new THREE.Color(0x7fc8ff).lerp(new THREE.Color(0x5b7cff),k).getHex();op=.28+.3*k;}else if(stroke===2){const k=clamp((th-2*Math.PI)/Math.PI,0,1);col=new THREE.Color(0xffc878).lerp(new THREE.Color(0xc06030),k).getHex();op=.35*(1-k*.6);}else{const k=(th-3*Math.PI)/Math.PI;col=0xb0a49a;op=.3*(1-k*.7);}
+    gas.material.color.set(col);gas.material.opacity=op;
+    const fk=stroke===2?Math.sin(clamp(burn,0,1)*Math.PI*.5):0,fade=stroke===2?1-clamp((th-2.6*Math.PI)/(.4*Math.PI),0,1):(stroke===1&&th>2*Math.PI-.3?0:0);flame.visible=stroke===2||(stroke===1&&false);
+    flame.scale.set(1.2*fk+.05,Math.max(.05,gap*1.1)*fk+.02,1.2*fk+.05);flame.position.set(0,crownY+Math.max(.05,gap)/2,0);flame.material.opacity=stroke===2?.85*(1-clamp((th-2.55*Math.PI)/(.45*Math.PI),0,1))*(.5+.5*Math.min(1,burn*2)):0;flame.material.color.set(new THREE.Color(0xfff0b0).lerp(new THREE.Color(0xff5a1a),clamp((th-2*Math.PI)/(Math.PI*.9),0,1)));
+    fl.intensity=stroke===2?60*(1-clamp((th-2.2*Math.PI)/(.8*Math.PI),0,1))*(.3+.7*Math.min(1,burn*3)):0;
+    // particles
+    const pos=(pts,u,jt,cur,flow)=>{const a=pts.geometry.attributes.position.array;for(let i=0;i<NP;i++){u[i]+=dt*(.25+flow*1.6);if(u[i]>1)u[i]-=1;const q=cur.getPoint(u[i]);a[i*3]=q.x+jt[i].x;a[i*3+1]=q.y+jt[i].y;a[i*3+2]=q.z+jt[i].z;}pts.geometry.attributes.position.needsUpdate=true;pts.material.opacity=clamp(flow*1.6,0,.9);};
+    pos(pI,uI,jI,inC,liftI);pos(pE,uE,jE,exC,liftE);
+    setText(nameL,NAMES[stroke],stroke===2?'rgba(190,70,20,.92)':'rgba(10,14,22,.88)');setText(sub,DESC[stroke],'rgba(10,14,22,.82)');
+    const a2=Math.sin(s.t*.18)*.55;return{follow:V3(Math.sin(a2)*7.6,3.2+Math.sin(s.t*.12)*.3,Math.cos(a2)*7.6),look:V3(0,2.5,0),fov:38,speed:0,dist:0,info:null,done:false};}};},
+async tyre(c){const {world,label,setText,values,lab}=c;const gl=label('',{w:540,h:64,fs:24});world.add(gl);
+  const mkT=(r,wd,col)=>{const g=new THREE.Group();const tire=new THREE.Mesh(new THREE.TorusGeometry(r*.78,r*.22,24,48),std(0x151517,.92,0));tire.scale.z=wd/(r*.44);g.add(tire);const rm=new THREE.Mesh(new THREE.CylinderGeometry(r*.62,r*.62,wd*.8,28),std(col,.25,.95));rm.rotation.x=Math.PI/2;g.add(rm);for(let i=0;i<5;i++){const sp=new THREE.Mesh(new THREE.BoxGeometry(r*.12,r*.52,wd*.3),std(0x666b72,.3,.9));const a=i/5*Math.PI*2;sp.position.set(Math.cos(a)*r*.3,Math.sin(a)*r*.3,0);sp.rotation.z=a+Math.PI/2;g.add(sp);}g.userData={tire};g.traverse(o=>{if(o.isMesh)o.castShadow=true;});return g;};
+  const A=mkT(.34,.3,0xc0c5cc),B=mkT(.34,.3,0xc0c5cc);const wA=new THREE.Group(),wB=new THREE.Group();wA.add(A);wB.add(B);world.add(wA,wB);
+  const patch=new THREE.Mesh(new THREE.PlaneGeometry(1,1),new THREE.MeshBasicMaterial({color:0x2ee59d,transparent:true,opacity:.8}));patch.rotation.x=-Math.PI/2;patch.position.y=.012;world.add(patch);
+  const mk=(n)=>{const m=new THREE.Group();const f=new THREE.Mesh(new THREE.BoxGeometry(.04,.02,.3),std(0xf4f0dc));f.position.y=.01;m.add(f);return m;};let S;
+  return{start(){S={t:0,ph:0,done:false};},
+  step(dt){const s=S;s.t+=dt;let txt='',info=null;const sp=2.4;
+    if(lab==='tyrepressure'){const p=clamp(values.pressure||30,18,42),ld=clamp(values.load||100,25,200)/100,F=1400*G/4*ld,area=F/(p*6895)*1e4,sq=clamp(1-(p-18)/24,0,1)*.9+.1;wB.visible=false;wA.position.set(0,.34-sq*.04,0);A.scale.set(1,1-sq*.1,1);s.ph+=sp/.34*dt;A.rotation.z=-s.ph;const len=Math.sqrt(area*1.6),wid=area/len;patch.visible=true;patch.scale.set(.3,clamp(len/100,.06,.4),1);patch.position.set(0,.012,0);patch.material.color.set(p<24?0xff5a3a:p>37?0xffc02e:0x2ee59d);
+      txt=`${p} psi · contact patch ≈${area.toFixed(0)} cm² (${len.toFixed(0)} × ${wid.toFixed(0)} cm)`;if(s.t>9){s.done=true;info=p<26?'Under-inflated: the sidewalls flex, heat builds, fuel use rises and the tyre can fail at speed.':p>37?'Over-inflated: the centre bulges, the patch shrinks and braking grip falls.':'Correct pressure keeps a full, even contact patch — best grip, wear and economy. Check monthly when cold.';}
+      return{follow:V3(2.2,.6,2.6),look:V3(0,.3,0),fov:34,speed:0,dist:0,info,done:s.done,hud:txt};}
+    const ch=clamp(values.change||5,-10,15)/100;wA.visible=wB.visible=true;patch.visible=false;const rA=.34,rB=.34*(1+ch);A.scale.setScalar(1);B.scale.setScalar(1+ch);wA.position.set(-.9,rA,0);wB.position.set(.9,rB,0);s.ph+=7*dt;A.rotation.z=-s.ph;B.rotation.z=-s.ph;
+    txt=`speedo 100 km/h · actual ${(100*(1+ch)).toFixed(1)} km/h · after 8 s B is ${(s.ph*(rB-rA)).toFixed(1)} m ahead`;if(s.t>9){s.done=true;info=`A ${(ch*100).toFixed(0)}% bigger tyre rolls ${(ch*100).toFixed(0)}% farther per turn, so the speedometer under-reads and the odometer under-counts. Stay within ±3% of the standard size.`;}
+    return{follow:V3(0,.9,4.2),look:V3(0,.4,0),fov:38,speed:0,dist:0,info,done:s.done,hud:txt};}};},
+};
