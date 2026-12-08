@@ -152,7 +152,7 @@ async door(c){const {mkCar,world,fx,values,setText,label}=c;
     if(!s.opened&&gapZ<10){s.opened=true;s.tO=s.t;}
     const ang=s.opened?sm(clamp((s.t-s.tO)/.9,0,1))*1.3:0;hin.rotation.y=-(ang+(s.hit?Math.min(.2,s.fl*.1):0));
     const sweep=Math.sin(ang)*1.12;
-    if(!s.hit&&s.opened&&s.t-s.tO>.7&&gapZ>-.8){const need=1.08+.25-s.gap-s.sx;if(need>0){vx=Math.min(1.0,need/dt);s.sx+=vx*dt;}s.sp=Math.max(s.sp*.55,s.sp-2.2*dt);}
+    if(!s.hit&&s.opened&&s.t-s.tO>.8){const want=Math.max(1.0,1.08+.95-s.gap)-s.sx;if(want>0&&gapZ>-1.5){vx=Math.min(1.5,want/dt);s.sx+=vx*dt;}if(gapZ>-1.5)s.sp=Math.max(s.sp*.6,s.sp-2.6*dt);}
     if(!s.hit&&s.opened&&ang>.5&&Math.abs(gapZ-.2)<1.0&&s.gap+s.sx<sweep+.25){s.hit=true;s.shake=.9;s.hv=s.sp;fx.burst(V3(cx,.9,PZ),0,.3,s.sp);}
     if(!s.hit){cg.position.set(cx,0,ridePos);const rr=Math.sin(s.t*7)*.02;cg.rotation.z=rr-vx*.12;cg.rotation.x=Math.sin(s.t*3.5)*.012;cg.rotation.y=-Math.atan2(vx,Math.max(2,s.sp));
       // swerve a little to dodge when there is room
@@ -160,10 +160,10 @@ async door(c){const {mkCar,world,fx,values,setText,label}=c;
       cg.position.set(cx+1.0*k,Math.max(0,Math.sin(Math.min(u*3.6,3.14))*.5),ridePos+s.hz);cg.rotation.set(-.3*Math.sin(Math.min(u*3,3.14)),.5*k,-1.5*k);}
     fx.update(dt);s.shake=Math.max(0,s.shake-dt*1.5);
     gl.position.set(-1.0,2.7,PZ);setText(gl,s.hit?'DOORED':T('sc.2.75.1',[(sweep+.2).toFixed(1),s.gap.toFixed(1)]),s.hit?'rgba(200,40,30,.92)':s.opened&&s.gap<sweep+.25?'rgba(210,120,20,.9)':'rgba(10,14,22,.85)');
-    if(!s.hit&&ridePos<PZ-9)s.done=true;if(s.hit&&s.fl>2.8)s.done=true;
+    if(!s.hit&&ridePos<PZ-13)s.done=true;if(s.hit&&s.fl>2.8)s.done=true;
     // camera: behind the rider, then a wide street-side view of the door
-    const rp=s.hit?PZ:ridePos,bl=sm(clamp((30-gapZ)/16,0,1));const chase=V3(cx+1.7,1.7,rp+6.5),side=V3(5.6,2.0,PZ+10.5);
-    const follow=chase.clone().lerp(side,s.hit?1:bl);const look=V3(cx-.4,1.0,rp-8).lerp(V3(-2.1,.8,PZ-.5),s.hit?1:bl);
+    const rp=s.hit?PZ:ridePos,bl=sm(clamp((30-gapZ)/16,0,1));const chase=V3(cx+1.7,1.7,rp+6.5),side=V3(5.4,1.7,PZ+8.5);
+    const follow=chase.clone().lerp(side,s.hit?1:bl);const look=V3(cx-.4,1.0,rp-8).lerp(V3(s.hit?-2.1:cx-.4,s.hit?.8:1.0,s.hit?PZ-.5:Math.max(rp-1.5,PZ-2.5)),s.hit?1:bl);
     return{follow,look,fov:lerp(52,40,s.hit?1:bl),speed:s.hit?0:s.sp,dist:s.s,shake:s.shake,info:s.done?(s.hit?T('sc.2.77.1',[(sweep).toFixed(1),s.gap.toFixed(1)]):T('sc.2.77.2',[s.gap.toFixed(1)])):null,done:s.done};}};},
 // ---------------------------------------------------------------- off-tracking of a long vehicle
 async offtrack(c){const {world,values,setText,label}=c;const t=buildTruck('#c0392b');world.add(t.group);const trailF=new THREE.Group(),trailR=new THREE.Group();world.add(trailF,trailR);const gl=label('',{w:460,h:64,fs:25});world.add(gl);const dm=new THREE.SphereGeometry(.13,8,6),mf=new THREE.MeshBasicMaterial({color:0x4fb0ff}),mr=new THREE.MeshBasicMaterial({color:0xff5a3a});let S;
