@@ -207,3 +207,5 @@ html,body{overflow-x:clip}
 .phys-reset:hover,.phys-chips button:hover{border-color:var(--accent)}
 
 .phys-stop{margin:12px 16px 0;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:var(--panel-2,transparent);color:var(--muted);font-size:12px;line-height:1.5}.phys-stop b{color:var(--text)}
+
+.health-dummy{width:30px!important;height:auto;flex:none;filter:drop-shadow(0 1px 3px rgba(0,0,0,.4))}
