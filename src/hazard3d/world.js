@@ -21,7 +21,7 @@ function bake(group){
   return out;
 }
 
-const PROPS={hydrant:['fire_hydrant',.9],box:['utility_box_01',1.2],bin:['metal_trash_can',.95],barrier:['concrete_road_barrier',.85],grass:['grass_medium_01',.55],fern:['fern_02',.8],rock:['boulder_01',1.2]};
+const PROPS={hydrant:['fire_hydrant',.9],box:['utility_box_01',1.2],bin:['metal_trash_can',.95],barrier:['concrete_road_barrier',.85],grass:['grass_medium_01',.55],fern:['fern_02',.8],rock:['boulder_01',1.2],s2:['shrub_02',1.1],s3:['shrub_03',1.0],s4:['shrub_04',1.3]};
 let propP=null;
 function loadProps(){if(propP)return propP;const L=new GLTFLoader();propP=Promise.all(Object.entries(PROPS).map(([k,[f,h]])=>new Promise(res=>L.load(`/models/props/${f}/${f}_1k.gltf`,g=>{const o=g.scene;const bb=new THREE.Box3().setFromObject(o);const sz=bb.getSize(new THREE.Vector3());const sc=h/Math.max(sz.y,.01);const w=new THREE.Group();o.scale.setScalar(sc);o.position.set(-(bb.min.x+bb.max.x)/2*sc,-bb.min.y*sc,-(bb.min.z+bb.max.z)/2*sc);w.add(o);o.traverse(m=>{if(m.isMesh){m.castShadow=true;m.receiveShadow=true;m.frustumCulled=false;}});res([k,w]);},undefined,()=>res([k,null]))))).then(a=>Object.fromEntries(a));return propP;}
 const TL=new THREE.TextureLoader();
@@ -208,6 +208,7 @@ export function buildWorld(scen,{tier='high',mood='day',maxAniso=8}={}){
     for(let z=Z0;z<Z0+SPAN;z+=45){if(theme==='highway'||dual){put('barrier',leftEdge-.2,z,0);put('barrier',leftEdge-.2,z+3.2,0);}else{put('bin',leftEdge-1.7,z+9,R()*6);put('hydrant',leftEdge-1.9,z+27,0);put('box',leftEdge-2.2,z+36,Math.PI/2);}}
     const rx=()=>leftEdge-2.6-R()*5,rrx=()=>rightEdge+2.2+R()*5;
     for(let z=Z0;z<Z0+SPAN;z+=9){const k=R();if(theme==='highway'||dual){put('grass',rx(),z+R()*6,R()*6);put('grass',rrx(),z+R()*6,R()*6);}else{put(k<.5?'grass':'fern',rx(),z+R()*8,R()*6);put(R()<.5?'grass':'fern',rrx(),z+R()*8,R()*6);}}
+    for(let z=Z0;z<Z0+SPAN;z+=14){const q=['s2','s3','s4'][R()*3|0];put(q,rx()-.5,z+R()*10,R()*6);if(R()<.7)put(['s2','s3','s4'][R()*3|0],rrx()+.5,z+R()*10,R()*6);}
     if(theme==='rural'||theme==='highway')for(let z=Z0;z<Z0+SPAN;z+=40){put('rock',rx()-1,z+R()*20,R()*6);put('rock',rrx()+1,z+R()*20,R()*6);}
     update(lastScroll);});
   let lastScroll=0;
