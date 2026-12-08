@@ -49,7 +49,7 @@ function calculate(id,v){
  else if(id==='hotcar'){value=(v.temperature||34)+Math.min(25,(v.minutes||20)*.55);unit='°C';headline=lt('lab.c28.h',[value.toFixed(1)]);detail=lt('lab.c28.d',[]);}
  else if(id==='engine'){value=v.rpm||2000;unit='rpm';headline=lt('lab.c29.h',[value.toFixed(0)]);detail=lt('lab.c29.d',[]);}
  else if(id==='gears'){value=(v.speed||50)*1000/(60*Math.max(1,v.gear||3));unit='relative rpm index';headline=lt('lab.c30.h',[value.toFixed(0)]);detail=lt('lab.c30.d',[]);}
- else if(id==='economy'){value=6+Math.pow(speed/80,2)*2+(v.load||50)/100*1.2;unit='L/100 km';headline=lt('lab.c31.h',[value.toFixed(1)]);detail=lt('lab.c31.d',[]);}
+ else if(id==='economy'){value=(1.2+160/Math.max(speed,8)+Math.pow(speed/100,2)*5.5)*(.75+(v.load||50)/100*.5);unit='L/100 km';headline=lt('lab.c31.h',[value.toFixed(1)]);detail=lt('lab.c31.d',[]);}
  else if(id==='drag'){const force=.5*1.225*.3*(v.area||2.2)*ms*ms;value=force*ms;unit='W';headline=lt('lab.c32.h',[(value/1000).toFixed(1)]);detail=lt('lab.c32.d',[]);}
  else if(id==='regen'){value=(v.regen||60)/100*.5*(v.mass||1500)*ms*ms/3600;unit='Wh';headline=lt('lab.c33.h',[value.toFixed(0)]);detail=lt('lab.c33.d',[]);}
  else if(id==='evrange'){value=(v.capacity||50)*100/(v.consumption||16);unit='km';headline=lt('lab.c34.h',[value.toFixed(0)]);detail=lt('lab.c34.d',[]);}
