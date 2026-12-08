@@ -62,16 +62,30 @@ const CAR_SPECS={
   suv:{url:'/models/white-luxury-suv.glb',length:4.75,flip:true},
 };
 export async function preloadCars(){await Promise.all(Object.values(CAR_SPECS).map(s=>loadGLB(s.url).catch(()=>null)));}
+
+const PAINT_CACHE=new Map();
+function paintTex(tex,color){
+  if(!tex)return null;const key=(tex.uuid)+'|'+color;if(PAINT_CACHE.has(key))return PAINT_CACHE.get(key);
+  const img=tex&&tex.image;if(!img||!color)return tex||null;
+  const W=Math.min(img.width,2048),H=Math.round(W*img.height/img.width);
+  const cv=document.createElement('canvas');cv.width=W;cv.height=H;const cx=cv.getContext('2d',{willReadFrequently:true});cx.drawImage(img,0,0,W,H);
+  const d=cx.getImageData(0,0,W,H),px=d.data;const t=new THREE.Color(color);const tr=Math.round(t.r*255),tg=Math.round(t.g*255),tb=Math.round(t.b*255);
+  const sm=(a,b,x)=>{const k=Math.min(1,Math.max(0,(x-a)/(b-a)));return k*k*(3-2*k);};
+  for(let k=0;k<px.length;k+=4){const r=px[k],g=px[k+1],b=px[k+2];const l=.2126*r+.7152*g+.0722*b;const body=sm(70,150,l);const sh=.62+.5*(l/255);
+    px[k]=r*.12*(1-body)+Math.min(255,tr*sh)*body;px[k+1]=g*.12*(1-body)+Math.min(255,tg*sh)*body;px[k+2]=b*.12*(1-body)+Math.min(255,tb*sh)*body;}
+  cx.putImageData(d,0,0);
+  const out=new THREE.CanvasTexture(cv);out.flipY=tex.flipY;out.colorSpace=THREE.SRGBColorSpace;out.anisotropy=8;out.wrapS=tex.wrapS;out.wrapT=tex.wrapT;
+  PAINT_CACHE.set(key,out);return out;
+}
 export async function carFromGLB(spec,color,{emergency=false}={}){
   const s=CAR_SPECS[spec]||CAR_SPECS.sedan;const gltf=await loadGLB(s.url);
   const v=shell();const model=gltf.scene.clone(true);
   const box0=new THREE.Box3().setFromObject(model);const size=box0.getSize(new THREE.Vector3());const scale=s.length/size.z;
   model.scale.setScalar(scale);const b=new THREE.Box3().setFromObject(model);model.position.set(-(b.min.x+b.max.x)/2,-b.min.y,-(b.min.z+b.max.z)/2);
   const pivot=new THREE.Group();pivot.add(model);if(s.flip)pivot.rotation.y=Math.PI;
-  model.traverse(o=>{if(!o.isMesh)return;o.castShadow=true;o.receiveShadow=true;const m=o.material.clone();m.envMapIntensity=.95;
-    const c0=m.color||new THREE.Color(1,1,1);const lum=.2126*c0.r+.7152*c0.g+.0722*c0.b;
-    // tint only the light-coloured body panels; glass, tyres and trim keep their own colour
-    if(color&&!m.transparent&&lum>.4&&!/glass|window|windshield|light|lamp|tire|tyre|rubber|wheel|rim|chrome|mirror|plate|grill/i.test((m.name||'')+' '+(o.name||''))){m.color=new THREE.Color(color);m.metalness=Math.max(m.metalness||0,.35);m.roughness=Math.min(m.roughness??.5,.38);if('clearcoat' in m){m.clearcoat=1;m.clearcoatRoughness=.08;}}
+  model.traverse(o=>{if(!o.isMesh)return;o.castShadow=true;o.receiveShadow=true;
+    // car paint: recolour the baked texture once per colour: light texels take the body colour, dark texels (glass, tyres, trim) go black
+    const src=o.material;const m=new THREE.MeshPhysicalMaterial({map:paintTex(src.map,color),color:src.map?0xffffff:new THREE.Color(color||'#cccccc'),roughness:.34,metalness:.25,clearcoat:.5,clearcoatRoughness:.1,envMapIntensity:.7});
     o.material=m;v.mat=m;});
   v.group.add(pivot);v.body=pivot;
   const L=s.length,Wd=size.x*scale,H=size.y*scale;v.length=L;v.width=Wd;v.height=H;

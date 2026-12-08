@@ -137,7 +137,7 @@ export async function mount(canvas,scen,state,opts={}){
     const VIV=['#c1121f','#1d5fd1','#e8a317','#0f8f5f','#8a2be2','#e4572e'];let col=a.color||'#64748b';{const cc=new THREE.Color(col),hs={};cc.getHSL(hs);if(hs.s<.35&&hs.l<.8)col=VIV[hash(scen.id+a.id)%VIV.length];}
     const seed=hash(scen.id+a.id);
     switch(a.kind){
-      case'car':{let v;const emergency=scen.id==='ambulance';try{v=await carFromGLB(emergency?'sedan':(seed%2?'suv':'sedan'),emergency?'#d9dee3':col,{emergency});}catch(e){v=buildCarFallback(col);}o.v=v;break;}
+      case'car':{let v;const emergency=scen.id==='ambulance';try{v=await carFromGLB(emergency?'sedan':(seed%2?'suv':'sedan'),emergency?'#d9dee3':col,{emergency});}catch(e){console.warn('carFromGLB failed',e);v=buildCarFallback(col);}o.v=v;break;}
       case'bus':o.v=buildBus(col);o.ls=.73;break;
       case'truck':o.v=buildTruck(col,a.id);o.ls=/trac/.test(a.id)?1:.86;break;
       case'auto':o.v=buildAuto(col);break;
@@ -171,7 +171,7 @@ export async function mount(canvas,scen,state,opts={}){
 
   /* ego car */
   let ego;
-  {const v=await carFromGLB('suv','#b3121b').catch(()=>buildCarFallback('#d7dbe0'));ego={v,kind:'ego',group:new THREE.Group(),X:EGO.x,Z:EGO.z,Y:0,vx:0,vz:0,sc:1,ls:1,tilt:0,pitch:0,heads:[],tails:[],fixed:false,h:v.height,r:2.3};ego.group.add(v.group);
+  {const v=await carFromGLB('suv','#b3121b').catch(e=>{console.warn('ego car failed',e);return buildCarFallback('#d7dbe0');});ego={v,kind:'ego',group:new THREE.Group(),X:EGO.x,Z:EGO.z,Y:0,vx:0,vz:0,sc:1,ls:1,tilt:0,pitch:0,heads:[],tails:[],fixed:false,h:v.height,r:2.3};ego.group.add(v.group);
     v.head.forEach(p=>{const s=mkGlow(0xfff0d0,1.1);s.position.set(p[0],p[1],p[2]);v.group.add(s);ego.heads.push(s);});
     v.tail.forEach(p=>{const s=mkGlow(0xff1a10,.9);s.position.set(p[0],p[1],p[2]);v.group.add(s);ego.tails.push(s);});
     actorRoot.add(ego.group);}

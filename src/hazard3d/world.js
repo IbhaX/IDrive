@@ -48,7 +48,7 @@ export function buildWorld(scen,{tier='high',mood='day',maxAniso=8}={}){
   /* ---- ground ---- */
   const FAR=-340,NEAR=70;
   const gGeo=new THREE.PlaneGeometry(900,(NEAR-FAR)+200);const gm=new THREE.MeshStandardMaterial({map:grassT.map,bumpMap:grassT.bump,bumpScale:1.2,roughness:1,color:0xffffff});
-  {const gd=pbr('aerial_grass_rock_diff',150,75,{srgb:true}),gn=pbr('aerial_grass_rock_nor_gl',150,75),gr=pbr('aerial_grass_rock_rough',150,75);gm.map=gd;gm.normalMap=gn;gm.roughnessMap=gr;gm.bumpMap=null;gm.color=new THREE.Color(theme==='rural'?0xc8d8a8:0xb8c898);gm.needsUpdate=true;}
+  {const gd=pbr('leafy_grass_diff',150,75,{srgb:true}),gn=pbr('leafy_grass_nor_gl',150,75),gr=pbr('leafy_grass_rough',150,75);gm.map=gd;gm.normalMap=gn;gm.roughnessMap=gr;gm.bumpMap=null;gm.color=new THREE.Color(theme==='rural'?0xd2e6b0:0xc4dca0);gm.needsUpdate=true;}
   const ground=new THREE.Mesh(gGeo,gm);ground.rotation.x=-Math.PI/2;ground.position.set(0,-.03,(NEAR+FAR)/2);ground.receiveShadow=true;root.add(ground);track(gGeo);track(gm);
 
   /* ---- carriageway ---- */
@@ -74,7 +74,7 @@ export function buildWorld(scen,{tier='high',mood='day',maxAniso=8}={}){
   if(junction){walkSeg(-WALK,-ROAD,FAR,jz0);walkSeg(-WALK,-ROAD,jz1,NEAR);}else walkSeg(-WALK,-ROAD,FAR,NEAR);
   if(dual){walkSeg(med1+7,med1+8.4,FAR,NEAR);}else walkSeg(ROAD,WALK,FAR,NEAR);
   // road-edge soil/gravel shoulders
-  if(theme==='rural'||theme==='highway'){const sm=track(makeSoil(7));sm.map.repeat.set(6,60);const shm=new THREE.MeshStandardMaterial({map:sm.map,roughness:1});[-1,1].forEach(s=>{if(dual&&s>0)return;const sh=new THREE.Mesh(new THREE.PlaneGeometry(1.6,LEN),shm);sh.rotation.x=-Math.PI/2;sh.position.set(s*(WALK+.9),.002,(NEAR+FAR)/2);root.add(sh);});}
+  if(theme==='rural'||theme==='highway'){const shm=new THREE.MeshStandardMaterial({map:pbr('asphalt_02_diff',.8,LEN/2,{srgb:true}),normalMap:pbr('asphalt_02_nor_gl',.8,LEN/2),roughness:1,color:0xb5a88e});[-1,1].forEach(s=>{if(dual&&s>0)return;const sh=new THREE.Mesh(new THREE.PlaneGeometry(1.6,LEN),shm);sh.rotation.x=-Math.PI/2;sh.position.set(s*(WALK+.9),.002,(NEAR+FAR)/2);root.add(sh);});}
   if(theme==='town'){const fm=new THREE.MeshStandardMaterial({map:pave.map.clone(),roughness:.9});fm.map.repeat.set(10,200);fm.map.needsUpdate=true;const fl=new THREE.Mesh(new THREE.PlaneGeometry(9,LEN),fm);fl.rotation.x=-Math.PI/2;fl.position.set(-WALK-4.5,.01,(NEAR+FAR)/2);fl.receiveShadow=true;root.add(fl);if(!dual){const fr=fl.clone();fr.position.x=WALK+4.5;root.add(fr);}}
 
   /* ---- junction side road ---- */

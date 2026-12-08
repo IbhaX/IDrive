@@ -113,7 +113,7 @@ async def html_headers(
         _gtag = bool(settings.ga_measurement_id or settings.ads_id)
         resp.headers["Content-Security-Policy"] = (
             "default-src 'self'; "
-            "img-src 'self' data:" + (" https://*.google-analytics.com https://*.googletagmanager.com https://*.g.doubleclick.net https://www.google.com https://www.google.co.in" if _gtag else "") + "; "
+            "img-src 'self' data: blob:" + (" https://*.google-analytics.com https://*.googletagmanager.com https://*.g.doubleclick.net https://www.google.com https://www.google.co.in" if _gtag else "") + "; "
             "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com; "
             "font-src 'self' https://icdn.ibhax.com https://fonts.gstatic.com; "
             # three.js (original addons via the hashed import map) comes from jsDelivr
@@ -121,7 +121,7 @@ async def html_headers(
             + " ".join(importmap_hashes(BASE_DIR / "app" / "static"))
             + " https://accounts.google.com https://cdn.jsdelivr.net" + (" https://www.googletagmanager.com" if _gtag else "") + "; "
             "frame-src https://accounts.google.com" + (" https://td.doubleclick.net https://www.googletagmanager.com" if _gtag else "") + "; "
-            "connect-src 'self' https://accounts.google.com https://cdn.jsdelivr.net"
+            "connect-src 'self' blob: data: https://accounts.google.com https://cdn.jsdelivr.net"
             + (" https://*.google-analytics.com https://*.analytics.google.com https://www.googletagmanager.com https://*.g.doubleclick.net https://www.google.com https://googleads.g.doubleclick.net" if _gtag else "")
             + "; frame-ancestors 'self' https://ibhax.com; base-uri 'self'; form-action 'self' https://accounts.google.com"
         )
