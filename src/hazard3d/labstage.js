@@ -236,7 +236,7 @@ export async function mountLab(canvas,{lab='stopping',values={},onFrame}={}){
     const Rf=slip?v0*v0/lim:R; // path radius actually achievable at the grip limit
     const w=v0/Rf;state.th=((state.th||0)+w*dt)%(Math.PI*2);const th=state.th;const mid=R;
     // car follows the circle at the ideal radius if it can, otherwise drifts outward along a wider arc
-    const rad=slip?lerp(R,Rf,sm(clamp(state.t/3,0,1))):R;
+    const rad=slip?lerp(R,Math.min(Rf,R+7),sm(clamp(state.t/3,0,1))):R;
     const x=Math.cos(th)*rad,z=Math.sin(th)*rad;rig.position.set(x,0,z);const hd=Math.atan2(-Math.sin(th),Math.cos(th));rig.rotation.y=-hd+Math.PI/2*0+Math.PI;rig.rotation.y=Math.atan2(-(-Math.sin(th)),-(Math.cos(th)))*0;
     // heading = tangent direction (anticlockwise): d/dth (cos,sin) = (-sin,cos); car forward is -Z, so yaw so that -Z maps to that tangent
     const tx=-Math.sin(th),tz=Math.cos(th);rig.rotation.y=Math.atan2(-tx,-tz)+(slip?-clamp((alat/lim-1)*.6,0,.45):0);
@@ -249,8 +249,8 @@ export async function mountLab(canvas,{lab='stopping',values={},onFrame}={}){
     if(ring){const lt=ring.userData.last;if(lt!==state.info){ring.userData.last=state.info;const c=ring.material.map.image,x2=c.getContext('2d');x2.clearRect(0,0,c.width,c.height);x2.fillStyle=slip?'rgba(200,40,30,.92)':'rgba(10,14,22,.82)';x2.beginPath();x2.roundRect(2,2,c.width-4,c.height-4,14);x2.fill();x2.fillStyle='#fff';x2.font='700 22px sans-serif';x2.textAlign='center';x2.textBaseline='middle';x2.fillText(state.info,c.width/2,c.height/2+2);ring.material.map.needsUpdate=true;}}
     const ang=state.t*.14;const follow=new THREE.Vector3(x*1.0+Math.cos(ang)*0+Math.cos(th+.9)*9,3.4,z*1.0+Math.sin(th+.9)*9);
     // outside-looking-in tracking camera ahead of the car on the outer side
-    follow.set(x+Math.cos(th)*8.5+tx*-6,2.6,z+Math.sin(th)*8.5+tz*-6);
-    const look=new THREE.Vector3(x+tx*4,.8,z+tz*4);return{follow,look,fov:40};
+    follow.set(x+Math.cos(th)*13+tx*-9,5.4,z+Math.sin(th)*13+tz*-9);
+    const look=new THREE.Vector3(x+tx*6-Math.cos(th)*4.5,.3,z+tz*6-Math.sin(th)*4.5);return{follow,look,fov:46};
   }
   function stepHero(dt){state.t+=dt;rig.rotation.y=state.t*.22;const a=state.t*.1;car.body.rotation.x=0;return{follow:new THREE.Vector3(Math.sin(a)*7.5,1.7+Math.sin(a*1.3)*.25,Math.cos(a)*7.5),look:new THREE.Vector3(0,.7,0),fov:34};}
   // rebuild the run with the new values, then fast-forward to the same moment so motion carries on seamlessly
