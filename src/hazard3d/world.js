@@ -89,13 +89,14 @@ export function buildWorld(scen,{tier='high',mood='day',maxAniso=8}={}){
 
   /* ---- crossing ---- */
   const cz0=WZ(222),cz1=WZ(252);
+  const crossG=new THREE.Group();root.add(crossG);
   if(crossing){
     const white=new THREE.MeshStandardMaterial({color:0xf2f0e6,roughness:.55});
-    for(let x=-ROAD+.25;x<ROAD-.3;x+=.88){const s=new THREE.Mesh(new THREE.PlaneGeometry(.52,cz1-cz0),white);s.rotation.x=-Math.PI/2;s.position.set(x+.26,.008,(cz0+cz1)/2);s.receiveShadow=true;root.add(s);}
-    const sl1=new THREE.Mesh(new THREE.PlaneGeometry(ROAD,.22),white);sl1.rotation.x=-Math.PI/2;sl1.position.set(-ROAD/2,.009,WZ(262));root.add(sl1);
-    const sl2=new THREE.Mesh(new THREE.PlaneGeometry(ROAD,.22),white);sl2.rotation.x=-Math.PI/2;sl2.position.set(ROAD/2,.009,cz0-.9);root.add(sl2);
+    for(let x=-ROAD+.25;x<ROAD-.3;x+=.88){const s=new THREE.Mesh(new THREE.PlaneGeometry(.52,cz1-cz0),white);s.rotation.x=-Math.PI/2;s.position.set(x+.26,.008,(cz0+cz1)/2);s.receiveShadow=true;crossG.add(s);}
+    const sl1=new THREE.Mesh(new THREE.PlaneGeometry(ROAD,.22),white);sl1.rotation.x=-Math.PI/2;sl1.position.set(-ROAD/2,.009,WZ(262));crossG.add(sl1);
+    const sl2=new THREE.Mesh(new THREE.PlaneGeometry(ROAD,.22),white);sl2.rotation.x=-Math.PI/2;sl2.position.set(ROAD/2,.009,cz0-.9);crossG.add(sl2);
     // 'ZEBRA AHEAD' rumble bands
-    for(let i=0;i<5;i++){const b=new THREE.Mesh(new THREE.PlaneGeometry(ROAD,.1),white);b.rotation.x=-Math.PI/2;b.position.set(-ROAD/2,.009,WZ(262)+2.2+i*.7);root.add(b);}
+    for(let i=0;i<5;i++){const b=new THREE.Mesh(new THREE.PlaneGeometry(ROAD,.1),white);b.rotation.x=-Math.PI/2;b.position.set(-ROAD/2,.009,WZ(262)+2.2+i*.7);crossG.add(b);}
   }
   /* ---- fixed props ---- */
   const fixed=new THREE.Group();root.add(fixed);
@@ -111,8 +112,8 @@ export function buildWorld(scen,{tier='high',mood='day',maxAniso=8}={}){
     g.position.set(x,0,z);return g;};
   if(junction)fixed.add(signBoard('giveway',-ROAD-1.1,jz1+.8,Math.PI/2));
   if(crossing){
-    if(scen.cat==='junc'){const st=scen.id==='amber-light'?'amber':'green';fixed.add(signal(st,-WALK+.4,cz1+1.6));fixed.add(signal(st,dual?med0+.2:WALK-.4,cz0-1.2));}
-    else{fixed.add(signBoard('zebra',-WALK+.3,cz1+.9,Math.PI/2));fixed.add(signBoard('zebra',WALK-.3,cz0-.9,-Math.PI/2));}
+    if(scen.cat==='junc'){const st=scen.id==='amber-light'?'amber':'green';crossG.add(signal(st,-WALK+.4,cz1+1.6));crossG.add(signal(st,dual?med0+.2:WALK-.4,cz0-1.2));}
+    else{crossG.add(signBoard('zebra',-WALK+.3,cz1+.9,Math.PI/2));crossG.add(signBoard('zebra',WALK-.3,cz0-.9,-Math.PI/2));}
   }
   // distant hills
   const hillM=new THREE.MeshStandardMaterial({color:night?0x0a1410:0x6f8f78,roughness:1,fog:true});
@@ -206,5 +207,5 @@ export function buildWorld(scen,{tier='high',mood='day',maxAniso=8}={}){
   };
   update(0);
   root.traverse(o=>{if(o.isMesh){o.receiveShadow=true;}});
-  return {root,update,decor,roadMat,jz0,jz1,cz0,cz1,dispose(){disposables.forEach(d=>d.dispose&&d.dispose());root.traverse(o=>{if(o.geometry)o.geometry.dispose();});}};
+  return {root,update,cross:crossG,decor,roadMat,jz0,jz1,cz0,cz1,dispose(){disposables.forEach(d=>d.dispose&&d.dispose());root.traverse(o=>{if(o.geometry)o.geometry.dispose();});}};
 }
