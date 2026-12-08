@@ -71,6 +71,12 @@ function precacheData() {
       const res = await fetch("/api/offline/manifest", { cache: "no-store" });
       if (!res.ok) return;
       const man = await res.json(), cache = await caches.open(DATA);
+      // app code (lazy route chunks) + 3D models go to their own caches
+      const stc = await caches.open(STATIC), mdc = await caches.open(MODELS);
+      await Promise.all([
+        ...(man.assets || []).map(async (u) => { try { if (!(await stc.match(u))) { const r = await fetch(u); if (r.ok) await stc.put(u, r); } } catch (e) {} }),
+        ...(man.models || []).map(async (u) => { try { if (!(await mdc.match(u))) { const r = await fetch(u); if (r.ok) await mdc.put(u, r); } } catch (e) {} }),
+      ]);
       const urls = man.urls, total = urls.length;
       let done = 0, i = 0;
       const worker = async () => {
