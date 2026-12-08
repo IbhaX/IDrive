@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import {RGBELoader} from 'three/addons/loaders/RGBELoader.js';
 import {carFromGLB,buildCarFallback} from './vehicles';
-const FAM={stopping:'brake',abs:'brake',slope:'brake',signal:'brake',bikebrake:'brake',reaction:'travel',eyesoff:'travel',microsleep:'travel',cornering:'corner',banking:'corner',rollover:'corner',weighttransfer:'corner',crosswind:'corner'};
+const FAM={stopping:'brake',abs:'brake',slope:'brake',signal:'brake',bikebrake:'brake',reaction:'travel',eyesoff:'travel',microsleep:'travel',cornering:'corner',banking:'corner',rollover:'corner',weighttransfer:'corner',crosswind:'corner',energy:'crash',seatbelt:'crash',airbag:'crash',helmet:'crash'};
 const G=9.81,clamp=(x,a,b)=>Math.max(a,Math.min(b,x)),lerp=(a,b,k)=>a+(b-a)*k,sm=x=>x*x*(3-2*x);
 function label(text,{w=256,h=64,fg='#fff',bg='rgba(10,14,22,.78)',fs=30}={}){
   const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');x.fillStyle=bg;x.beginPath();x.roundRect(2,2,w-4,h-4,14);x.fill();x.fillStyle=fg;x.font=`700 ${fs}px sans-serif`;x.textAlign='center';x.textBaseline='middle';x.fillText(text,w/2,h/2+2);
@@ -65,7 +65,16 @@ export async function mountLab(canvas,{lab='stopping',values={},onFrame}={}){
     const fl=new THREE.Mesh(new THREE.CircleGeometry(40,96),new THREE.MeshStandardMaterial({color:0x10141b,roughness:.28,metalness:.55,envMapIntensity:.9}));fl.rotation.x=-Math.PI/2;fl.receiveShadow=true;world.add(fl);
     const ringM=new THREE.Mesh(new THREE.RingGeometry(3.6,3.68,128),new THREE.MeshBasicMaterial({color:0x4fb0ff,transparent:true,opacity:.7}));ringM.rotation.x=-Math.PI/2;ringM.position.y=.01;world.add(ringM);
   }
-  (fam==='corner'?buildCorner:fam==='hero'?buildHero:buildBrake)();
+  const WALL=30;let wall=null,pole=null;
+  function buildCrash(){
+    buildBrake();if(hazard)hazard.visible=false;if(zones)zones.visible=false;
+    wall=new THREE.Group();world.add(wall);
+    const cm=new THREE.MeshStandardMaterial({map:tex('concrete_pavement_02_diff',3,1,true),normalMap:tex('concrete_pavement_02_nor_gl',3,1),roughness:.85,color:0xdadada});
+    const w=new THREE.Mesh(new THREE.BoxGeometry(8,2.6,1.4),cm);w.position.set(0,1.3,-WALL-.7);w.castShadow=true;w.receiveShadow=true;wall.add(w);
+    const st=new THREE.Mesh(new THREE.BoxGeometry(8.02,.25,1.42),new THREE.MeshStandardMaterial({color:0xe8b020,roughness:.6}));st.position.set(0,2.2,-WALL-.7);wall.add(st);
+    const dm=new THREE.Points(new THREE.BufferGeometry(),new THREE.PointsMaterial({color:0xcfe6ff,size:.09,transparent:true,opacity:.9,depthWrite:false}));dm.frustumCulled=false;world.add(dm);P.debris=dm;
+  }
+  (fam==='corner'?buildCorner:fam==='hero'?buildHero:fam==='crash'?buildCrash:buildBrake)();
   // ---------- physics (analytic, same model as the lab calculation) ----------
   const FRONT=2.2;
   function plan(v){
@@ -87,6 +96,17 @@ export async function mountLab(canvas,{lab='stopping',values={},onFrame}={}){
   }
   function start(){
     state.t=0;state.phase='run';state.hit=false;state.shake=0;state.skid=0;state.dist=0;state.info=null;state.v=0;if(skidInst)skidInst.count=0;state.cam.init=false;
+    if(fam==='crash'){
+      const v0=P.v0=clamp((values.speed||50),10,140)/3.6,m=P.m=clamp(values.mass||1400,500,4000);
+      P.KE=.5*m*v0*v0;P.h=v0*v0/(2*G);P.d=clamp(P.KE/190000,.12,1.15);P.a=v0*v0/(2*P.d);P.s0=WALL-FRONT;P.s=P.s0-26;P.contact=-1;P.us=0;
+      car.body.scale.set(1,1,1);car.body.position.z=0;car.body.rotation.set(0,0,0);rig.position.set(0,0,-P.s);
+      if(P.debris){P.debris.geometry.dispose();P.debris.geometry=new THREE.BufferGeometry();P.dv=null;}
+      if(pole){world.remove(pole);pole.traverse(o=>{if(o.material?.map)o.material.map.dispose();});pole=null;}
+      const fl=P.h/3;pole=new THREE.Group();const H=Math.min(P.h,36);const pm=new THREE.Mesh(new THREE.BoxGeometry(.14,H,.14),new THREE.MeshStandardMaterial({color:0x4fb0ff,emissive:0x1a5fa0,emissiveIntensity:.6}));pm.position.set(0,H/2,0);pole.add(pm);
+      for(let f=1;f*3<=H;f++){const t=new THREE.Mesh(new THREE.BoxGeometry(.9,.05,.05),new THREE.MeshBasicMaterial({color:0xcfe6ff}));t.position.set(.4,f*3,0);pole.add(t);}
+      const lb=label(`${P.h.toFixed(1)} m drop = ${fl.toFixed(1)} floors`,{w:360,h:64,fs:26,bg:'rgba(20,70,120,.88)'});lb.position.set(0,H+.9,0);pole.add(lb);pole.position.set(-5.8,0,-WALL+3);world.add(pole);
+      return;
+    }
     if(fam==='corner'){const R=P.R=clamp(values.radius||60,18,140);P.v0=(values.speed||50)/3.6;P.mu=clamp(values.grip||.7,.2,1.1);}
     else if(fam!=='hero'){layoutBrake();if(hazard){hazard.rotation.set(0,0,0);hazard.children.forEach(c=>{if(c.userData.p0){c.position.copy(c.userData.p0);c.rotation.set(0,0,0);}else c.userData.p0=c.position.clone();});}}
   }
@@ -112,6 +132,31 @@ export async function mountLab(canvas,{lab='stopping',values={},onFrame}={}){
     const follow=new THREE.Vector3(5.8-ck*8,lerp(1.5,10+p.tot*.07,ck),-s+5.2+Math.sin(t*.2)*.6+ck*Math.min(24,p.tot*.45));
     const look=new THREE.Vector3(0,lerp(.7,0,ck),-s-lerp(2.2,Math.min(p.tot*.5,40),ck));
     return{follow,look,fov:lerp(38,46,ck)};
+  }
+  function stepCrash(dt){
+    const gap=P.s0-P.s;let ts=1;
+    if(state.phase==='run'&&P.contact<0)ts=clamp(gap/9,.14,1);
+    else if(state.phase==='run')ts=.1;
+    const sd=dt*ts;state.t+=dt;
+    if(P.contact<0){P.s+=P.v0*sd;state.v=P.v0;if(P.s>=P.s0){P.s=P.s0;P.contact=0;P.us=0;state.shake=Math.min(1,.3+P.v0/22);}}
+    let x=0,vel=0;
+    if(P.contact>=0){P.us+=sd;const T=2*P.d/P.v0,u=P.us;
+      if(u<T){x=P.v0*u-.5*P.a*u*u;vel=P.v0-P.a*u;}else{const r=clamp((u-T)/(T*3),0,1);x=P.d*(1-.07*sm(r));vel=0;}
+      state.v=vel;
+      if(!P.dv){const n=70,pos=new Float32Array(n*3);P.dv=[];for(let i=0;i<n;i++){P.dv.push(new THREE.Vector3((Math.random()-.5)*5,Math.random()*3.5+.5,(Math.random())*5*P.v0/14+1));pos[i*3]=(Math.random()-.5)*1.6;pos[i*3+1]=.5+Math.random()*.6;pos[i*3+2]=-WALL+.1;}P.debris.geometry.setAttribute('position',new THREE.BufferAttribute(pos,3));}
+      const ar=P.debris.geometry.attributes.position.array;for(let i=0;i<P.dv.length;i++){const q=P.dv[i];q.y-=G*sd;ar[i*3]+=q.x*sd;ar[i*3+1]=Math.max(.02,ar[i*3+1]+q.y*sd);ar[i*3+2]+=q.z*sd;if(ar[i*3+1]<=.02){q.x*=.9;q.z*=.9;q.y=0;}}P.debris.geometry.attributes.position.needsUpdate=true;
+      if(state.phase==='run'&&P.us>T*4){state.phase='done';state.doneAt=state.t;state.info=`${(P.v0*3.6).toFixed(0)} km/h · ${(P.KE/1000).toFixed(0)} kJ = a ${P.h.toFixed(1)} m fall (${(P.h/3).toFixed(1)} floors) · crush ${P.d.toFixed(2)} m · ${(P.a/G).toFixed(0)} g`;}
+    }
+    const L=4.4,sc=1-x/L;car.body.scale.z=sc;car.body.position.z=-FRONT*(1-sc);
+    const nose=P.contact>=0?clamp(x/P.d,0,1):0;car.body.rotation.x=-.035*nose;car.body.scale.y=1+.05*nose;
+    if(car.brakeMat)car.brakeMat.opacity=0;
+    rig.position.set(0,0,-P.s);state.dist=P.s;
+    const hit=P.contact>=0;
+    let follow,look;
+    if(state.phase==='done'){const k=clamp((state.t-state.doneAt)/4,0,1),b=.85+k*.5;follow=new THREE.Vector3(Math.sin(b)*7,1.7+k*.5,-WALL+2.4+Math.cos(b)*7);look=new THREE.Vector3(0,.7,-WALL+2.2);}
+    else if(hit){follow=new THREE.Vector3(6.6,1.45,-P.s0+2.2);look=new THREE.Vector3(0,.75,-WALL+1.6);}
+    else{follow=new THREE.Vector3(6.2,1.5,-P.s+1.5);look=new THREE.Vector3(0,.8,-P.s-3.5);}
+    return{follow,look,fov:hit?34:40};
   }
   function stepCorner(dt){
     state.t+=dt;const R=P.R,v0=P.v0,mu=P.mu;const alat=v0*v0/R,lim=mu*G;const slip=alat>lim;
@@ -144,14 +189,14 @@ export async function mountLab(canvas,{lab='stopping',values={},onFrame}={}){
     const dt=Math.min(.05,(now-last)/1000);last=now;resize();
     let pose;
     if(state.phase==='idle'){pose=fam==='hero'?stepHero(dt):{follow:new THREE.Vector3(6,2,5),look:new THREE.Vector3(0,.8,-6),fov:38};}
-    else{pose=fam==='brake'||fam==='travel'?stepBrake(dt):fam==='corner'?stepCorner(dt):stepHero(dt);}
+    else{pose=fam==='brake'||fam==='travel'?stepBrake(dt):fam==='crash'?stepCrash(dt):fam==='corner'?stepCorner(dt):stepHero(dt);}
     if(state.phase==='done'&&fam!=='corner'&&fam!=='hero'){if(!restartAt)restartAt=now+9000;else if(now>restartAt){restartAt=0;start();}}
     const k=state.cam.init?1-Math.exp(-dt*(state.phase==='done'?2.2:6)):1;state.cam.init=true;state.cam.p.lerp(pose.follow,k);state.cam.a.lerp(pose.look,k);
     camera.position.copy(state.cam.p);if(state.shake>0){camera.position.x+=(Math.random()-.5)*state.shake*.5;camera.position.y+=(Math.random()-.5)*state.shake*.4;state.shake=Math.max(0,state.shake-dt*1.4);}
     camera.lookAt(state.cam.a);if(Math.abs(camera.fov-pose.fov)>.01){camera.fov+= (pose.fov-camera.fov)*.1;camera.updateProjectionMatrix();}
     sun.position.set(rig.position.x-18,28,rig.position.z+16);sun.target.position.copy(rig.position);
     renderer.render(scene,camera);
-    acc+=dt;if(acc>.1&&onFrame){acc=0;onFrame({speed:Math.round(state.v*3.6),dist:state.dist,phase:state.phase,info:state.info,plan:plan0});}
+    acc+=dt;if(acc>.1&&onFrame){acc=0;onFrame({speed:Math.round(state.v*3.6),dist:state.dist,phase:state.phase,info:state.info,plan:fam==='crash'?null:plan0});}
   }
   start();requestAnimationFrame(frame);
   return{
