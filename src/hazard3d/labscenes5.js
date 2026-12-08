@@ -136,5 +136,91 @@ async tyrep(c){
     },
     dispose(){clearParts();}
   };
-}
+},
+
+// ---------------------------------------------------------------- bend sight line: a real curved road, a hedge on the inside, a stopped car beyond
+async bend(c){
+  const {world,rig,car,mkCar,fx,values,setText,label,night,setFog,scene,lab}=c;
+  const sm=t=>t*t*(3-2*t);
+  // hide the stage's straight road furniture; keep the big grass plane
+  world.children.slice().forEach(ch=>{const p=ch.geometry&&ch.geometry.parameters;if(ch!==rig&&ch.isMesh&&p&&((p.width&&p.width<20)||(p.depth&&p.depth>100)))ch.visible=false;});
+  const stopped=await mkCar('#e8c32a','sedan');world.add(stopped.group);
+  const root=new THREE.Group();world.add(root);const gl=label('',{w:460,h:64,fs:25});world.add(gl);
+  const MS=4,HW=2.4,EYE=1.2,PRE=110;                 // hedge face 4 m from the lane centre, hedge 2.4 m thick, eye 1.2 m high, 110 m straight run-in
+  const hedgeMat=std(0xffffff,1,0),hedgeMat2=std(0x3d7d36,1,0),roadM=std(0x2a2d33,.95,0),lineM=new THREE.MeshBasicMaterial({color:0xf2f2f2}),edgeM=new THREE.MeshBasicMaterial({color:0xe8e8e8});
+  const spot=new THREE.SpotLight(0xfff0d0,0,0,.5,.5,1.1);rig.add(spot);spot.position.set(0,.9,-1.8);const tg=new THREE.Object3D();tg.position.set(0,.2,-30);rig.add(tg);spot.target=tg;
+  const sight=new THREE.Mesh(new THREE.PlaneGeometry(1,1),new THREE.MeshBasicMaterial({color:0x35d07f,transparent:true,opacity:.35,depthWrite:false,side:THREE.DoubleSide}));sight.rotation.x=-Math.PI/2;sight.renderOrder=3;world.add(sight);
+  const cross=new THREE.Mesh(new THREE.RingGeometry(.35,.55,24),new THREE.MeshBasicMaterial({color:0xff3b30,side:THREE.DoubleSide,depthWrite:false}));cross.rotation.x=-Math.PI/2;cross.renderOrder=4;world.add(cross);
+  let S,geo={R:80,Phi:2,Rh:76};
+  const pathAt=(u)=>{if(u<0)return{x:0,z:-u,yaw:0};const f=u/geo.R;return{x:geo.R*(1-Math.cos(f)),z:-geo.R*Math.sin(f),yaw:-f};};
+  const blocked=(ax,az,bx,bz)=>{const n=Math.max(8,Math.ceil(Math.hypot(bx-ax,bz-az)/.5));for(let i=1;i<n;i++){const t=i/n,x=ax+(bx-ax)*t,z=az+(bz-az)*t;
+      if(x>=MS-.1&&x<=MS+HW&&z>=0&&z<=PRE)return t;
+      const dx=geo.R-x,r=Math.hypot(dx,z);if(r<=geo.R-MS+.05&&r>=geo.R-MS-HW){let f=Math.atan2(-z,dx);if(f<0)f+=Math.PI*2;if(f<=geo.Phi)return t;}}return -1;};
+  function build(){
+    while(root.children.length){const o=root.children.pop();o.geometry&&o.geometry.dispose();}
+    const R=geo.R,Phi=geo.Phi;
+    // road: straight run-in + arc, lane markings, edge lines
+    const rw=7.4,half=rw/2;
+    const road=new THREE.Mesh(new THREE.RingGeometry(R-half,R+half,Math.max(48,Math.ceil(Phi*40)),1,Math.PI-Phi,Phi),roadM);road.rotation.x=-Math.PI/2;road.position.set(R,.015,0);road.receiveShadow=true;root.add(road);
+    const rs=new THREE.Mesh(new THREE.PlaneGeometry(rw,PRE+20),roadM);rs.rotation.x=-Math.PI/2;rs.position.set(0,.015,(PRE+20)/2-0);rs.receiveShadow=true;root.add(rs);
+    const ed=(r0,w)=>{const m=new THREE.Mesh(new THREE.RingGeometry(r0-w/2,r0+w/2,Math.max(48,Math.ceil(Phi*40)),1,Math.PI-Phi,Phi),edgeM);m.rotation.x=-Math.PI/2;m.position.set(R,.02,0);root.add(m);};
+    ed(R-half+.25,.16);ed(R+half-.25,.16);
+    for(const sx of[-1,1]){const l=new THREE.Mesh(new THREE.PlaneGeometry(.16,PRE+20),edgeM);l.rotation.x=-Math.PI/2;l.position.set(sx*(half-.25),.02,(PRE+20)/2);root.add(l);}
+    const nd=Math.floor(Phi*R/6);for(let i=0;i<nd;i++){const f0=(i*6+1)/R,f1=(i*6+4)/R;const m=new THREE.Mesh(new THREE.RingGeometry(R-.07,R+.07,6,1,Math.PI-f1,f1-f0),lineM);m.rotation.x=-Math.PI/2;m.position.set(R,.022,0);root.add(m);}
+    for(let z=2;z<PRE+20;z+=6){const m=new THREE.Mesh(new THREE.PlaneGeometry(.14,3),lineM);m.rotation.x=-Math.PI/2;m.position.set(0,.022,z+1.5);root.add(m);}
+    // inside hedge (curved + straight), instanced boxes with colour jitter
+    const hn=Math.ceil(Phi*(R-MS-HW/2)/2.6),sn=Math.ceil(PRE/2.6);
+    const hg=new THREE.BoxGeometry(2.7,2.7,HW);const im=new THREE.InstancedMesh(hg,hedgeMat,hn+sn),m4=new THREE.Matrix4(),q=new THREE.Quaternion(),col=new THREE.Color();
+    let k=0;for(let i=0;i<hn;i++){const f=(i+.5)/hn*Phi,r=R-MS-HW/2;q.setFromEuler(new THREE.Euler(0,Math.PI/2-f,0));m4.compose(V3(R-r*Math.cos(f),1.35,-r*Math.sin(f)),q,V3(1,1+Math.random()*.08,1));
+      // arc point: x = R - r cos f ; z = -r sin f
+      m4.setPosition(R-r*Math.cos(f),1.35,-r*Math.sin(f));im.setMatrixAt(k,m4);col.setHSL(.29,.5,.27+Math.random()*.09);im.setColorAt(k++,col);}
+    for(let i=0;i<sn;i++){q.identity();m4.compose(V3(MS+HW/2,1.35,(i+.5)*2.6),q,V3(1,1,1));im.setMatrixAt(k,m4);col.setHSL(.29,.5,.27+Math.random()*.09);im.setColorAt(k++,col);}
+    im.castShadow=true;im.receiveShadow=true;root.add(im);
+    // trees behind the hedge
+    const trm=std(0x4a3320,1,0),lvm=std(0x2a6a30,1,0);const tn=Math.floor(Phi*R/14);
+    for(let i=0;i<tn;i++){const f=(i+.3)/tn*Phi,r=R-MS-HW-4;const g=new THREE.Group();const t=new THREE.Mesh(new THREE.CylinderGeometry(.25,.35,4,8),trm);t.position.y=2;const l=new THREE.Mesh(new THREE.IcosahedronGeometry(2.4,1),lvm);l.position.y=5.2;g.add(t,l);g.position.set(R-r*Math.cos(f),0,-r*Math.sin(f));t.castShadow=l.castShadow=true;root.add(g);}
+    // chevron sign at the outside of the bend
+    const sg=new THREE.Group();const post=new THREE.Mesh(new THREE.CylinderGeometry(.04,.04,1.8,8),std(0x888888,.5,.5));post.position.y=.9;const pl=new THREE.Mesh(new THREE.BoxGeometry(1.1,.7,.05),new THREE.MeshStandardMaterial({color:0xffd400,roughness:.5}));pl.position.y=1.9;sg.add(post,pl);const f0=Math.min(Phi*.3,.5);sg.position.set(R-(R+half+.8)*Math.cos(f0),0,-(R+half+.8)*Math.sin(f0));sg.rotation.y=f0+Math.PI/2*0;root.add(sg);
+  }
+  return{
+    start(){
+      const R=clamp(values.radius||80,18,140);const S0=2*R*Math.acos(1-MS/R);              // geometric sight distance round the hedge
+      const uo=S0+35;geo={R,Phi:Math.min(Math.PI*1.4,(uo+60)/R),S0};
+      build();
+      const sp=clamp(values.speed||60,20,130);
+      const nightOn=values.night!=null?values.night!==0:false;
+      if(nightOn){night(true,S0);spot.intensity=480;spot.distance=S0*1.4;}else{night(false);spot.intensity=0;setFog(0xc3cad2,200,700);}
+      S={t:0,u:-PRE*.8,v:sp/3.6,sp,uo,seen:false,tS:0,brake:false,hit:false,done:false,Rr:clamp(values.reaction||1.2,.5,3),flown:0,S0,prevYaw:0};
+      const po=pathAt(uo);stopped.group.position.set(po.x,0,po.z);stopped.group.rotation.y=po.yaw;stopped.brakeMat&&(stopped.brakeMat.opacity=.95);
+    },
+    step(dt){
+      const s=S;s.t+=dt;
+      const pe=pathAt(s.u),po=pathAt(s.uo);
+      const eyeX=pe.x-Math.sin(pe.yaw)*.0,eyeZ=pe.z;
+      const bt=blocked(eyeX,eyeZ,po.x,po.z),clear=bt<0;
+      const gapArc=s.uo-s.u-4.45;
+      if(!s.seen&&clear){s.seen=true;s.tS=s.t;}
+      if(s.seen&&!s.brake&&s.t>s.tS+s.Rr)s.brake=true;
+      if(s.brake&&s.v>0)s.v=Math.max(0,s.v-7*dt);
+      if(!s.hit)s.u+=s.v*dt;
+      if(!s.hit&&gapArc<=0&&s.v>.1){s.hit=true;s.impV=s.v;fx.burst(V3(po.x,.7,po.z),0,clamp(s.v/20,.1,1),s.v);s.shake=1;}
+      if(s.hit)s.v=0;
+      const p2=pathAt(s.u);rig.position.set(p2.x,0,p2.z);rig.rotation.y=p2.yaw;
+      // slight body roll in the bend
+      const lat=(s.v*s.v)/geo.R;if(s.u>0)car.body.rotation.z+=((-clamp(lat/G*.1,0,.08))-car.body.rotation.z)*Math.min(1,dt*4);else car.body.rotation.z*=.9;
+      car.brakeMat&&(car.brakeMat.opacity=s.brake&&s.v>0?.95:0);
+      // sight-line ribbon: green when the stopped car is visible; red only as far as the hedge that cuts it, with a marker where it is blocked
+      const full=Math.hypot(po.x-eyeX,po.z-eyeZ),tt=clear?1:bt,ex=eyeX+(po.x-eyeX)*tt,ez=eyeZ+(po.z-eyeZ)*tt,len=full*tt;sight.scale.set(.35,len,1);sight.position.set((eyeX+ex)/2,.06,(eyeZ+ez)/2);sight.rotation.z=-Math.atan2(ex-eyeX,-(ez-eyeZ));sight.material.color.set(clear?0x35d07f:0xff3b30);sight.material.opacity=clear?.5:.45;
+      cross.visible=!clear;cross.position.set(ex,.08,ez);
+      fx.update(dt);
+      const need=(s.sp/3.6)*s.Rr+Math.pow(s.sp/3.6,2)/14;
+      gl.position.set(p2.x+1.6,2.9,p2.z);setText(gl,s.hit?'IMPACT':clear?`line of sight clear · ${full.toFixed(0)} m`:`hedge blocks your line of sight · clear view only ${s.S0.toFixed(0)} m`,s.hit?'rgba(200,40,30,.92)':clear?'rgba(20,120,60,.9)':need>s.S0?'rgba(210,120,20,.9)':'rgba(10,14,22,.85)');
+      if(s.v<=0&&s.t>2&&(s.hit||s.brake)&&s.t>s.tS+s.Rr+1.5)s.done=true;if(s.u>s.uo+40)s.done=true;
+      const back=6.5,ca=pathAt(s.u-back),cb=pathAt(s.u+14);
+            return{follow:V3(ca.x+3.4*Math.cos(p2.yaw),2.3,ca.z-3.4*Math.sin(p2.yaw)*-1*-1),look:V3(cb.x,1,cb.z),fov:50,speed:s.v,dist:Math.max(0,s.u),shake:s.shake,
+        info:s.done?(s.hit?T('sc.2.30.1',[s.S0.toFixed(0),need.toFixed(0),(s.impV*3.6).toFixed(0)]):T('sc.2.30.2',[Math.max(0,gapArc).toFixed(1),need.toFixed(0),s.S0.toFixed(0)])):null,done:s.done};
+    },
+    dispose(){while(root.children.length){const o=root.children.pop();o.geometry&&o.geometry.dispose();}}
+  };
+},
 };
