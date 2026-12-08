@@ -68,7 +68,11 @@ export async function carFromGLB(spec,color,{emergency=false}={}){
   const box0=new THREE.Box3().setFromObject(model);const size=box0.getSize(new THREE.Vector3());const scale=s.length/size.z;
   model.scale.setScalar(scale);const b=new THREE.Box3().setFromObject(model);model.position.set(-(b.min.x+b.max.x)/2,-b.min.y,-(b.min.z+b.max.z)/2);
   const pivot=new THREE.Group();pivot.add(model);if(s.flip)pivot.rotation.y=Math.PI;
-  model.traverse(o=>{if(!o.isMesh)return;o.castShadow=true;o.receiveShadow=true;const m=o.material.clone();m.envMapIntensity=.95;if(color&&spec==='suv'){m.color=new THREE.Color(color);}else if(color){m.color=new THREE.Color(color).lerp(new THREE.Color(0xffffff),.55);}o.material=m;v.mat=m;});
+  model.traverse(o=>{if(!o.isMesh)return;o.castShadow=true;o.receiveShadow=true;const m=o.material.clone();m.envMapIntensity=.95;
+    const c0=m.color||new THREE.Color(1,1,1);const lum=.2126*c0.r+.7152*c0.g+.0722*c0.b;
+    // tint only the light-coloured body panels; glass, tyres and trim keep their own colour
+    if(color&&!m.transparent&&lum>.4&&!/glass|window|windshield|light|lamp|tire|tyre|rubber|wheel|rim|chrome|mirror|plate|grill/i.test((m.name||'')+' '+(o.name||''))){m.color=new THREE.Color(color);m.metalness=Math.max(m.metalness||0,.35);m.roughness=Math.min(m.roughness??.5,.38);if('clearcoat' in m){m.clearcoat=1;m.clearcoatRoughness=.08;}}
+    o.material=m;v.mat=m;});
   v.group.add(pivot);v.body=pivot;
   const L=s.length,Wd=size.x*scale,H=size.y*scale;v.length=L;v.width=Wd;v.height=H;
   // light anchors: glow overlays sit on the model's tail/nose (the asset has baked lamps)

@@ -134,10 +134,10 @@ export async function mount(canvas,scen,state,opts={}){
   async function makeActor(a){
     const o={a,id:a.id,kind:a.kind,yaw:null,phase:0,last:null,X:0,Z:0,Y:0,vx:0,vz:0,sc:1,ls:1,moving:false,contact:false,spd:0,tilt:0,pitch:0,heads:[],tails:[],lights:[],wheelAng:0};
     const g=new THREE.Group();o.group=g;
-    const col=a.color||'#64748b';
+    const VIV=['#c1121f','#1d5fd1','#e8a317','#0f8f5f','#8a2be2','#e4572e'];let col=a.color||'#64748b';{const cc=new THREE.Color(col),hs={};cc.getHSL(hs);if(hs.s<.35&&hs.l<.8)col=VIV[hash(scen.id+a.id)%VIV.length];}
     const seed=hash(scen.id+a.id);
     switch(a.kind){
-      case'car':{let v;const emergency=scen.id==='ambulance';try{v=await carFromGLB(emergency?'sedan':(seed%2?'suv':'sedan'),emergency?'#ffffff':col,{emergency});}catch(e){v=buildCarFallback(col);}o.v=v;break;}
+      case'car':{let v;const emergency=scen.id==='ambulance';try{v=await carFromGLB(emergency?'sedan':(seed%2?'suv':'sedan'),emergency?'#d9dee3':col,{emergency});}catch(e){v=buildCarFallback(col);}o.v=v;break;}
       case'bus':o.v=buildBus(col);o.ls=.73;break;
       case'truck':o.v=buildTruck(col,a.id);o.ls=/trac/.test(a.id)?1:.86;break;
       case'auto':o.v=buildAuto(col);break;
@@ -171,7 +171,7 @@ export async function mount(canvas,scen,state,opts={}){
 
   /* ego car */
   let ego;
-  {const v=await carFromGLB('suv','#bcc2c9').catch(()=>buildCarFallback('#d7dbe0'));ego={v,kind:'ego',group:new THREE.Group(),X:EGO.x,Z:EGO.z,Y:0,vx:0,vz:0,sc:1,ls:1,tilt:0,pitch:0,heads:[],tails:[],fixed:false,h:v.height,r:2.3};ego.group.add(v.group);
+  {const v=await carFromGLB('suv','#b3121b').catch(()=>buildCarFallback('#d7dbe0'));ego={v,kind:'ego',group:new THREE.Group(),X:EGO.x,Z:EGO.z,Y:0,vx:0,vz:0,sc:1,ls:1,tilt:0,pitch:0,heads:[],tails:[],fixed:false,h:v.height,r:2.3};ego.group.add(v.group);
     v.head.forEach(p=>{const s=mkGlow(0xfff0d0,1.1);s.position.set(p[0],p[1],p[2]);v.group.add(s);ego.heads.push(s);});
     v.tail.forEach(p=>{const s=mkGlow(0xff1a10,.9);s.position.set(p[0],p[1],p[2]);v.group.add(s);ego.tails.push(s);});
     actorRoot.add(ego.group);}
@@ -197,7 +197,7 @@ export async function mount(canvas,scen,state,opts={}){
 
   /* ---------- camera + post ---------- */
   const camera=new THREE.PerspectiveCamera(40,1,.1,900);
-  const mirrorCam=new THREE.PerspectiveCamera(28,3.3,.3,400);
+  const mirrorCam=new THREE.PerspectiveCamera(17,3.3,.3,400);
   let composer=null,bloom=null;
   const size={w:1,h:1};
   function buildComposer(){
@@ -515,9 +515,9 @@ export async function mount(canvas,scen,state,opts={}){
   function mirrorRender(){
     if(!mirrorRT||camKey!=='drive'||shot.name==='establish'&&intro<3.6||crash.active&&shot.name!=='hood'&&false){mirrorRect=null;return;}
     if(T.mirror===2&&(frameCount&1)){return;}
-    const asp=size.w/size.h,mw=Math.round(size.w*(asp<1?.5:.32)),mh=Math.round(mw*.3),mx=Math.round((size.w-mw)/2),my=Math.round(size.h-mh-size.h*.035);
+    const asp=size.w/size.h,mw=Math.round(size.w*(asp<1?.62:.38)),mh=Math.round(mw*.32),mx=Math.round((size.w-mw)/2),my=Math.round(size.h-mh-size.h*.035);
     mirrorRect={x:mx,y:my,w:mw,h:mh};
-    mirrorCam.aspect=mw/mh;mirrorCam.updateProjectionMatrix();mirrorCam.position.set(ego.X+.15,1.3,ego.Z+2.3);mirrorCam.lookAt(ego.X*.4,.55,ego.Z+40);
+    mirrorCam.aspect=mw/mh;mirrorCam.updateProjectionMatrix();mirrorCam.position.set(ego.X+.15,1.3,ego.Z+2.3);mirrorCam.lookAt(ego.X*.7,.5,ego.Z+40);
     ego.group.visible=false;actors.forEach(o=>o.group.visible=true);hintRings.forEach(r=>r.visible=false);hazardRing.visible=false;
     const so=renderer.shadowMap.enabled;renderer.shadowMap.autoUpdate=false;
     renderer.setRenderTarget(mirrorRT);renderer.clear();renderer.render(scene,mirrorCam);renderer.setRenderTarget(null);
