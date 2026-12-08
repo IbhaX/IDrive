@@ -227,4 +227,78 @@ async bend(c){
     dispose(){while(root.children.length){const o=root.children.pop();o.geometry&&o.geometry.dispose();}}
   };
 },
+
+// ---------------------------------------------------------------- indicator timing: a car ahead signals and turns off; how much warning do you get?
+async indic(c){
+  const {world,rig,car,mkCar,fx,values,setText,label,glowTex}=c;
+  const lead=await mkCar('#e9ecef','sedan');world.add(lead.group);
+  const gl=label('',{w:520,h:64,fs:24});world.add(gl);
+  const asp=new THREE.MeshStandardMaterial({color:0x30343a,roughness:.95,metalness:0}),lineM=new THREE.MeshBasicMaterial({color:0xf2f2f2});
+  const ZJ=210,Rt=8,SW=8;              // junction 210 m from the start, side road 8 m wide, turn radius 8 m
+  // side road to the left, with edge lines and a give-way line
+  const zS=-ZJ-Rt;const side=new THREE.Mesh(new THREE.PlaneGeometry(90,SW),asp);side.rotation.x=-Math.PI/2;side.position.set(-4.7-45,.014,zS);side.receiveShadow=true;world.add(side);
+  for(const dz of[-1,1]){const e=new THREE.Mesh(new THREE.PlaneGeometry(90,.15),lineM);e.rotation.x=-Math.PI/2;e.position.set(-4.7-45,.02,zS+dz*(SW/2-.3));world.add(e);}
+  const gw=new THREE.Mesh(new THREE.PlaneGeometry(.4,SW-1),lineM);gw.rotation.x=-Math.PI/2;gw.position.set(-14,.02,zS);world.add(gw);
+  // corner fill so the turn mouth is smooth
+  const fill=new THREE.Mesh(new THREE.PlaneGeometry(6,SW),asp);fill.rotation.x=-Math.PI/2;fill.position.set(-1.8,.014,zS);world.add(fill);
+  // junction sign (turn ahead) beside the road
+  const sg=new THREE.Group();const po=new THREE.Mesh(new THREE.CylinderGeometry(.04,.04,2.2,8),new THREE.MeshStandardMaterial({color:0x888888,metalness:.5,roughness:.5}));po.position.y=1.1;const pl=new THREE.Mesh(new THREE.BoxGeometry(.9,.9,.05),new THREE.MeshStandardMaterial({color:0x1d6fb8,roughness:.5}));pl.position.y=2.3;sg.add(po,pl);sg.position.set(5.6,0,-ZJ+12);world.add(sg);
+  // indicator lamps (front + rear, left side) as additive glow sprites
+  const mkLamp=(z)=>{const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,color:0xffa31a,transparent:true,opacity:0,depthWrite:false,blending:THREE.AdditiveBlending}));sp.scale.set(.9,.9,1);sp.position.set(-.82,.78,z);lead.group.add(sp);return sp;};
+  const lamps=[mkLamp(2.25),mkLamp(-2.25)];
+  const ego=[0,1].map(()=>null);
+  let S;
+  const leadPose=(p)=>{   // p = distance travelled along the lead's route from its start
+    const Ls=S.Ls;if(p<=Ls)return{x:0,z:-p-S.g0*0-S.z0,yaw:0};
+    const a=(p-Ls)/Rt;if(a<=Math.PI/2)return{x:-Rt+Rt*Math.cos(a),z:-S.z0-Ls-Rt*Math.sin(a),yaw:a};
+    const q=p-Ls-Rt*Math.PI/2;return{x:-Rt-q,z:-S.z0-Ls-Rt,yaw:Math.PI/2};};
+  return{
+    start(){
+      const v0=clamp(values.speed||50,20,100)/3.6,warn=clamp(values.warning??40,0,100),mu=clamp(values.grip||.7,.2,1);
+      const vt=15/3.6,aL=2.5,db=(v0*v0-vt*vt)/(2*aL),g0=2*v0+4.6;                  // lead brakes comfortably; we start 2 s behind
+      S={t:0,v0,warn,mu,vt,aL,db,g0,z0:g0,Ls:ZJ-g0,pL:0,vL:v0,uE:0,vE:v0,R:clamp(values.reaction||1.2,.5,3),phase:0,tInd:-1,tBrk:-1,trig:0,aPeak:0,minGap:1e9,hit:false,done:false,aE:0,doneAt:0};
+      rig.position.set(0,0,0);rig.rotation.set(0,0,0);lead.group.position.set(0,0,-g0);lead.brakeMat&&(lead.brakeMat.opacity=0);lamps.forEach(l=>l.material.opacity=0);
+    },
+    step(dt){
+      const s=S;s.t+=dt;
+      // lead car: cruise, signal at `warn` m before the turn, brake comfortably for the turn
+      const toTurn=s.Ls-s.pL;
+      if(s.tInd<0&&toTurn<=s.warn){s.tInd=s.t;}
+      const braking=toTurn<=s.db&&s.vL>s.vt;if(braking&&s.tBrk<0)s.tBrk=s.t;
+      if(braking)s.vL=Math.max(s.vt,s.vL-s.aL*dt);
+      else if(toTurn<=s.db+1&&s.vL<=s.vt)s.vL=s.vt;
+      if(!s.hit||true)s.pL+=s.vL*dt;
+      const lp=leadPose(s.pL);lead.group.position.set(lp.x,0,lp.z);lead.group.rotation.y=lp.yaw;
+      lead.brakeMat&&(lead.brakeMat.opacity=braking||s.vL<s.v0-.3&&s.vL>s.vt+.05?.95:0);
+      const blink=s.tInd>=0&&s.pL<s.Ls+Rt*Math.PI/2+8&&(Math.floor((s.t-s.tInd)*3)%2===0);lamps.forEach(l=>l.material.opacity=blink?1:0);
+      // ego: notices the flashing indicator (after ~0.4 s), then reacts; brake lights give a later, harder cue
+      const gap=(s.g0+s.pL)-s.uE-4.45,onStraight=s.pL<s.Ls+3;
+      const seeInd=s.tInd>=0&&s.t>=s.tInd+.4+s.R,seeBrk=s.tBrk>=0&&s.t>=s.tBrk+s.R;
+      let aE=0;
+      if((seeInd||seeBrk)&&s.vE>s.vL+.15&&onStraight){
+        const need=(s.vE-s.vL)*(s.vE-s.vL)/(2*Math.max(.6,gap-2));
+        aE=seeBrk?clamp(need,1,s.mu*G):clamp(Math.min(need,2.2),.8,2.2);}
+      else if(s.vE>s.vL+.15&&!onStraight){aE=0;}
+      s.trig=seeBrk?(seeInd?3:2):seeInd?1:0;
+      s.vE=Math.max(0,s.vE-aE*dt);if(!onStraight&&s.vE<s.vt)s.vE=s.vt;
+      s.aE=aE;s.aPeak=Math.max(s.aPeak,aE);
+      if(!s.hit)s.uE+=s.vE*dt;
+      if(onStraight){s.minGap=Math.min(s.minGap,gap);if(gap<=0&&!s.hit){s.hit=true;s.impV=s.vE-s.vL;s.shake=1;fx.burst(V3(0,.7,-(s.g0+s.pL)+2.225),0,clamp(s.impV/6,.2,1),Math.max(1,s.impV)*3.6);s.vE=0;s.uE=s.g0+s.pL-4.45;}}
+      rig.position.set(0,0,-s.uE);car.body.rotation.x=lerp(car.body.rotation.x,aE>.3?-.01-aE*.004:0,Math.min(1,dt*6));
+      car.brakeMat&&(car.brakeMat.opacity=aE>.1?.95:0);
+      fx.update(dt);
+      const warnT=(s.warn-s.db)/s.v0;
+      const msg=s.hit?'COLLISION':s.tInd<0?'cruising… indicator not on yet':s.trig===0?`indicator ON · ${s.warn.toFixed(0)} m before the turn${warnT>0?` · ${warnT.toFixed(1)} s before it slows`:' · after it started slowing'}`:s.aE>3?`EMERGENCY braking ${(s.aE/G).toFixed(2)} g`:s.aE>.3?`easing off · ${(s.aE/G).toFixed(2)} g`:(onStraight?`gap ${Math.max(0,gap).toFixed(0)} m`:'car ahead has turned off');
+      if(onStraight)gl.position.set(1.8,3.0,-s.uE-clamp(gap*.5+2.2,6,16));else gl.position.set(lp.x+1.4,3.2,lp.z);setText(gl,msg,s.hit?'rgba(200,40,30,.92)':s.aE>3?'rgba(210,120,20,.92)':s.tInd>=0?'rgba(20,120,60,.9)':'rgba(10,14,22,.85)');
+      if(!s.done&&((s.pL>s.Ls+Rt*Math.PI/2+6&&s.vE<=s.vt+.3&&s.t>s.tInd+2)||s.hit&&s.t>s.doneAt+1)){}
+      if(!s.done&&(s.hit&&s.t>(s.hitT=s.hitT||s.t)+3||(!s.hit&&s.pL>s.Ls+Rt*Math.PI/2+10)))s.done=true;
+      const mid=(lp.z-s.uE)*0;const midZ=(-s.uE+lp.z)/2,midX=lp.x*.5;
+      const info=s.done?(s.hit?`You hit the car ahead at ${(s.impV*3.6).toFixed(0)} km/h. The indicator came ${s.warn.toFixed(0)} m before the turn — too late for you to react and stop.`:aPk(s)):null;
+      const egoZ=-s.uE,span=Math.max(14,Math.hypot(lp.x,egoZ-lp.z)),cmX=lp.x*.5,cmZ=(egoZ+lp.z)/2;
+      return{follow:V3(cmX+4.2+span*.08,2.9+span*.13,cmZ+span*.5+6),look:V3(cmX-.3,.8,cmZ-span*.12),fov:48,speed:s.vE,dist:s.uE,info,done:s.done,shake:s.shake};
+    },
+    dispose(){}
+  };
+  function aPk(s){const g=s.aPeak/G;return g>.3?`Emergency stop: you needed ${g.toFixed(2)} g because the warning was only ${Math.max(0,((s.warn-s.db)/s.v0)).toFixed(1)} s before the car slowed. Signal early — more than ${(s.db/s.v0+2).toFixed(0)} s (${(s.db+2*s.v0).toFixed(0)} m) before the turn.`:`Gentle slowing (${g.toFixed(2)} g): ${Math.max(0,((s.warn-s.db)/s.v0)).toFixed(1)} s of warning before the car slowed was enough to ease off smoothly.`;}
+},
 };
