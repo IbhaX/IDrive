@@ -60,6 +60,8 @@ async wave(c){const {mkCar,world,values,label,setText}=c;
       else if(o.kind==='bus'){g=await prop('/models/indian-bus.glb',10.5);bw=2;by=1.1;}else{g=await prop('/models/indian-truck.glb',7.8);bw=1.8;by=1.0;}
       const q=new THREE.Mesh(new THREE.PlaneGeometry(bw,.22),brakeMat());q.position.set(0,by,bz+.02);g.add(q);o.bm=q.material;}
     o.g=g;world.add(g);}
+  // hide the default single-lane road so only the two-way carriageway remains (keep the big grass ground and the rig)
+  world.children.slice().forEach(ch=>{if(ch===c.rig||V.some(o=>o.g===ch))return;const gp=ch.geometry&&ch.geometry.parameters;if(gp&&gp.width>=1000&&gp.height>=1000)return;ch.visible=false;});
   // ---- road, median, kerbs, furniture
   const mat=(col,r=.92)=>new THREE.MeshStandardMaterial({color:col,roughness:r});
   const slab=(w,l,col,x,z,y,r)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(l,.03,w),mat(col,r));m.position.set(x,y,z);m.receiveShadow=true;world.add(m);return m;};
