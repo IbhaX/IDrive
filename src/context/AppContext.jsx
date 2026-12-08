@@ -19,7 +19,7 @@ export function AppProvider({ children }) {
   const [revision,setRevision] = useState(0);
   const [language,setLanguageState] = useState(() => {
     const query = new URLSearchParams(location.search).get('lang');
-    try { return supported.includes(query) ? query : JSON.parse(localStorage.getItem('idrive-v1') || '{}').lang || 'both'; }
+    try { return supported.includes(query) ? query : JSON.parse(localStorage.getItem('idrive-v1') || '{}').lang || 'en'; }
     catch { return 'en'; }
   });
   const [content,setContent] = useState({signs:[],categories:[],topics:[],lights:[],ui:{}});
@@ -49,8 +49,11 @@ export function AppProvider({ children }) {
 
         const queryLang = new URLSearchParams(location.search).get('lang');
         const local = readProgress();
-        const chosen = supported.includes(queryLang) ? queryLang : (supported.includes(local.lang) ? local.lang : 'both');
-        if (chosen !== local.lang) {
+        const multi = ['both','ta-en','hi-en','kn-en','te-en'];
+        let chosen = supported.includes(queryLang) ? queryLang : (supported.includes(local.lang) ? local.lang : 'en');
+        if (!supported.includes(queryLang) && multi.includes(chosen) && !local.langSet) chosen = 'en';
+        if (supported.includes(queryLang)) local.langSet = true;
+        if (chosen !== local.lang || local.langSet) {
           local.lang = chosen;
           writeProgress(local);
         }
@@ -134,7 +137,7 @@ export function AppProvider({ children }) {
         if (!supported.includes(next)) return;
         setLanguageState(next);
         document.documentElement.lang = ({'ta-en':'ta','hi-en':'hi','kn-en':'kn','te-en':'te'}[next] || (next==='both'?'ml':next));
-        const p = {...readProgress(),lang:next};
+        const p = {...readProgress(),lang:next,langSet:true};
         writeProgress(p);
         setProgress(p);
         const url = new URL(location.href);

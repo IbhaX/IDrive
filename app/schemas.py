@@ -204,7 +204,7 @@ class ProgressData(BaseModel):
     wrong: dict[str, int] = Field(default_factory=dict)
     best: int = 0
     played: int = 0
-    lang: str = "both"
+    lang: str = "en"
     mock: dict[str, int] = Field(default_factory=lambda: {"taken": 0, "passed": 0, "best": 0})
     tq: dict[str, list[int]] = Field(default_factory=dict)
     v: int = 1
