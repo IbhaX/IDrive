@@ -29,4 +29,4 @@ export function beltRibbon(pts,w=.05,color=0xe2362b){
   for(let i=0;i<=N;i++){const t=i/N,c=curve.getPoint(t),tg=curve.getTangent(t),side=new THREE.Vector3(1,0,0).cross(tg).normalize();if(side.lengthSq()<1e-4)side.set(0,0,1);
     const a=c.clone().addScaledVector(side,-w/2),b=c.clone().addScaledVector(side,w/2);pos.push(a.x,a.y,a.z,b.x,b.y,b.z);if(i<N){const k=i*2;idx.push(k,k+1,k+2,k+1,k+3,k+2);}}
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setIndex(idx);g.computeVertexNormals();
-  const m=new THREE.Mesh(g,new THREE.MeshStandardMaterial({color,roughness:.7,side:THREE.DoubleSide}));m.castShadow=true;return m;}
+  const m=new THREE.Mesh(g,new THREE.MeshStandardMaterial({color,roughness:.7,side:THREE.DoubleSide,depthTest:false,emissive:color,emissiveIntensity:.35}));m.renderOrder=8;m.castShadow=false;return m;}
