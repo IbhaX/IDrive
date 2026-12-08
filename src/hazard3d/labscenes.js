@@ -96,8 +96,8 @@ async wave(c){const {mkCar,world,values,label,setText}=c;
   const dom=c.renderer.domElement,rc=new THREE.Raycaster(),pt=new THREE.Vector2();
   if(dom.__waveTap)dom.removeEventListener('pointerdown',dom.__waveTap);
   dom.__waveTap=e=>{if(!S||S.done)return;const r=dom.getBoundingClientRect();pt.set((e.clientX-r.left)/r.width*2-1,-((e.clientY-r.top)/r.height)*2+1);
-    rc.setFromCamera(pt,c.camera);let hit=null;for(const o of V){if(o.l>1)continue;if(rc.intersectObject(o.g,true).length){hit=o;break;}}
-    if(!hit){let bd=1e9;for(const o of V){if(o.l>1)continue;const d=Math.abs(wrap(o.u-S.cx));if(d<bd){bd=d;hit=o;}}}
+    rc.setFromCamera(pt,c.camera);let hit=null;for(const o of V){if(rc.intersectObject(o.g,true).length){hit=o;break;}}
+    if(!hit){const gp=new THREE.Vector3();if(rc.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0,1,0),0),gp)){let bd=1e9;for(const o of V){const d=Math.hypot(o.g.position.x-gp.x,o.g.position.z-gp.z);if(d<bd){bd=d;hit=o;}}}}
     if(hit){hit.tapUntil=S.t+2.3;S.tapped=(S.tapped||0)+1;}};
   dom.addEventListener('pointerdown',dom.__waveTap);
   return{start(){S={t:0,done:false,cx:0};V.forEach(o=>{o.tapUntil=0;});V.forEach(o=>{o.v=v0;o.hist=[];o.minV=v0;o.lane=o.l;o.z=ZL[o.l];o.lc=0;o.done=false;});if(cow)cow.position.set(XC,.14,10.4);},
