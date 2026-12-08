@@ -151,7 +151,7 @@ export async function mountLab(canvas,{lab='stopping',values={},onFrame}={}){
     const done=v<=.02&&t>tr+.2;
     if(done&&!state.info){state.info=state.hit?T('sc.st.151.1',[(state.vimp*3.6).toFixed(0)]):T('sc.st.151.2',[s.toFixed(1),(p.H-s).toFixed(1)]);state.phase='done';state.doneAt=t;}
     // camera
-    const T=state.phase==='done'?clamp((t-state.doneAt)/2.2,0,1):0;const ck=sm(T);
+    const Tk=state.phase==='done'?clamp((t-state.doneAt)/2.2,0,1):0;const ck=sm(Tk);
     const follow=new THREE.Vector3(5.8-ck*8,lerp(1.5,10+p.tot*.07,ck),-s+5.2+Math.sin(t*.2)*.6+ck*Math.min(24,p.tot*.45));
     const look=new THREE.Vector3(0,lerp(.7,0,ck),-s-lerp(2.2,Math.min(p.tot*.5,40),ck));
     return{follow,look,fov:lerp(38,46,ck)};
