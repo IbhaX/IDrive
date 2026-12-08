@@ -83,7 +83,7 @@ export default function SciencePage({id=null}){
  const [runKey,setRunKey]=useState(0);
  const run=()=>{setResult(calculate(lab,values));setRunKey(k=>k+1);};
  if(id==='reaction')return <ReactionLab/>;
- if(id==='engine')return <EngineLab/>;
+ if(id==='engine'){const all=groups.flatMap(g=>g[1]),i=all.indexOf('engine'),n=all.length,pv=all[(i-1+n)%n],nx=all[(i+1)%n];return <EngineLab stepper={i<0?null:<div className="science-stepper"><a className="button-secondary" href={'/science/'+pv}><ArrowLeft size={15}/> {t('prev','Previous')}</a><span className="science-step-count">{i+1} / {n}</span><a className="button-primary" href={'/science/'+nx}>{t('next','Next')} <ArrowRight size={15}/></a></div>}/>;}
  if(lab)return <div className="content-page science-page">
   <div className="lesson-breadcrumb"><a href="/science">{t('labTitle','Science labs')}</a><span>/</span>{labName(lab)}</div>
   <div className="science-detail-header"><span className="eyebrow">{t('lgStop','INTERACTIVE DRIVING SCIENCE')}</span><h1>{labName(lab)}</h1><p>{labSub(lab)}</p>

@@ -6,7 +6,7 @@ import SectionHeading from '../components/SectionHeading';
 import LabStage3D from '../components/LabStage3D';
 
 const strokes=['intake','compression','power','exhaust'];
-export default function EngineLab(){
+export default function EngineLab({stepper=null}){
  const {state,language}=useApp();
  const [stroke,setStroke]=useState(0);
  const [running,setRunning]=useState(false);
@@ -18,7 +18,7 @@ export default function EngineLab(){
  const intake=stroke===0, exhaust=stroke===3, ignition=stroke===2;
  return <div className="content-page engine-lab-page">
   <div className="lesson-breadcrumb"><a href="/science">Science labs</a><span>/</span>{t('lab_engine','Four-stroke engine')}</div>
-  <SectionHeading eyebrow={t('lgCar','VEHICLE AND ENGINE')} title={t('lab_engine','Four-stroke engine')} description={t('labSub_engine','Watch the cycle stroke by stroke')}/>
+  <SectionHeading eyebrow={t('lgCar','VEHICLE AND ENGINE')} title={t('lab_engine','Four-stroke engine')} description={t('labSub_engine','Watch the cycle stroke by stroke')}/>{stepper}
   <div className="engine-lab-card">
    <div className="engine-cycle-visual">
     <LabStage3D lab="fourstroke" nohud values={{stroke,running,speed,onStroke:k=>setStroke(k)}} fallback={null}/>
