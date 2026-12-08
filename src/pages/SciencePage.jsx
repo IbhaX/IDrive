@@ -86,7 +86,8 @@ export default function SciencePage({id=null}){
  if(id==='engine')return <EngineLab/>;
  if(lab)return <div className="content-page science-page">
   <div className="lesson-breadcrumb"><a href="/science">{t('labTitle','Science labs')}</a><span>/</span>{labName(lab)}</div>
-  <div className="science-detail-header"><span className="eyebrow">{t('lgStop','INTERACTIVE DRIVING SCIENCE')}</span><h1>{labName(lab)}</h1><p>{labSub(lab)}</p></div>
+  <div className="science-detail-header"><span className="eyebrow">{t('lgStop','INTERACTIVE DRIVING SCIENCE')}</span><h1>{labName(lab)}</h1><p>{labSub(lab)}</p>
+   {(()=>{const all=groups.flatMap(g=>g[1]),i=all.indexOf(lab),n=all.length;if(i<0||n<2)return null;const pv=all[(i-1+n)%n],nx=all[(i+1)%n];return <div className="science-stepper"><a className="button-secondary" href={'/science/'+pv} aria-label={t('prev','Previous')+': '+labName(pv)}><ArrowLeft size={15}/> {t('prev','Previous')}</a><span className="science-step-count">{i+1} / {n}</span><a className="button-primary" href={'/science/'+nx} aria-label={t('next','Next')+': '+labName(nx)}>{t('next','Next')} <ArrowRight size={15}/></a></div>;})()}</div>
   <div className="science-sim-layout">
    <section className="science-controls"><h2>{t('labControls','Simulation controls')}</h2>
     {selectedParams.some(p=>p[0]==='grip')&&<div className="science-control"><span>{t('labSurface','Road surface')}</span><div className="surface-chips">{SURFACES.map(([n,g])=><button type="button" key={n} className={Math.abs((values.grip??0)-g)<.03?'on':''} onClick={()=>setValues(v=>({...v,grip:g}))}>{t('surf_'+n,n)}</button>)}</div></div>}
@@ -101,7 +102,7 @@ export default function SciencePage({id=null}){
     <p className="science-model-note"><Info size={14}/> {t('labModelNote','Educational model. Actual vehicle performance varies by vehicle, tyres, load, weather and road condition.')}</p>
    </section>
   </div>
-  <div className="science-nav"><a href="/science" className="button-secondary"><ArrowLeft size={15}/> {t('allLabs','All simulations')}</a>{groups.flatMap(g=>g[1]).slice(groups.flatMap(g=>g[1]).indexOf(lab)+1).map((x,i)=>i===0?x:null).filter(Boolean).map(x=><a className="button-primary" href={'/science/'+x} key={x}>{t('next','Next')}: {labName(x)} <ArrowRight size={15}/></a>)}</div>
+  <div className="science-nav"><a href="/science" className="button-secondary"><ArrowLeft size={15}/> {t('allLabs','All simulations')}</a>{groups.flatMap(g=>g[1]).slice(groups.flatMap(g=>g[1]).indexOf(lab)+1).concat(groups.flatMap(g=>g[1]).slice(0,1)).slice(0,1).map(x=><a className="button-primary" href={'/science/'+x} key={x}>{t('next','Next')}: {labName(x)} <ArrowRight size={15}/></a>)}</div>
  </div>;
  return <div className="content-page science-page"><SectionHeading eyebrow={t('lgStop','DRIVING SCIENCE LABORATORY')} title={t('labTitle','Experiment with how driving works')} description={t('labLede','Interactive simulations explore braking, grip, reaction, visibility, vehicle dynamics, energy and road hazards. Select a lab to adjust its variables and see the result.')}/><div className="science-group-list">{groupsWithCount.map(g=><section className="science-group" key={g.name}><div className="science-group-heading"><h2>{g.name}</h2><span>{g.ids.length} {t('simulations','simulations')}</span></div><div className="science-lab-grid">{g.ids.map(x=><a href={'/science/'+x} className="science-lab-card" key={x}><span><Activity size={18}/></span><div><b>{labName(x)}</b><small>{labSub(x)}</small></div><ArrowRight size={15}/></a>)}</div></section>)}</div></div>;
 }
