@@ -162,9 +162,10 @@ async door(c){const {mkCar,world,fx,values,setText,label}=c;
     gl.position.set(-1.0,2.7,PZ);setText(gl,s.hit?'DOORED':T('sc.2.75.1',[(sweep+.2).toFixed(1),s.gap.toFixed(1)]),s.hit?'rgba(200,40,30,.92)':s.opened&&s.gap<sweep+.25?'rgba(210,120,20,.9)':'rgba(10,14,22,.85)');
     if(!s.hit&&ridePos<PZ-13)s.done=true;if(s.hit&&s.fl>2.8)s.done=true;
     // camera: behind the rider, then a wide street-side view of the door
-    const rp=s.hit?PZ:ridePos,bl=sm(clamp((30-gapZ)/16,0,1));const chase=V3(cx+1.7,1.7,rp+6.5),side=V3(5.4,1.7,PZ+8.5);
-    const follow=chase.clone().lerp(side,s.hit?1:bl);const look=V3(cx-.4,1.0,rp-8).lerp(V3(s.hit?-2.1:cx-.4,s.hit?.8:1.0,s.hit?PZ-.5:Math.max(rp-1.5,PZ-2.5)),s.hit?1:bl);
-    return{follow,look,fov:lerp(52,40,s.hit?1:bl),speed:s.hit?0:s.sp,dist:s.s,shake:s.shake,info:s.done?(s.hit?T('sc.2.77.1',[(sweep).toFixed(1),s.gap.toFixed(1)]):T('sc.2.77.2',[s.gap.toFixed(1)])):null,done:s.done};}};},
+    const rp=ridePos,bx0=CR+s.gap+.28;let follow,look,fv;
+    if(s.hit){follow=V3(5.2,1.8,PZ+8.5);look=V3(-2.1,.8,PZ-.5);fv=40;}
+    else{follow=V3(bx0+1.3,2.1,Math.max(rp+6.5,PZ+3.5));look=V3(CR+.1,.9,Math.max(rp-7,PZ-4));fv=50;}
+    return{follow,look,fov:fv,speed:s.hit?0:s.sp,dist:s.s,shake:s.shake,info:s.done?(s.hit?T('sc.2.77.1',[(sweep).toFixed(1),s.gap.toFixed(1)]):T('sc.2.77.2',[s.gap.toFixed(1)])):null,done:s.done};}};},
 // ---------------------------------------------------------------- off-tracking of a long vehicle
 async offtrack(c){const {world,values,setText,label}=c;const t=buildTruck('#c0392b');world.add(t.group);const trailF=new THREE.Group(),trailR=new THREE.Group();world.add(trailF,trailR);const gl=label('',{w:460,h:64,fs:25});world.add(gl);const dm=new THREE.SphereGeometry(.13,8,6),mf=new THREE.MeshBasicMaterial({color:0x4fb0ff}),mr=new THREE.MeshBasicMaterial({color:0xff5a3a});let S;
   return{start(){[trailF,trailR].forEach(g=>{while(g.children.length)g.remove(g.children[0]);});const Lw=clamp(values.wheelbase||6,3,12),Ang=clamp(values.turn||90,20,180);S={t:0,L:Lw,turn:Ang*Math.PI/180,x:0,z:0,th:0,R:10,done:false,maxOff:0,u:0};},
