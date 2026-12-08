@@ -1,7 +1,7 @@
 // Road-based lab scenes (each animated with simple but physically grounded models)
 import * as THREE from 'three';
 import {lt as T} from '../lib/labtext';
-import {buildTruck,buildCycle,buildBike} from './vehicles';
+import {buildTruck,buildCycle,buildBike,loadProp,bikeFromGLB} from './vehicles';
 const G=9.81,clamp=(x,a,b)=>Math.max(a,Math.min(b,x)),lerp=(a,b,k)=>a+(b-a)*k,sm=x=>x*x*(3-2*x);
 const V3=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z);
 export const SCENE_LABS={following:'follow',gap:'follow',overtaking:'overtake',trafficwave:'wave',traveltime:'trip',evrange:'trip',economy:'trip',drag:'trip',coasting:'trip',regen:'trip',idling:'trip',aquaplaning:'aqua',speedbump:'bump',hillstart:'hill',fog:'vis',headlights:'vis',glare:'vis',bendsight:'bend',signal:'indic',reversezone:'rev',blindspot:'blind',truckzones:'truck',doorzone:'door',offtracking:'offtrack',lean:'lean',engine:'engine',gears:'gears',tyrepressure:'tyrep',tyresize:'tyre',seatbelt:'occ',childseat:'occ',airbag:'occ',helmet:'helmet',hotcar:'hotcar',fourstroke:'fourstroke'};
@@ -37,13 +37,73 @@ async overtake(c){const {mkCar,world,rig,car,fx,values,setText,label}=c;const le
    const info=s.done?(s.hit?T('sc.1.36.1'):T('sc.1.36.2',[Math.max(0,(s.sO-s.sE)).toFixed(0),(s.vO*3.6).toFixed(0)])):null;
    return{follow:V3(s.x*.5+4.5,3.4,-s.sE+11),look:V3(s.x*.5,1,-s.sE-18),fov:44,speed:s.hit?0:s.v0,dist:s.sE,info,done:s.done,shake:s.hit?1:0};}};},
 // ---------------------------------------------------------------- stop-and-go wave
-async wave(c){const {mkCar,world,values,fx}=c;const N=clamp(Math.round(values.cars||12),4,14),cars=[];for(let i=0;i<N;i++){const k=await mkCar(['#b3121b','#2b6cb0','#e5e7eb','#222','#d9a21b','#2e7d32'][i%6],'sedan');world.add(k.group);cars.push(k);}let S;
-  return{start(){const v0=clamp(values.speed||50,20,100)/3.6;S={t:0,v0,s:cars.map((_,i)=>-i*(v0*1.4+4.6+3)),v:cars.map(()=>v0),hist:cars.map(()=>[]),minV:cars.map(()=>v0),done:false};},
-  step(dt){const s=S;s.t+=dt;const n=Math.ceil(dt/.02),h=dt/n;for(let k=0;k<n;k++){for(let i=0;i<N;i++){let a;if(i===0){const t=s.t;a=t>2&&t<4.2?-5:t>=4.2&&t<12?(s.v[0]<s.v0?2.2:0):0;}else{const lead=s.v[i-1],gap=s.s[i-1]-s.s[i]-4.6;const des=3+s.v[i]*1.3;a=clamp(.9*(lead-s.v[i])+.35*(gap-des)*.35,-7,3);}
-      s.hist[i].push(a);if(s.hist[i].length>45)s.hist[i].shift();const ad=i===0?a:s.hist[i][Math.max(0,s.hist[i].length-1-Math.round(.7/h*.02*1))]||a;s.v[i]=clamp(s.v[i]+ad*h,0,s.v0*1.15);s.s[i]+=s.v[i]*h;if(i>0){const mx=s.s[i-1]-4.9;if(s.s[i]>mx){s.s[i]=mx;s.v[i]=Math.min(s.v[i],s.v[i-1]);}}s.minV[i]=Math.min(s.minV[i],s.v[i]);}}
-   cars.forEach((k,i)=>{k.group.position.set(-2.2,0,-s.s[i]);const br=s.hist[i].length&&s.hist[i][s.hist[i].length-1]<-1;k.brakeMat&&(k.brakeMat.opacity=br?.95:0);});
-   if(s.t>26)s.done=true;const mid=s.s.reduce((a,b)=>a+b,0)/N;
-   return{follow:V3(26,22,-mid+8),look:V3(-2,0,-mid),fov:46,speed:s.v[0],dist:mid,info:s.done?T('sc.1.45.1',[(s.minV[0]*3.6).toFixed(0),N,(s.minV[N-1]*3.6).toFixed(0)]):null,done:s.done};}};},
+async wave(c){const {mkCar,world,values,label,setText}=c;
+  const NL=clamp(Math.round(values.cars||8),4,12),v0=clamp(values.speed||50,25,90)/3.6,tg=clamp(values.gap||1,.5,2.5),trig=values.trigger||'cut';
+  const pitch=7+3+tg*v0,LR=Math.max(NL*pitch,200),ZL=[3.6,7.2,-3.6,-7.2],DIR=[1,1,-1,-1];
+  // ---- vehicle table (lanes 0,1 = our carriageway, 2,3 = opposite carriageway)
+  const patIn=['sedan','suv','taxi','sedan','sedan','suv'],patOut=['sedan','rick','truck','sedan','rick','bus','suv','rick'];
+  const V=[];const wrap=u=>((u+LR/2)%LR+LR)%LR-LR/2;
+  for(let l=0;l<4;l++)for(let i=0;i<NL;i++){const inner=l%2===0;const kind=(inner?patIn:patOut)[(i+l*2)%(inner?patIn.length:patOut.length)];V.push({l,lane:l,kind,u:wrap(-LR/2+i*(LR/NL)+(inner?0:LR/NL/2)),v:v0,hist:[],z:ZL[l],lc:0,minV:v0,len:({sedan:4.5,suv:4.75,taxi:4.2,rick:2.7,truck:7.8,bus:10.5})[kind]});}
+  // choose the vehicle that makes the "wrong move"
+  const near=(l,x)=>{let b=null;V.forEach(o=>{if(o.l===l&&(!b||Math.abs(wrap(o.u-x))<Math.abs(wrap(b.u-x))))b=o;});return b;};
+  let actor=null,tgt=null;
+  if(trig==='brake'){actor=near(0,0);}
+  else if(trig==='bus'){actor=near(1,-8);actor.kind='bus';actor.len=10.5;}
+  else if(trig==='cut'){tgt=near(0,-6);actor=near(1,tgt.u+10);actor.kind='rick';actor.len=2.7;actor.u=wrap(tgt.u+9);}
+  // ---- meshes
+  const brakeMat=()=>new THREE.MeshBasicMaterial({color:0xff1208,transparent:true,opacity:0,blending:THREE.AdditiveBlending,depthWrite:false});
+  const prop=async(url,len)=>{const p=await loadProp(url,len,'z');const pv=new THREE.Group();pv.add(p);pv.rotation.y=Math.PI;const g=new THREE.Group();g.add(pv);return g;};
+  const cols=['#b3121b','#2b6cb0','#e5e7eb','#222831','#d9a21b','#2e7d32','#7a4fb5','#d35400'];
+  for(let k=0;k<V.length;k++){const o=V[k];let g,bw=1.4,by=.85,bz=o.len/2;
+    if(o.kind==='sedan'||o.kind==='suv'){const car=await mkCar(cols[k%cols.length],o.kind);g=car.group;o.bm=car.brakeMat;}
+    else{if(o.kind==='taxi'){const t=await bikeFromGLB('taxi');g=t.group;bw=1.3;}else if(o.kind==='rick'){g=await prop('/models/auto-rickshaw.glb',2.7);bw=.9;by=.7;}
+      else if(o.kind==='bus'){g=await prop('/models/indian-bus.glb',10.5);bw=2;by=1.1;}else{g=await prop('/models/indian-truck.glb',7.8);bw=1.8;by=1.0;}
+      const q=new THREE.Mesh(new THREE.PlaneGeometry(bw,.22),brakeMat());q.position.set(0,by,bz+.02);g.add(q);o.bm=q.material;}
+    o.g=g;world.add(g);}
+  // ---- road, median, kerbs, furniture
+  const mat=(col,r=.92)=>new THREE.MeshStandardMaterial({color:col,roughness:r});
+  const slab=(w,l,col,x,z,y,r)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(l,.03,w),mat(col,r));m.position.set(x,y,z);m.receiveShadow=true;world.add(m);return m;};
+  const RL=1400;slab(18.8,RL,0x2d3138,0,0,.02);
+  slab(2.8,RL,0x3a7d3a,0,0,.1,.95);for(const sz of[-1.4,1.4])slab(.3,RL,0xc9ccd1,0,sz,.12,.8);
+  for(const s of[-1,1]){slab(3.2,RL,0x8b9199,0,s*11,.12,.9);slab(.3,RL,0xcfd2d7,0,s*9.5,.14,.8);}
+  const lineMat=new THREE.MeshBasicMaterial({color:0xf2f0e4});
+  const ln=(z)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(RL,.01,.14),lineMat);m.position.set(0,.04,z);world.add(m);};ln(8.9);ln(-8.9);ln(1.7);ln(-1.7);
+  const dN=Math.round(RL/6),dash=new THREE.InstancedMesh(new THREE.BoxGeometry(2.4,.01,.14),lineMat,dN*2),dm=new THREE.Object3D();
+  for(let i=0;i<dN;i++){for(let q=0;q<2;q++){dm.position.set(-RL/2+i*6,.045,q?-5.4:5.4);dm.updateMatrix();dash.setMatrixAt(i*2+q,dm.matrix);}}world.add(dash);
+  try{const lamp=await loadProp('/models/street-lamp.glb',6.5,'y');for(let x=-216;x<=216;x+=36){const g=lamp.clone(true);g.position.set(x,.12,0);g.rotation.y=Math.PI/2;world.add(g);}
+    const palm=await loadProp('/models/palm-tree.glb',7,'y');for(let x=-198;x<=198;x+=36){const g=palm.clone(true);g.position.set(x,.1,(x/36)%2?.35:-.35);g.rotation.y=x;world.add(g);}
+    if(trig==='bus'||trig==='cow'){const sh=await loadProp('/models/bus-shelter.glb',3.4,'y');sh.position.set(2,.14,11.6);sh.rotation.y=Math.PI;world.add(sh);const ts=await loadProp('/models/tea-stall.glb',3.2,'y');ts.position.set(-14,.14,12.1);ts.rotation.y=Math.PI;world.add(ts);}}catch(e){}
+  // ---- cow (only for that trigger)
+  let cow=null;const XC=-5;if(trig==='cow'){cow=await prop('/models/cow.glb',2.1);cow.rotation.y=0;cow.position.set(XC,.14,10.4);world.add(cow);}
+  const gl=label('',{w:520,h:64,fs:26});gl.scale.multiplyScalar(2.2);gl.position.set(0,13,0);world.add(gl);
+  const TN={brake:'One driver taps the brakes',bus:'A bus stops for passengers',cut:'An auto-rickshaw cuts across lanes',cow:'A cow wanders across the road'}[trig]||'';
+  let S;const zc=t=>10.4-clamp((t-2)/9,0,1)*9;
+  return{start(){S={t:0,done:false,cx:0};V.forEach(o=>{o.v=v0;o.hist=[];o.minV=v0;o.lane=o.l;o.z=ZL[o.l];o.lc=0;o.done=false;});if(cow)cow.position.set(XC,.14,10.4);},
+  step(dt){const s=S;s.t+=dt;const n=Math.ceil(dt/.02),h=dt/n;
+    for(let k=0;k<n;k++){const t=s.t;const czv=cow?zc(t):99;
+      for(const o of V){const L=o.lane;let bestD=1e9,vl=v0,ll=0;
+        for(const p of V){if(p===o||p.lane!==L)continue;const d=((p.u-o.u)%LR+LR)%LR;if(d>0&&d<bestD){bestD=d;vl=p.v;ll=p.len;}}
+        if(cow&&L<2&&Math.abs(czv-ZL[L])<2.1&&t>2){const d=((XC-o.u)%LR+LR)%LR;if(d>0&&d<bestD){bestD=d;vl=0;ll=1.8;}}
+        if(o===actor&&trig==='bus'&&t>2&&t<15){const d=((16-o.u)%LR+LR)%LR;if(d>0&&d<bestD){bestD=d;vl=0;ll=2;}}
+        let gap=bestD-(o.len+ll)/2,a;
+        if(o===actor&&trig==='brake'&&t>2.5&&t<4.8)a=-5.5;
+        else{const des=3+tg*o.v;a=clamp(.9*(vl-o.v)+.35*(gap-des)*.35,-7,3);if(o.v>=v0*(o.kind==='rick'?.85:o.kind==='bus'||o.kind==='truck'?.9:1.08)&&a>0)a=0;}
+        o.hist.push(a);if(o.hist.length>45)o.hist.shift();const ad=o===actor&&trig==='brake'&&t>2.5&&t<4.8?a:(o.hist[Math.max(0,o.hist.length-1-Math.round(.6/h*.02))]||a);
+        o.a=a;o.v=clamp(o.v+ad*h,0,v0*1.1);if(gap<.5)o.v=Math.min(o.v,vl*.85);o.u=wrap(o.u+o.v*h);o.minV=Math.min(o.minV,o.v);
+        // lane changes: the rickshaw cuts in; boxed-in drivers in the outer lane squeeze into the inner one
+        if(o.lc>0)o.lc-=h;
+        if(o===actor&&trig==='cut'&&t>3&&t<3.1&&o.lane===1){o.lane=0;o.lc=99;}
+        else if(L===1&&o.lc<=0&&o!==actor&&gap<22&&vl<4&&t>3){let ok=true;for(const p of V)if(p.lane===0){const d=Math.abs(wrap(p.u-o.u));if(d<(o.len+p.len)/2+7){ok=false;break;}}if(ok){o.lane=0;o.lc=6;}}}}
+    const jam=V.filter(o=>o.l<2&&o.v<v0*.5).length;let cxs=0,cn=0;
+    for(const o of V){const tz=ZL[o.lane],dz=tz-o.z;o.z+=dz*Math.min(1,dt*2.2);const vz=dz*2.2,phi=Math.atan2(vz,Math.max(o.v,2));const dir=DIR[o.l];
+      o.g.position.set(dir>0?o.u:-o.u,0,o.z);o.g.rotation.y=dir>0?-Math.PI/2-phi:Math.PI/2+phi*1;o.bm&&(o.bm.opacity=o.a<-1?.95:0);
+      if(o.l<2&&o.v<v0*.5){cxs+=o.u;cn++;}}
+    if(cow){cow.position.z=zc(s.t);cow.visible=true;cow.position.y=.14;}
+    s.cx+=((cn?cxs/cn:0)-s.cx)*Math.min(1,dt*.8);const cam=clamp(s.cx,-LR/2+55,LR/2-55);
+    setText(gl,jam?`${TN} - ${jam} vehicles crawling`:`${TN} - traffic still flowing`,jam>2?'rgba(200,40,30,.92)':'rgba(10,14,22,.88)');
+    if(s.t>38)s.done=true;const mine=V.filter(o=>o.l<2),caught=mine.filter(o=>o.minV<v0*.5).length,mv=Math.min(...mine.map(o=>o.minV));
+    let sp=0;mine.forEach(o=>sp+=o.v);
+    return{follow:V3(cam-18,30,36),look:V3(cam,0,-1),fov:44,speed:sp/mine.length,dist:0,info:s.done?`${TN}: ${caught} of ${mine.length} vehicles on this side slowed below half speed (slowest ${(mv*3.6).toFixed(0)} km/h) at ${tg.toFixed(1)} s gaps. One careless move ripples backwards; bigger gaps and steady lanes absorb it.`:null,done:s.done};}};},
 // ---------------------------------------------------------------- trips / energy
 async trip(c){const {world,rig,car,label,setText,fx,values,lab,scene,renderer}=c;const hud=label('',{w:420,h:76,fs:26});world.add(hud);let S;const streak=[];let flowM=null;
   let dash=null;if(lab==='economy'){const cv=document.createElement('canvas');cv.width=920;cv.height=360;const tx=new THREE.CanvasTexture(cv);tx.colorSpace=THREE.SRGBColorSpace;tx.anisotropy=4;const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:tx,transparent:true,depthTest:false}));sp.scale.set(2.1,.82,1);sp.position.set(0,-.66,-3);sp.renderOrder=40;if(!c.camera.parent)scene.add(c.camera);c.camera.add(sp);dash={cv,tx,n:0};hud.visible=false;}

@@ -47,3 +47,6 @@ shrub_02, shrub_03, shrub_04 (Poly Haven, CC0)
 
 ## Long vehicles turning lab (mint.gg, CC0)
 - indian-bus.glb (indian-state-transport-bus), cargo-lorry.glb, steel-bollard.glb, traffic-cone.glb (orange-traffic-cone), fire-hydrant.glb (red-fire-hydrant), street-lamp.glb (double-arm-street-lamp) - https://mint.gg/free-3d-models (CC0). Also uses cyclist.glb.
+
+## Phantom traffic jam lab (mint.gg, CC0)
+- auto-rickshaw.glb (indian-auto-rickshaw), cow.glb (brahman-cow), indian-truck.glb (indian-decorated-truck), palm-tree.glb (coconut-palm-tree), bus-shelter.glb (bus-stop-shelter), tea-stall.glb (indian-tea-stall); also reuses indian-bus.glb, street-lamp.glb, taxi.glb and the car models - https://mint.gg/free-3d-models (CC0)
