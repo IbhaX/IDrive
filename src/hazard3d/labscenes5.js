@@ -182,7 +182,7 @@ async bend(c){
     // distance markers that follow the road: metres still to go to the stopped car, on the outside edge
     for(let d=10;d<=PRE+geo.uo*.0+120;d+=10){const u=geo.uo-d;if(u<-PRE*.9)break;const pp=pathAt(u),cs=Math.cos(pp.yaw),sn=Math.sin(pp.yaw);const g=new THREE.Group();g.position.set(pp.x,0,pp.z);g.rotation.y=pp.yaw;
       const tk=new THREE.Mesh(new THREE.PlaneGeometry(1.1,.14),new THREE.MeshBasicMaterial({color:0xf4f0dc,transparent:true,opacity:.85,depthWrite:false}));tk.rotation.x=-Math.PI/2;tk.position.set(-(half-.55),.03,0);g.add(tk);
-      const lb=label(d+' m',{w:150,h:52,fs:26});lb.position.set(-(half+1.7),.6,0);g.add(lb);root.add(g);}
+      const lb=label(d+' m',{w:150,h:52,fs:26});lb.position.set(-(half+2.6),2.1,0);if(lb.material){lb.material.depthTest=true;}const pst=new THREE.Mesh(new THREE.CylinderGeometry(.04,.04,1.8,6),std(0x9aa0a6,.6,.4));pst.position.set(-(half+2.6),.9,0);g.add(pst);lb.scale.multiplyScalar(.8);g.add(lb);root.add(g);}
     // chevron sign at the outside of the bend
     const sg=new THREE.Group();const post=new THREE.Mesh(new THREE.CylinderGeometry(.04,.04,1.8,8),std(0x888888,.5,.5));post.position.y=.9;const pl=new THREE.Mesh(new THREE.BoxGeometry(1.1,.7,.05),new THREE.MeshStandardMaterial({color:0xffd400,roughness:.5}));pl.position.y=1.9;sg.add(post,pl);const f0=Math.min(Phi*.3,.5);sg.position.set(R-(R+half+.8)*Math.cos(f0),0,-(R+half+.8)*Math.sin(f0));sg.rotation.y=f0+Math.PI/2*0;root.add(sg);
   }
