@@ -42,10 +42,13 @@ async lean(c){const {world,setText,label,values,mkCar}=c;let b;try{b=await bikeF
     for(let i=0;i<spots.length;i++){try{const k=await mkCar(cols[i%cols.length],i%2?'suv':'sedan');const a=spots[i],r=R+4.9;k.group.position.set(Math.cos(a)*r,0,Math.sin(a)*r);k.group.rotation.y=Math.atan2(Math.sin(a),-Math.cos(a))+(i%2?Math.PI:0);scen.add(k.group);}catch(e){}}
   }
   let built=0;
-  return{start(){const sp=clamp(values.speed||50,10,120)/3.6,R=clamp(values.radius||35,12,38);if(built!==R){built=R;buildScenery(R);}S={t:0,v:sp,R,th:0,a:Math.atan(sp*sp/(G*R)),la:0};},
-  step(dt){const s=S;s.t+=dt;s.th+=s.v/s.R*dt;const x=Math.cos(s.th)*s.R,z=Math.sin(s.th)*s.R,tx=-Math.sin(s.th),tz=Math.cos(s.th);yaw.position.set(x,0,z);yaw.rotation.y=Math.atan2(-tx,-tz)+Math.PI;const k=sm(clamp(s.t/1.5,0,1));s.la=s.a*k;lean.rotation.z=s.la;
-    gl.position.set(x,2.5,z);setText(gl,`lean ${(s.la*57.3).toFixed(0)}° · ${(Math.tan(s.la)).toFixed(2)} g sideways`,'rgba(10,14,22,.85)');const done=s.t>14;
-    const ca=.2+.6*(.5+.5*Math.sin(s.t*.35)),cd=4.6,ox=Math.cos(s.th),oz=Math.sin(s.th);return{follow:V3(x+ox*cd*Math.cos(ca)-tx*cd*Math.sin(ca),1.15+.35*Math.sin(s.t*.35+1),z+oz*cd*Math.cos(ca)-tz*cd*Math.sin(ca)),look:V3(x+tx*.8,.85,z+tz*.8),fov:40,speed:s.v,dist:s.th*s.R,info:done?T('sc.3.17.1',[(s.v*3.6).toFixed(0),s.R.toFixed(0),(s.a*57.3).toFixed(0)]):null,done};}};},
+  return{start(){const sp=clamp(values.speed||50,10,120)/3.6,R=clamp(values.radius||35,12,38);if(built!==R){built=R;buildScenery(R);}S={t:0,v:sp,R,th:0,a:Math.atan(sp*sp/(G*R)),la:0,cr:null};},
+  step(dt){const s=S;s.t+=dt;const LIM=Math.atan(1.05);let x,z,tx,tz,ox,oz,yw,done;
+    if(!s.cr){s.th+=s.v/s.R*dt;ox=Math.cos(s.th);oz=Math.sin(s.th);x=ox*s.R;z=oz*s.R;tx=-oz;tz=ox;yw=Math.atan2(-tx,-tz)+Math.PI;s.la=s.a*sm(clamp(s.t/1.5,0,1));if(s.a>LIM&&s.la>=LIM){s.cr={t:0,x,z,tx,tz,ox,oz,yw,la:s.la,vs:s.v,spin:(Math.random()<.5?-1:1)*.9};}}
+    if(s.cr){const c=s.cr;c.t+=dt;c.vs=Math.max(0,c.vs-6.2*dt);c.x+=c.tx*c.vs*dt;c.z+=c.tz*c.vs*dt;x=c.x;z=c.z;tx=c.tx;tz=c.tz;ox=c.ox;oz=c.oz;s.la=lerp(c.la,1.5,sm(clamp(c.t/.45,0,1)));yw=c.yw+c.spin*(1-Math.exp(-c.t*1.6));done=c.t>(c.vs<=0?3.2:9)||s.t>20;}
+    yaw.position.set(x,0,z);yaw.rotation.y=yw;lean.rotation.z=s.la;if(s.cr)lean.position.y=0;
+    if(!s.cr)done=s.t>14;
+    const ca=.2+.6*(.5+.5*Math.sin(s.t*.35)),cd=4.6;return{follow:V3(x+ox*cd*Math.cos(ca)-tx*cd*Math.sin(ca),1.15+.35*Math.sin(s.t*.35+1),z+oz*cd*Math.cos(ca)-tz*cd*Math.sin(ca)),look:V3(x+tx*.8,.85,z+tz*.8),fov:40,speed:s.v,dist:s.th*s.R,info:done?(s.cr?T('sc.3.17.2',[(s.v*3.6).toFixed(0),s.R.toFixed(0),(s.a*57.3).toFixed(0)]):T('sc.3.17.1',[(s.v*3.6).toFixed(0),s.R.toFixed(0),(s.a*57.3).toFixed(0)])):null,done};}};},
 async engine(c){const {world,setText,label,values}=c;const g=new THREE.Group();world.add(g);const metal=std(0x8a929c,.3,.9),gold=std(0xc9a14a,.35,.9),glass=new THREE.MeshPhysicalMaterial({color:0xbad4e8,transparent:true,opacity:.18,roughness:.05,metalness:0,side:2,depthWrite:false});const pist=[],rods=[],glows=[];
   const crank=new THREE.Group();crank.position.y=.9;g.add(crank);const shaft=new THREE.Mesh(new THREE.CylinderGeometry(.09,.09,3.6,24),metal);shaft.rotation.z=Math.PI/2;crank.add(shaft);
   const fly=new THREE.Mesh(new THREE.CylinderGeometry(.7,.7,.14,48),std(0x383d45,.4,.9));fly.rotation.z=Math.PI/2;fly.position.x=2;crank.add(fly);for(let i=0;i<24;i++){const t=new THREE.Mesh(new THREE.BoxGeometry(.16,.06,.05),metal);const a=i/24*Math.PI*2;t.position.set(2,Math.cos(a)*.72,Math.sin(a)*.72);t.rotation.x=a;crank.add(t);}
