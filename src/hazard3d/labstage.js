@@ -38,7 +38,7 @@ export async function mountLab(canvas,{lab='stopping',values={},onFrame}={}){
   const rig=new THREE.Group();rig.add(car.group);world.add(rig);
   const state={t:0,phase:'idle',run:0,shake:0,hit:false,dist:0,v:0,skid:0,info:null,cam:{p:new THREE.Vector3(8,2.2,6),a:new THREE.Vector3(0,.8,-6),init:false}};
   // ---------- environments ----------
-  let roadZ0=0,roadLen=360,skidInst=null,zones=null,marks=null,hazard=null,ring=null,P={};
+  let roadZ0=0,roadLen=(fam==='scene'?1100:360),skidInst=null,zones=null,marks=null,hazard=null,ring=null,P={};
   function buildBrake(){
     addMesh(new THREE.PlaneGeometry(9.4,roadLen),asphalt(2.4,roadLen/3.2),0,0,-roadLen/2+40);
     const gm=new THREE.MeshLambertMaterial({map:tex('leafy_grass_diff',1114,1114,true),color:0xa9cf93});groundMats.push(gm);

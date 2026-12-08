@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import {lt as T} from '../lib/labtext';
 import {buildTruck,buildCycle} from './vehicles';
+import {bikeWithRider} from './labscenes3';
 const G=9.81,clamp=(x,a,b)=>Math.max(a,Math.min(b,x)),lerp=(a,b,k)=>a+(b-a)*k,sm=x=>x*x*(3-2*x);
 const V3=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z);
 function person(color=0x1d3a5f,sc=1){const g=new THREE.Group();const m=new THREE.MeshStandardMaterial({color,roughness:.8});const b=new THREE.Mesh(new THREE.CapsuleGeometry(.2,.85,6,12),m);b.position.y=.95;b.castShadow=true;g.add(b);const h=new THREE.Mesh(new THREE.SphereGeometry(.13,16,12),new THREE.MeshStandardMaterial({color:0xd8a888,roughness:.7}));h.position.y=1.68;h.castShadow=true;g.add(h);for(const sx of[-1,1]){const l=new THREE.Mesh(new THREE.CapsuleGeometry(.07,.55,4,8),new THREE.MeshStandardMaterial({color:0x222831}));l.position.set(sx*.1,.32,0);g.add(l);}g.scale.setScalar(sc);return g;}
@@ -43,12 +44,33 @@ async rev(c){const {mkCar,world,rig,car,fx,values,setText,label}=c;const child=p
     if((s.hit||(s.brake&&s.v<=0))&&s.t>3.5+(s.tS||0))s.done=true;if(s.t>9)s.done=true;
     return{follow:V3(4.2,4.2,s.s+10),look:V3(0,.5,s.s+3),fov:44,speed:s.v,dist:s.s,shake:s.shake,info:s.done?(s.hit?T('sc.2.42.1',[s.vis.toFixed(0)]):T('sc.2.42.2')):null,done:s.done};}};},
 // ---------------------------------------------------------------- mirror blind spot
-async blind(c){const {mkCar,world,rig,car,values,setText,label}=c;const o=await mkCar('#b3121b','sedan');world.add(o.group);const mirror=new THREE.Mesh(new THREE.ShapeGeometry(new THREE.Shape([new THREE.Vector2(0,0),new THREE.Vector2(.5,24),new THREE.Vector2(5,24)])),zoneMat(0x39d98a,.22));mirror.rotation.x=-Math.PI/2;mirror.position.set(-1.35,.04,.8);world.add(mirror);
-  const B=3+(((values.mirror||60)*Math.sin((values.angle||45)*Math.PI/180))/14);const bz=slab(2.6,B+2.2,0xff3030,1.5-2.2+.0,0,.045,.36);world.add(bz);const gl=label('',{w:440,h:64,fs:25});world.add(gl);let S;
-  return{start(){const B2=3+(((values.mirror||60)*Math.sin((values.angle||45)*Math.PI/180))/14);S={t:0,B:B2,v:20,sE:0,sO:-34,done:false,inside:0};rig.position.set(-2.2,0,0);bz.geometry.dispose();bz.geometry=new THREE.PlaneGeometry(2.6,B2+2.2);},
-  step(dt){const s=S;s.t+=dt;s.sE+=s.v*dt;s.sO+=(s.v+4.2)*dt;const rel=s.sO-s.sE;const hidden=rel>-s.B-1&&rel<1.2;if(hidden)s.inside+=dt;rig.position.set(-2.2,0,-s.sE);o.group.position.set(2.2-2.2+2.2,0,-s.sO);mirror.position.set(-2.2+.95,.04,-s.sE+.8);bz.position.set(-2.2+2.4,.045,-s.sE+(.3+s.B/2));
-    gl.position.set(0,3,-s.sE-6);setText(gl,hidden?T('sc.2.48.1'):rel<-s.B-1?'visible in the mirror':'visible ahead',hidden?'rgba(200,40,30,.92)':'rgba(10,14,22,.85)');if(rel>14)s.done=true;
-    return{follow:V3(-2.2+5.4,3.8,-s.sE+10),look:V3(0,.8,-s.sE-4),fov:48,speed:s.v,dist:s.sE,info:s.done?T('sc.2.49.1',[s.inside.toFixed(1)]):null,done:s.done};}};},
+async blind(c){const {world,rig,car,values,setText,label}=c;
+  const bike=bikeWithRider('#1d4ed8');world.add(bike.group);
+  const EX=-1.75,BX=1.75,MX=1.0,MZ=.6,PERI=1,INT=14;
+  const tri=(col,op)=>{const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(new Float32Array(9),3));const m=new THREE.Mesh(g,zoneMat(col,op));m.frustumCulled=false;world.add(m);return m;};
+  const sideW=tri(0x39d98a,.3),intW=tri(0x4aa8ff,.22);
+  const slabs=[0,1].map(()=>{const m=slab(2.6,1,0xff3030,BX,0,.05,.4);m.visible=false;world.add(m);return m;});
+  const gl=label('',{w:380,h:40,fs:20});world.add(gl);
+  const segs=(ang,fov)=>{const th=ang*Math.PI/180,h=fov*Math.PI/360;const near=2.5/Math.tan(Math.min(1.5,th+h))-MZ;const far=(th-h)<=.02?1e9:2.5/Math.tan(th-h)-MZ;const out=[];
+    const a=Math.max(PERI,near),b2=Math.min(INT,far);
+    if(b2<=a){out.push([PERI,INT]);}else{if(a>PERI)out.push([PERI,a]);if(b2<INT)out.push([b2,INT]);}
+    return{near,far,out};};
+  let S;
+  const setTri=(m,pts)=>{const a=m.geometry.attributes.position.array;pts.forEach((p,i)=>{a[i*3]=p[0];a[i*3+1]=.04;a[i*3+2]=p[1];});m.geometry.attributes.position.needsUpdate=true;};
+  return{start(){const ang=clamp(values.angle??8,0,45),fov=clamp(values.fov??22,10,45),rel=clamp(values.bikeRel??15,10,50)/3.6;
+      S={t:0,v:20,ang,fov,rel,d:32,hid:0,done:false,seg:segs(ang,fov),fin:0};rig.position.set(EX,0,0);rig.rotation.set(0,0,0);},
+  step(dt){const s=S;s.t+=dt;const sE=s.v*s.t;s.d=32-s.rel*s.t;const d=s.d;const eyeZ=-sE-.3;
+    rig.position.set(EX,0,-sE);bike.group.position.set(BX,0,eyeZ+d);
+    const sg=s.seg;const inSide=d>=Math.max(PERI,sg.near)&&d<=Math.min(INT,sg.far);const inInt=d>=INT;const ahead=d<PERI;const hidden=!inSide&&!inInt&&!ahead;if(hidden)s.hid+=dt;
+    const th=s.ang*Math.PI/180,h=s.fov*Math.PI/360,Mx=EX+MX,Mz=eyeZ-MZ,Lw=40;
+    const a1=th+h,a2=Math.max(th-h,-.03);setTri(sideW,[[Mx,Mz],[Mx+Lw*Math.sin(a1),Mz+Lw*Math.cos(a1)],[Mx+Lw*Math.sin(a2),Mz+Lw*Math.cos(a2)]]);
+    setTri(intW,[[EX+.1,eyeZ],[EX+.1+Lw*Math.sin(.21),eyeZ+Lw*Math.cos(.21)],[EX+.1-Lw*Math.sin(.21),eyeZ+Lw*Math.cos(.21)]]);
+    slabs.forEach((m,i)=>{const g=sg.out[i];if(!g){m.visible=false;return;}m.visible=true;const L=Math.max(.05,g[1]-g[0]);m.scale.set(1,L,1);m.position.set(BX,.05,eyeZ+(g[0]+g[1])/2);});
+    const txt=hidden?T('sc.2.48.1'):inInt?T('sc.bs.int',[d.toFixed(0)]):inSide?T('sc.bs.mirror',[d.toFixed(0)]):T('sc.bs.ahead');
+    gl.position.set(EX+1,3.2,eyeZ+4);setText(gl,txt,hidden?'rgba(200,40,30,.92)':'rgba(10,14,22,.85)');
+    if(d<-14)s.fin+=dt;if(s.fin>.6)s.done=true;
+    const bl=sg.out.reduce((q,g)=>q+(g[1]-g[0]),0);
+    return{follow:V3(EX+7.5,5.2,eyeZ+13.5),look:V3(EX+1.2,.3,eyeZ+4.5),fov:52,speed:s.v,dist:sE,info:s.done?T('sc.bs.end',[s.hid.toFixed(1),bl.toFixed(1)]):null,done:s.done};}};},
 // ---------------------------------------------------------------- truck blind zones
 async truck(c){const {mkCar,world,values,setText,label}=c;const t=buildTruck('#2b6cb0');world.add(t.group);const bb=new THREE.Box3().setFromObject(t.group),L=bb.max.z-bb.min.z,Wd=bb.max.x-bb.min.x,zc=(bb.max.z+bb.min.z)/2;const k=await mkCar('#e5e7eb','sedan');world.add(k.group);const KL=4.45,KW=1.85;
   const rear=Math.max(8,(values.distance||10)*1.6);const zs=[slab(Wd+.4,4,0xff3030,0,-L/2-2.1,.04,.3),slab(3,L*.9,0xff9a30,-Wd/2-1.5,0,.04,.3),slab(1.4,L*.5,0xffd030,Wd/2+.7,-L*.1,.04,.26),slab(Wd+.4,rear,0xff3030,0,L/2+rear/2,.04,.3)];zs.forEach(z=>world.add(z));const gl=label('',{w:460,h:64,fs:25});world.add(gl);let S;
