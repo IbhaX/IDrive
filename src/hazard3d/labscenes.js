@@ -78,7 +78,14 @@ async wave(c){const {mkCar,world,values,label,setText}=c;
   const gl=label('',{w:520,h:64,fs:26});gl.scale.multiplyScalar(2.2);gl.position.set(0,13,0);world.add(gl);
   const TN={brake:'One driver taps the brakes',bus:'A bus stops for passengers',cut:'An auto-rickshaw cuts across lanes',cow:'A cow wanders across the road'}[trig]||'';
   let S;const zc=t=>10.4-clamp((t-2)/9,0,1)*9;
-  return{start(){S={t:0,done:false,cx:0};V.forEach(o=>{o.v=v0;o.hist=[];o.minV=v0;o.lane=o.l;o.z=ZL[o.l];o.lc=0;o.done=false;});if(cow)cow.position.set(XC,.14,10.4);},
+  const dom=c.renderer.domElement,rc=new THREE.Raycaster(),pt=new THREE.Vector2();
+  if(dom.__waveTap)dom.removeEventListener('pointerdown',dom.__waveTap);
+  dom.__waveTap=e=>{if(!S||S.done)return;const r=dom.getBoundingClientRect();pt.set((e.clientX-r.left)/r.width*2-1,-((e.clientY-r.top)/r.height)*2+1);
+    rc.setFromCamera(pt,c.camera);let hit=null;for(const o of V){if(o.l>1)continue;if(rc.intersectObject(o.g,true).length){hit=o;break;}}
+    if(!hit){let bd=1e9;for(const o of V){if(o.l>1)continue;const d=Math.abs(wrap(o.u-S.cx));if(d<bd){bd=d;hit=o;}}}
+    if(hit){hit.tapUntil=S.t+2.3;S.tapped=(S.tapped||0)+1;}};
+  dom.addEventListener('pointerdown',dom.__waveTap);
+  return{start(){S={t:0,done:false,cx:0};V.forEach(o=>{o.tapUntil=0;});V.forEach(o=>{o.v=v0;o.hist=[];o.minV=v0;o.lane=o.l;o.z=ZL[o.l];o.lc=0;o.done=false;});if(cow)cow.position.set(XC,.14,10.4);},
   step(dt){const s=S;s.t+=dt;const n=Math.ceil(dt/.02),h=dt/n;
     for(let k=0;k<n;k++){const t=s.t;const czv=cow?zc(t):99;
       for(const o of V){const L=o.lane;let bestD=1e9,vl=v0,ll=0;
@@ -86,9 +93,10 @@ async wave(c){const {mkCar,world,values,label,setText}=c;
         if(cow&&L<2&&Math.abs(czv-ZL[L])<2.1&&t>2){const d=((XC-o.u)%LR+LR)%LR;if(d>0&&d<bestD){bestD=d;vl=0;ll=1.8;}}
         if(o===actor&&trig==='bus'&&t>2&&t<15){const d=((16-o.u)%LR+LR)%LR;if(d>0&&d<bestD){bestD=d;vl=0;ll=2;}}
         let gap=bestD-(o.len+ll)/2,a;
-        if(o===actor&&trig==='brake'&&t>2.5&&t<4.8)a=-5.5;
+        if(o.tapUntil>t)a=-5.5;
+        else if(o===actor&&trig==='brake'&&t>2.5&&t<4.8)a=-5.5;
         else{const des=3+tg*o.v;a=clamp(.9*(vl-o.v)+.35*(gap-des)*.35,-7,3);if(o.v>=v0*(o.kind==='rick'?.85:o.kind==='bus'||o.kind==='truck'?.9:1.08)&&a>0)a=0;}
-        o.hist.push(a);if(o.hist.length>45)o.hist.shift();const ad=o===actor&&trig==='brake'&&t>2.5&&t<4.8?a:(o.hist[Math.max(0,o.hist.length-1-Math.round(.6/h*.02))]||a);
+        o.hist.push(a);if(o.hist.length>45)o.hist.shift();const ad=(o.tapUntil>t)||(o===actor&&trig==='brake'&&t>2.5&&t<4.8)?a:(o.hist[Math.max(0,o.hist.length-1-Math.round(.6/h*.02))]||a);
         o.a=a;o.v=clamp(o.v+ad*h,0,v0*1.1);if(gap<.5)o.v=Math.min(o.v,vl*.85);o.u=wrap(o.u+o.v*h);o.minV=Math.min(o.minV,o.v);
         // lane changes: the rickshaw cuts in; boxed-in drivers in the outer lane squeeze into the inner one
         if(o.lc>0)o.lc-=h;
@@ -100,7 +108,7 @@ async wave(c){const {mkCar,world,values,label,setText}=c;
       if(o.l<2&&o.v<v0*.5){cxs+=o.u;cn++;}}
     if(cow){cow.position.z=zc(s.t);cow.visible=true;cow.position.y=.14;}
     s.cx+=((cn?cxs/cn:0)-s.cx)*Math.min(1,dt*.8);const cam=clamp(s.cx,-LR/2+55,LR/2-55);
-    setText(gl,jam?`${TN} - ${jam} vehicles crawling`:`${TN} - traffic still flowing`,jam>2?'rgba(200,40,30,.92)':'rgba(10,14,22,.88)');
+    setText(gl,jam?`${TN} - ${jam} vehicles crawling`:`${TN} - tap a vehicle to brake it`,jam>2?'rgba(200,40,30,.92)':'rgba(10,14,22,.88)');
     if(s.t>38)s.done=true;const mine=V.filter(o=>o.l<2),caught=mine.filter(o=>o.minV<v0*.5).length,mv=Math.min(...mine.map(o=>o.minV));
     let sp=0;mine.forEach(o=>sp+=o.v);
     return{follow:V3(cam-18,30,36),look:V3(cam,0,-1),fov:44,speed:sp/mine.length,dist:0,info:s.done?`${TN}: ${caught} of ${mine.length} vehicles on this side slowed below half speed (slowest ${(mv*3.6).toFixed(0)} km/h) at ${tg.toFixed(1)} s gaps. One careless move ripples backwards; bigger gaps and steady lanes absorb it.`:null,done:s.done};}};},
