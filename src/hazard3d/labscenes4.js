@@ -31,7 +31,7 @@ async occ(c){const {world,scene,camera,label,setText,fx,values,lab,mkCar}=c;
       if(d.belt){const bm=[beltRibbon([[.2,.58,.06],[.12,.45,-.16],[0,.28,-.24],[-.14,.08,-.22]],.085,0xff7a00),beltRibbon([[.24,.06,-.2],[.0,.04,-.26],[-.24,.06,-.2]],.085,0xff7a00)];bm.forEach(b=>dm.add(b));}}
     dm.userData.base=dm.position.clone();sg.add(dm);sg.position.x=d.x;world.add(sg);
     {sg.updateMatrixWorld(true);const rc=new THREE.Raycaster(),bx=dm.userData.base,meshes=[];cab.traverse(o=>{if(o.isMesh)meshes.push(o);});let dist=1.2;
-      for(const [dx,hy,dz] of [[0,.42,-.2],[0,.62,-.16],[-.12,.32,-.2],[.12,.32,-.2],[0,.2,-.25]]){const o=new THREE.Vector3(bx.x+dx,bx.y+hy,bx.z+dz).applyMatrix4(sg.matrixWorld);rc.set(o,new THREE.Vector3(0,0,-1).transformDirection(sg.matrixWorld));rc.far=1.2;const h=rc.intersectObjects(meshes,false)[0];if(h)dist=Math.min(dist,h.distance);}
+      for(const [dx,hy,dz] of [[0,.42,-.2],[0,.62,-.16],[-.12,.32,-.2],[.12,.32,-.2],[0,.2,-.25]]){const o=new THREE.Vector3(bx.x+dx,bx.y+hy,bx.z+dz).applyMatrix4(sg.matrixWorld);rc.set(o,new THREE.Vector3(0,0,-1).transformDirection(sg.matrixWorld));rc.far=1.2;const h=rc.intersectObjects(meshes,false)[0];if(h){dist=Math.min(dist,h.distance);if(dx===0&&hy===.42)dm.userData.hitPt=sg.worldToLocal(h.point.clone());}}
       let lo=.05,hi=1;for(let k=0;k<24;k++){const m=(lo+hi)/2;if(m+.42*Math.sin(clamp(m*1.4,0,1.05))<dist-.02)lo=m;else hi=m;}
       dm.userData.lim=lo;}
     // steering wheel / dash target for the airbag lab
@@ -62,7 +62,7 @@ async occ(c){const {world,scene,camera,label,setText,fx,values,lab,mkCar}=c;
       }
       sl.dm.position.z=sl.dm.userData.base.z-rel;sl.dm.rotation.x=-(lab==='airbag'?clamp(rel*1.5,0,.7)*.6:(lab==='childseat'?clamp(rel*1.5,0,.7):pit));if(hit&&!s.hit[i]){s.hit[i]=true;s.shake=.8;}
       if(s.u>=0){const cr=Math.max(0,-(sledZ+6.5));if(Math.abs(cr-(sl.cr||0))>.004){sl.cr=cr;sl.defo.apply(cr,s.u>=Tw);}}
-      if(sl.bag){sl.bag.position.set(0,.95,-.78);}
+      if(sl.bag){const hp=sl.dm.userData.hitPt||V3(-.38,1.06,-.5),r=sl.bag.scale.x*.3;sl.bag.scale.z=sl.bag.scale.x*.8;sl.bag.position.set(hp.x,hp.y-.15,hp.z+r*.55);}
       flash(sl.dm,hit);results.push(hit);});
     sleds.forEach((sl,i)=>{if(!sl.meter)return;const kmh=s.v0*3.6,fin=100*(1-pFatal(kmh,sl.d.belt)),pr=s.u>=0?sm(clamp(s.u/(Tw*1.6),0,1)):0;drawMeter(sl.meter,100-(100-fin)*pr,sl.d.belt);});
     const m=values.mass||values.weight||75;let txt='',info=null;const kg=lab==='childseat'?(values.weight||15):(lab==='seatbelt'?75:75);
@@ -70,7 +70,7 @@ async occ(c){const {world,scene,camera,label,setText,fx,values,lab,mkCar}=c;
     else txt=T('sc.4.35.1',[(s.v0*3.6).toFixed(0)]);setText(gl,txt,'rgba(10,14,22,.88)');gl.position.set(0,3.6,sledZ);
     if(s.u>.55||(s.u>=0&&s.u>.5))s.done=true;
     if(s.done){if(lab==='seatbelt')info=T('sc.4.37.1',[(s.v0*3.6).toFixed(0),(s.v0/Tw/G).toFixed(0),(s.v0*3.6).toFixed(0)]);else if(lab==='childseat')info=T('sc.4.37.2',[kg,(kg*s.v0/.1/1000).toFixed(1)]);else info=(values.distance||20)<25?T('sc.4.37.3',[(values.distance||20).toFixed(0)]):T('sc.4.37.4',[(values.distance||20).toFixed(0)]);}
-    const side=lab==='airbag';return{follow:(lab==='airbag'?V3(3.4,2.1,sledZ+5.4):V3(6.8,2.7,Math.max(sledZ-1.4,-8.3))),look:(lab==='airbag'?V3(0,.9,sledZ-.5):V3(0,.8,sledZ+.3)),fov:lab==='airbag'?40:38,speed:s.u<0?s.v0:0,dist:-sledZ,info,done:s.done,shake:s.shake};}};},
+    const side=lab==='airbag';return{follow:(lab==='airbag'?V3(2.7,1.45,sledZ-.1):V3(6.8,2.7,Math.max(sledZ-1.4,-8.3))),look:(lab==='airbag'?V3(-.35,1.05,sledZ-.45):V3(0,.8,sledZ+.3)),fov:lab==='airbag'?44:38,speed:s.u<0?s.v0:0,dist:-sledZ,info,done:s.done,shake:s.shake};}};},
 async helmet(c){const {world,scene,camera,label,setText,values,mkCar}=c;
   // ---- barrier (Poly Haven, CC0) tiled across the road ----
   const bar0=await loadProp('/models/props/concrete_road_barrier/concrete_road_barrier_1k.gltf',1.8,'y');
