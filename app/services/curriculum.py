@@ -285,6 +285,7 @@ class Scenario(BaseModel):
     mood: Optional[Literal["night", "rain", "fog"]] = None
     brief: str
     duration: float = Field(gt=0, le=10)
+    egoKmh: float | None = Field(default=None, ge=0, le=200)
     actors: list[Actor] = Field(min_length=1)
     hazard: str
     question: str
