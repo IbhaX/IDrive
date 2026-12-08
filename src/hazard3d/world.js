@@ -37,7 +37,7 @@ export function buildWorld(scen,{tier='high',mood='day',maxAniso=8}={}){
   /* ---- shared materials ---- */
   const asph=track(makeAsphalt(3));asph.map.repeat.set(1,1);
   const tile=track(makeRoadTile(dual?'dual':'straight',{seed:3}));
-  const roadMat=new THREE.MeshStandardMaterial({map:tile.map,bumpMap:tile.bump,bumpScale:1.4,roughnessMap:tile.rough,roughness:1,metalness:0,envMapIntensity:.9});
+  const roadMat=new THREE.MeshStandardMaterial({map:tile.map,bumpMap:tile.bump,bumpScale:1.4,roughnessMap:tile.rough,roughness:1,metalness:0,envMapIntensity:.15});
   if(wet){roadMat.roughness=mood==='rain'?.22:.5;roadMat.roughnessMap=null;roadMat.metalness=.12;roadMat.envMapIntensity=1.6;roadMat.color=new THREE.Color(0x9aa0a8);}
   track(roadMat);
   const roadMat2=roadMat.clone();roadMat2.map=makeRoadTile('straight',{seed:9}).map;roadMat2.map.wrapS=roadMat2.map.wrapT=THREE.RepeatWrapping;track(roadMat2);
@@ -83,7 +83,7 @@ export function buildWorld(scen,{tier='high',mood='day',maxAniso=8}={}){
 
   /* ---- junction side road ---- */
   if(junction){
-    const sd=new THREE.Mesh(new THREE.PlaneGeometry(200,jz1-jz0),new THREE.MeshStandardMaterial({map:asph.map.clone(),bumpMap:asph.bump.clone(),bumpScale:1.2,roughness:wet?.25:.9,envMapIntensity:.9}));sd.material.map.repeat.set(40,1.2);sd.material.map.needsUpdate=true;sd.material.bumpMap.repeat.set(40,1.2);sd.rotation.x=-Math.PI/2;sd.position.set(-ROAD-100,.002,(jz0+jz1)/2);sd.receiveShadow=true;root.add(sd);
+    const sd=new THREE.Mesh(new THREE.PlaneGeometry(200,jz1-jz0),new THREE.MeshStandardMaterial({map:asph.map.clone(),bumpMap:asph.bump.clone(),bumpScale:1.2,roughness:wet?.25:.9,envMapIntensity:(wet?.9:.12)}));sd.material.map.repeat.set(40,1.2);sd.material.map.needsUpdate=true;sd.material.bumpMap.repeat.set(40,1.2);sd.rotation.x=-Math.PI/2;sd.position.set(-ROAD-100,.002,(jz0+jz1)/2);sd.receiveShadow=true;root.add(sd);
     const white=new THREE.MeshStandardMaterial({color:0xefece0,roughness:.7});
     for(let x=-200;x<-6;x+=4){const d=new THREE.Mesh(new THREE.PlaneGeometry(2.4,.14),white);d.rotation.x=-Math.PI/2;d.position.set(x+1.2-ROAD,.006,(jz0+jz1)/2);root.add(d);}
     for(let z=jz0+.2;z<jz1-.2;z+=.9){[.42,.67].forEach(o=>{const d=new THREE.Mesh(new THREE.PlaneGeometry(.18,.5),white);d.rotation.x=-Math.PI/2;d.position.set(-ROAD-o+.1,.006,z+.25);root.add(d);});}

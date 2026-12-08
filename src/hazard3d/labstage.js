@@ -20,7 +20,7 @@ export async function mountLab(canvas,{lab='stopping',values={},onFrame}={}){
   const renderer=new THREE.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'});
   renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.05;renderer.outputColorSpace=THREE.SRGBColorSpace;
   renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
-  const scene=new THREE.Scene();const camera=new THREE.PerspectiveCamera(38,16/9,.1,900);
+  const scene=new THREE.Scene();const camera=new THREE.PerspectiveCamera(38,16/9,.1,4000);
   const studio=fam==='hero'||(fam==='scene'&&STUDIO_SCENES.has(kind));let nightFlag=false,hdrTex=null;
   scene.background=new THREE.Color(studio?0x1b2433:0x9db4cc);scene.fog=studio?new THREE.Fog(0x1b2433,30,90):new THREE.Fog(0xb4c4d4,70,420);
   new RGBELoader().load('/hdri/day.hdr',t=>{t.mapping=THREE.EquirectangularReflectionMapping;const p=new THREE.PMREMGenerator(renderer);const env=p.fromEquirectangular(t).texture;hdrTex=t;scene.environment=env;if(!studio&&!nightFlag){scene.background=t;scene.backgroundBlurriness=.02;scene.fog=new THREE.Fog(0xa9bccd,120,520);}scene.environmentIntensity=studio?1.1:1;p.dispose();});
@@ -28,7 +28,7 @@ export async function mountLab(canvas,{lab='stopping',values={},onFrame}={}){
   const rim=new THREE.DirectionalLight(0x8fb4ff,studio?1.6:.4);rim.position.set(20,10,-18);scene.add(rim);
   const hemi=new THREE.HemisphereLight(0xdfe9ff,0x40372b,.35);scene.add(hemi);
   const TL=new THREE.TextureLoader();const tex=(n,rx,ry,srgb)=>{const t=TL.load('/tex/'+n+'.jpg');t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(rx,ry);t.anisotropy=8;if(srgb)t.colorSpace=THREE.SRGBColorSpace;return t;};
-  const asphalt=(rx,ry)=>new THREE.MeshStandardMaterial({map:tex('asphalt_02_diff',rx,ry,true),normalMap:tex('asphalt_02_nor_gl',rx,ry),roughnessMap:tex('asphalt_02_rough',rx,ry),color:0xb8b8b8,roughness:1,envMapIntensity:.2});
+  const asphalt=(rx,ry)=>new THREE.MeshStandardMaterial({map:tex('asphalt_02_diff',rx,ry,true),normalMap:tex('asphalt_02_nor_gl',rx,ry),color:0xb8b8b8,roughness:.95,metalness:0,envMapIntensity:.05});
   const world=new THREE.Group();scene.add(world);
   const addMesh=(g,m,x,y,z,rx=-Math.PI/2)=>{const o=new THREE.Mesh(g,m);o.position.set(x,y,z);o.rotation.x=rx;o.receiveShadow=true;world.add(o);return o;};
   let car;if(lab==='bikebrake'){car=bikeWithRider('#b91c1c');}else{try{car=await carFromGLB('suv','#b3121b');}catch(e){car=buildCarFallback('#b3121b');}}
@@ -38,9 +38,9 @@ export async function mountLab(canvas,{lab='stopping',values={},onFrame}={}){
   let roadZ0=0,roadLen=360,skidInst=null,zones=null,marks=null,hazard=null,ring=null,P={};
   function buildBrake(){
     addMesh(new THREE.PlaneGeometry(9.4,roadLen),asphalt(2.4,roadLen/3.2),0,0,-roadLen/2+40);
-    const gm=new THREE.MeshStandardMaterial({map:tex('leafy_grass_diff',260,260,true),normalMap:tex('leafy_grass_nor_gl',260,260),roughnessMap:tex('leafy_grass_rough',260,260),color:0xe6ffd0,roughness:1,envMapIntensity:0});
-    addMesh(new THREE.PlaneGeometry(1400,1400),gm,0,-.02,-roadLen/2+40);
-    const kb=new THREE.MeshStandardMaterial({map:tex('concrete_pavement_02_diff',1,roadLen/3,true),normalMap:tex('concrete_pavement_02_nor_gl',1,roadLen/3),roughness:.9,color:0xd0d0d0});
+    const gm=new THREE.MeshLambertMaterial({map:tex('leafy_grass_diff',1114,1114,true),color:0xa9cf93});
+    addMesh(new THREE.PlaneGeometry(6000,6000),gm,0,-.02,-roadLen/2+40);
+    const kb=new THREE.MeshStandardMaterial({map:tex('concrete_pavement_02_diff',1,roadLen/3,true),normalMap:tex('concrete_pavement_02_nor_gl',1,roadLen/3),roughness:.95,metalness:0,envMapIntensity:.05,color:0xd0d0d0});
     for(const sx of[-1,1]){const k=new THREE.Mesh(new THREE.BoxGeometry(.5,.16,roadLen),kb);k.position.set(sx*4.95,.08,-roadLen/2+40);k.receiveShadow=true;k.castShadow=true;world.add(k);}
     const c=document.createElement('canvas');c.width=64;c.height=1024;const x=c.getContext('2d');x.clearRect(0,0,64,1024);x.fillStyle='#f4f0dc';for(let y=0;y<1024;y+=128)x.fillRect(28,y,8,64);x.fillRect(2,0,5,1024);x.fillRect(57,0,5,1024);
     const mt=new THREE.CanvasTexture(c);mt.wrapS=mt.wrapT=THREE.RepeatWrapping;mt.repeat.set(1,roadLen/16);mt.colorSpace=THREE.SRGBColorSpace;mt.anisotropy=8;
@@ -59,7 +59,7 @@ export async function mountLab(canvas,{lab='stopping',values={},onFrame}={}){
   }
   function buildCorner(){
     const R=clamp(values.radius||60,18,140);P.R=R;
-    addMesh(new THREE.PlaneGeometry(500,500),new THREE.MeshStandardMaterial({map:tex('leafy_grass_diff',90,90,true),normalMap:tex('leafy_grass_nor_gl',90,90),roughnessMap:tex('leafy_grass_rough',90,90),color:0xe6ffd0,roughness:1,envMapIntensity:0}),0,-.02,0);
+    addMesh(new THREE.PlaneGeometry(6000,6000),new THREE.MeshLambertMaterial({map:tex('leafy_grass_diff',1080,1080,true),color:0xa9cf93}),0,-.02,0);
     const am=asphalt(R/2,1.2);[am.map,am.normalMap,am.roughnessMap].forEach(t=>t&&t.repeat.set(1,1));am.normalMap=null;am.roughnessMap=null;am.roughness=.95;am.metalness=0;const rg=new THREE.Mesh(new THREE.RingGeometry(R-4.6,R+4.6,160,1),am);rg.rotation.x=-Math.PI/2;rg.position.y=0;rg.receiveShadow=true;
     // remap ring UVs to run around the circumference
     const uv=rg.geometry.attributes.uv,pos=rg.geometry.attributes.position;for(let i=0;i<uv.count;i++){const a=Math.atan2(pos.getY(i),pos.getX(i));const r=Math.hypot(pos.getX(i),pos.getY(i));uv.setXY(i,(a+Math.PI)/(2*Math.PI)*(R/1.2),(r-(R-4.6))/9.2*2.4);}world.add(rg);
