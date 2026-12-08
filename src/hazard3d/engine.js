@@ -292,10 +292,19 @@ export async function mount(canvas,scen,state,opts={}){
   function startOutcome(m){
     if(crash.active||crash.done)return;
     crash.power=clamp(m.power||1,.6,1.6);crash.active=true;crash.t=0;crash.hit=false;crash.rearEnd=false;crash.horned=false;
-    const v0=PH.speed>0?PH.speed/3.6:Math.max(9,spd*BASE_MS,Math.max(8,(opts.baseKmh||40)/3.6));
+    const v0=PH.speed>0?PH.speed/3.6:scen.egoKmh!=null?scen.egoKmh/3.6:Math.max(9,spd*BASE_MS,Math.max(8,(opts.baseKmh||40)/3.6));
     const ahead=actors.filter(o=>o.kind!=='ball'&&o.Z<ego.Z-.5&&Math.abs(o.X-ego.X)<2.4).sort((a,b)=>b.Z-a.Z)[0]||null;
-    const out={react:PH.react,age:0,steer:(m.steer||0)*PH.steer,brake:clamp(m.brake==null?.2:m.brake,0,1),safe:!!m.safe,v:v0,psi:0,lat0:ego.X,still:0,dec:0};
-    if(out.safe){const gap=ahead?Math.max(4,ego.Z-ahead.Z-FOOT.ego[0]-(FOOT[ahead.kind]||FOOT.car)[0]*(ahead.ls||1)*(ahead.sc||1)-2):70;out.dec=clamp(v0*v0/(2*gap),3,9);}
+    const out={latMax:m.nudge?1.1:2.9,react:PH.react,age:0,steer:(m.steer||0)*PH.steer,brake:clamp(m.brake==null?.2:m.brake,0,1),safe:!!m.safe,v:v0,psi:0,lat0:ego.X,still:0,dec:0};
+    if(out.safe){
+      // nearest thing the driver must stop for: anything already in the lane ahead, or about to enter it
+      let gap=70;const cands=[];
+      actors.forEach(o=>{if(o.kind==='ball')return;const pts=[[o.X,o.Z]];if(o.a&&o.a.then&&o.a.then.length===2)pts.push([WX(o.a.then[0]),WZ(o.a.then[1])]);if(o.a&&o.a.tx!=null)pts.push([WX(o.a.tx),WZ(o.a.ty)]);
+        pts.forEach(([x,z])=>{if(Math.abs(x-ego.X)<2.6&&z<ego.Z-.5)cands.push({o,z});});});
+      if(cands.length){const c=cands.sort((a,b)=>b.z-a.z)[0];gap=Math.max(3,ego.Z-c.z-FOOT.ego[0]-(FOOT[c.o.kind]||FOOT.car)[0]*(c.o.ls||1)*(c.o.sc||1)-2);}
+      const dmax=9.81*PH.grip*PH.brake*.92;
+      // a competent driver was following at a speed they could stop from; user-edited physics is honoured as set
+      if(PH.speed===0&&PH.grip===1&&PH.react===0&&PH.brake===1){out.v=Math.max(6,Math.min(out.v,Math.sqrt(2*dmax*Math.max(gap-1.5,2))));}
+      out.dec=clamp(out.v*out.v/(2*gap),3,dmax);}
     else out.dec=out.brake*8.5;
     out.dec=Math.min(out.dec*PH.brake,PH.grip*9.81*PH.brake*.92);
     crash.out=out;crash.target=ahead||hazardActor();
@@ -319,7 +328,7 @@ export async function mount(canvas,scen,state,opts={}){
       // longitudinal: friction-limited braking
       out.age+=dt;out.v=Math.max(0,out.v-(out.age<out.react?0:out.dec)*dt);
       // lateral: lane change towards the chosen side, then straighten (yaw rate limited by tyre grip)
-      const lat=ego.X-out.lat0;const want=out.steer?(Math.abs(lat)<2.9?out.steer*.24:0):0;
+      const lat=ego.X-out.lat0;const want=out.steer?(Math.abs(lat)<out.latMax?out.steer*.24:0):0;
       const maxRate=Math.min(1.2,5.5/Math.max(4,out.v))*Math.max(.25,PH.grip);out.psi+=clamp(want-out.psi,-maxRate*dt,maxRate*dt);
       ego.Y=out.psi;ego.vx=Math.sin(out.psi)*out.v;ego.vz=-Math.cos(out.psi)*out.v;
       ego.pitch=lerp(ego.pitch,-.02-out.dec*.0045,Math.min(1,dt*6));
@@ -346,7 +355,7 @@ export async function mount(canvas,scen,state,opts={}){
     let T=hz&&hz.Z<ego.Z-.5?hz:null;
     if(!T){T=ahead.sort((a,b)=>Math.hypot(a.X-ego.X,a.Z-ego.Z)-Math.hypot(b.X-ego.X,b.Z-ego.Z))[0]||null;}
     crash.active=true;crash.t=0;crash.hit=false;crash.rearEnd=false;
-    const v0=PH.speed>0?PH.speed/3.6:Math.max(9,spd*BASE_MS,Math.max(8,(opts.baseKmh||40)/3.6));
+    const v0=PH.speed>0?PH.speed/3.6:scen.egoKmh!=null?scen.egoKmh/3.6:Math.max(9,spd*BASE_MS,Math.max(8,(opts.baseKmh||40)/3.6));
     crash.v0=v0;
     if(T){crash.target=T;const D=Math.hypot(T.X-ego.X,T.Z-ego.Z)-(FOOT.ego[0]+(FOOT[T.kind]||FOOT.car)[0]*(T.ls||1)*(T.sc||1));
       const vmin=4.5+3.5*crash.power;crash.decel=clamp((v0*v0-vmin*vmin)/(2*Math.max(4,D)),1,8);crash.heading=0;
@@ -641,7 +650,7 @@ export async function mount(canvas,scen,state,opts={}){
     dtAvg=lerp(dtAvg,dtReal*1000,.05);
     if(hdPR&&frameCount%45===0&&dtAvg>28&&hdPR>1.25){hdPR=Math.max(1.25,hdPR*.85);size.w=0;resize();buildComposer();}
     if(frameCount===150&&dtAvg>32&&!downgraded&&tier!=='low'){downgraded=true;tier=tier==='high'?'mid':'low';T={...TIERS[tier]};renderer.shadowMap.enabled=T.shadow>0;sun.castShadow=T.shadow>0;renderer.setPixelRatio(Math.min(T.pr,devicePixelRatio||1));size.w=0;resize();if(!T.post)composer=null;else buildComposer();}
-    const dt=dtReal*timeScale;time+=dt;
+    const dt=dtReal*timeScale;time+=dt;state.ts=timeScale;
     if(spd!==spdTo){const k=Math.min(1,dtReal*spdRate);spd+=(spdTo-spd)*k;if(Math.abs(spd-spdTo)<.004)spd=spdTo;}
     if((crossing3||hasAnch)&&!crash.active){const cap=Math.sqrt(2*4.5*Math.max(0,CZ_MAX-czShift))/BASE_MS;if(spd>cap)spd=cap;czShift=Math.min(CZ_MAX,czShift+spd*BASE_MS*dt);if(crossing3)world.cross.position.z=czShift;}
     if(!crash.active){scroll+=spd*BASE_MS*dt;world.update(scroll);}
@@ -649,6 +658,16 @@ export async function mount(canvas,scen,state,opts={}){
     updateActors(dt);
     if(crash.active)stepCrash(dt);
     applyActors(dt);
+    if(crash.active&&opts.onGap){let mg=1e9;for(const o of actors){if(o.kind==='ball')continue;const d=Math.hypot(o.X-ego.X,o.Z-ego.Z)-(FOOT.ego[1]+(FOOT[o.kind]||FOOT.car)[1]*(o.sc||1))*.9;if(d<mg)mg=d;}if(!(crash.minGap<=mg)){crash.minGap=Math.max(0,mg);opts.onGap(crash.minGap);}}
+    if(opts.audit){const T=tel;tel.frames++;if(frameCount>40)tel.maxDt=Math.max(tel.maxDt,dtReal*1000);
+      const all=actors.concat([ego]);
+      for(const o of all){if(!isFinite(o.X)||!isFinite(o.Z)||!isFinite(o.Y)){tel.nan=true;continue;}
+        const gy=o.group?o.group.position.y:0;tel.maxY=Math.max(tel.maxY,gy);
+        const sp=Math.hypot(o.vx||0,o.vz||0);if(o!==ego||crash.active)tel.maxV=Math.max(tel.maxV,sp);
+        if(Math.abs(o.X-EGO.x)>16)tel.off.add(o.id);}
+      if(crash.active){const sp=Math.hypot(ego.vx||0,ego.vz||0);if(tel.lastEv!=null){const a=Math.abs(sp-tel.lastEv)/Math.max(dt,1e-3);if(a>tel.maxAcc&&!crash.hit)tel.maxAcc=a;}tel.lastEv=sp;tel.egoV=sp;tel.egoXmin=Math.min(tel.egoXmin,ego.X);tel.egoXmax=Math.max(tel.egoXmax,ego.X);}
+      if(crash.done||crash.hit){for(let i=0;i<all.length;i++)for(let j=i+1;j<all.length;j++){const a=all[i],b=all[j];if(a.kind==='ball'||b.kind==='ball')continue;const ra=((FOOT[a.kind]||FOOT.car)[1]*(a.sc||1)),rb=((FOOT[b.kind]||FOOT.car)[1]*(b.sc||1));const d=Math.hypot(a.X-b.X,a.Z-b.Z);if(d<(ra+rb)*.55)tel.pen++;}}
+      tel.impacts=crash.events;tel.done=crash.done;tel.hit=crash.hit;tel.t=crash.t;}
     // sun/shadow follows the action
     sun.position.set(ego.X+sunOff.x,sunOff.y,ego.Z+sunOff.z);sun.target.position.set(ego.X,0,ego.Z-8);sun.target.updateMatrixWorld();
     if(night&&stars)stars.position.set(camera.position.x,0,camera.position.z);
@@ -684,7 +703,9 @@ export async function mount(canvas,scen,state,opts={}){
   /* ---------- API ---------- */
   setShot('establish',0);
   raf=requestAnimationFrame(frame);
+  const tel={frames:0,maxDt:0,maxY:0,maxV:0,nan:false,off:new Set(),maxAcc:0,lastEv:null,egoV:0,egoXmin:1e9,egoXmax:-1e9,pen:0,impacts:0,done:false,hit:false,t:0};
   const api={
+    get tel(){return {...tel,gap:crash.minGap,off:[...tel.off],health:[...health.values()].map(h=>({name:h.name,surv:+h.surv.toFixed(2),kmh:Math.round(h.kmh)}))};},
     view(k){if(k===camKey)return;camKey=k==='top'?'top':'drive';setShot(camKey==='top'?'top':(phaseShot(phase)),1.0);},
     get viewKey(){return camKey;},
     speed(v,secs=.5){if(crash.active)return;spdTo=v;spdRate=secs>0?3/secs:1000;if(secs<=0)spd=v;},
@@ -712,7 +733,7 @@ export async function mount(canvas,scen,state,opts={}){
   function phaseShot(p){return p==='watch'?'chase':p==='spot'?'spot':p==='choose'?'choose':p==='result'?'hero':p==='intro'?'establish':'chase';}
   function resetCrash(){
     if(!crash.active&&!crash.done&&!crash.hit)return;
-    crash.active=false;crash.done=false;crash.hit=false;crash.t=0;crash.tImpact=-1;crash.target=null;crash.shot2=crash.shot3=false;crash.settledSince=0;crash.horned=false;
+    crash.active=false;crash.done=false;crash.hit=false;crash.t=0;crash.tImpact=-1;crash.target=null;crash.shot2=crash.shot3=false;crash.settledSince=0;crash.horned=false;crash.minGap=1e9;
     crash.out=null;outViz.visible=false;trailN=0;trailGeo.setDrawRange(0,0);if(hdPR){hdPR=0;size.w=0;resize();buildComposer();}
     dyn.clear();timeScale=1;spd=spdTo=0;sound.skid(false);
     smoke.clear();glow.clear();glassFx.clear();debrisFx.clear();skidMesh.count=0;skidN=0;

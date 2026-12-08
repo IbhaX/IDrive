@@ -1906,7 +1906,8 @@
   "videos": {
    "youtube": "https://www.youtube.com/results?search_query=India+road+safety+Moving+off+at+a+green+light+Signal+junction.+Your+light+has+just+turned+green.",
    "dailymotion": "https://www.dailymotion.com/search/India%20road%20safety%20Moving%20off%20at%20a%20green%20light%20Signal%20junction.%20Your%20light%20has%20just%20turned%20green./videos"
-  }
+  },
+  "egoKmh": 0
  },
  {
   "id": "amber-light",
