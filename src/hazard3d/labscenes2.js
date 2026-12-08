@@ -74,18 +74,47 @@ async blind(c){const {world,rig,car,values,setText,label}=c;
     return{follow:V3(EX+7.5,5.2,eyeZ+13.5),look:V3(EX+1.2,.3,eyeZ+4.5),fov:52,speed:s.v,dist:sE,info:s.done?T('sc.bs.end',[s.hid.toFixed(1),bl.toFixed(1)]):null,done:s.done};}};},
 // ---------------------------------------------------------------- truck blind zones
 async truck(c){const {mkCar,world,values,setText,label}=c;const t=buildTruck('#2b6cb0');world.add(t.group);const bb=new THREE.Box3().setFromObject(t.group),L=bb.max.z-bb.min.z,Wd=bb.max.x-bb.min.x,zc=(bb.max.z+bb.min.z)/2;const k=await mkCar('#e5e7eb','sedan');world.add(k.group);const KL=4.45,KW=1.85;
-  const rear=Math.max(8,(values.distance||10)*1.6);const zs=[slab(Wd+.4,4,0xff3030,0,-L/2-2.1,.04,.3),slab(3,L*.9,0xff9a30,-Wd/2-1.5,0,.04,.3),slab(1.4,L*.5,0xffd030,Wd/2+.7,-L*.1,.04,.26),slab(Wd+.4,rear,0xff3030,0,L/2+rear/2,.04,.3)];zs.forEach(z=>world.add(z));const gl=label('',{w:460,h:64,fs:25});world.add(gl);let S;
-  return{start(){S={t:0,done:false,sT:0};},
-  step(dt){const s=S;s.t+=dt;s.sT+=11*dt;t.group.position.set(0,0,-s.sT);zs.forEach((z,i)=>{const b=[[0,-L/2-2.1],[-Wd/2-1.5,0],[Wd/2+.7,-L*.1],[0,L/2+rear/2]][i];z.position.set(b[0],.04,-s.sT+b[1]);});
-    const T=s.t,rd=Math.max(6,values.distance||10),beh=L/2+KL/2+.8;let rel,x;
-    if(T<4){rel=lerp(beh+rd,beh+1.2,sm(T/4));x=0;}
-    else if(T<6){const u=sm((T-4)/2);rel=beh+1.2;x=lerp(0,-(Wd/2+KW/2+1.1),u);}
-    else if(T<13){const u=sm((T-6)/7);rel=lerp(beh+1.2,-(beh+1.2),u);x=-(Wd/2+KW/2+1.1);}
-    else if(T<15){const u=sm((T-13)/2);rel=-(beh+1.2);x=lerp(-(Wd/2+KW/2+1.1),0,u);}else{rel=-(beh+1.2);x=0;}
-    const px=k.group.userData.px??x;const dxs=(x-px)/Math.max(dt,1e-3);k.group.userData.px=x;k.group.rotation.y=clamp(-dxs*.06,-.3,.3);
-    k.group.position.set(x,0,-s.sT+rel);const inRear=Math.abs(x)<.9&&rel>0,inSide=x<-1&&Math.abs(rel)<L*.55,inFront=Math.abs(x)<.9&&rel<0,hidden=(inRear&&rel-KL/2<L/2+rear)||inSide||(inFront&&-rel-KL/2<L/2+4);
-    gl.position.set(x+1.5,3.6,-s.sT+rel);setText(gl,hidden?T('sc.2.62.1'):T('sc.2.62.2'),'rgba(0,0,0,.0)');setText(gl,hidden?T('sc.2.62.3'):T('sc.2.62.4'),hidden?'rgba(200,40,30,.92)':'rgba(20,120,60,.9)');if(T>17)s.done=true;
-    return{follow:V3(9,9,-s.sT+8),look:V3(-1,0,-s.sT),fov:50,speed:11,dist:s.sT,info:s.done?T('sc.2.63.1',[rear.toFixed(0)]):null,done:s.done};}};},
+  const rear=Math.max(8,(values.distance||10)*1.6);const zs=[slab(Wd+.4,4,0xff3030,0,-L/2-2.1,.04,.3),slab(3,L*.9,0xff9a30,-Wd/2-1.5,0,.04,.3),slab(1.4,L*.5,0xffd030,Wd/2+.7,-L*.1,.04,.26),slab(Wd+.4,rear,0xff3030,0,L/2+rear/2,.04,.3)];zs.forEach(z=>world.add(z));const gl=label('',{w:460,h:64,fs:25});world.add(gl);
+  // driver's eye, mirror position and the visible sight-lines (green = seen, fades where the body blocks the view)
+  const cabZ=-3.2,eye=V3(-.6,2.7,cabZ-.2),mir=V3(-Wd/2-.35,2.3,cabZ-.9);
+  const cone=new THREE.Mesh(new THREE.PlaneGeometry(1,1),new THREE.MeshBasicMaterial({color:0x35d07f,transparent:true,opacity:.22,depthWrite:false,side:THREE.DoubleSide}));cone.rotation.x=-Math.PI/2;cone.renderOrder=3;world.add(cone);
+  // flashing indicator on the driver's side
+  const ind=new THREE.Mesh(new THREE.BoxGeometry(.08,.16,.3),new THREE.MeshBasicMaterial({color:0xffa31a}));ind.position.set(-Wd/2-.02,1.1,-4.0);t.group.add(ind);
+  const il=new THREE.PointLight(0xffa31a,0,5);il.position.set(-Wd/2-.3,1.1,-4.0);t.group.add(il);
+  // exhaust smoke
+  const NS=60,sg=new THREE.BufferGeometry(),sp=new Float32Array(NS*3),sa=[];for(let i=0;i<NS;i++){sa.push({age:Math.random()*2,x:0,y:0,z:0});sp[i*3+1]=-50;}sg.setAttribute('position',new THREE.BufferAttribute(sp,3));
+  const cv=document.createElement('canvas');cv.width=cv.height=64;{const x=cv.getContext('2d'),g=x.createRadialGradient(32,32,2,32,32,30);g.addColorStop(0,'rgba(255,255,255,.9)');g.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=g;x.fillRect(0,0,64,64);}const sm2=new THREE.Points(sg,new THREE.PointsMaterial({color:0x9a9fa5,size:.9,map:new THREE.CanvasTexture(cv),alphaTest:.01,transparent:true,opacity:.22,depthWrite:false,sizeAttenuation:true}));sm2.frustumCulled=false;world.add(sm2);
+  let S;
+  return{start(){S={t:0,done:false,sT:0,pitch:0,prevV:0,ph:0};k.group.userData.px=null;},
+  step(dt){const s=S;s.t+=dt;const Tt=s.t;
+    // truck speed: pulls away, eases to a steady 11 m/s, small throttle surges
+    const v=11*Math.min(1,.25+Tt*.4);const acc=(v-s.prevV)/Math.max(dt,1e-3);s.prevV=v;s.pitch+=((-clamp(acc*.004,-.02,.02))-s.pitch)*Math.min(1,dt*4);
+    const ds=v*dt;s.sT+=ds;
+    t.group.position.set(0,Math.sin(Tt*9)*.004,-s.sT);t.group.rotation.x=s.pitch+Math.sin(Tt*2.1)*.002;t.group.rotation.z=Math.sin(Tt*1.3)*.003;
+    t.wheels.forEach(w=>{w.mesh.rotation.x-=ds/(w.r||.5);});
+    const blink=(Math.floor(Tt*2.6)%2===0)&&Tt>3.4&&Tt<14;ind.visible=blink;il.intensity=blink?1.8:0;
+    zs.forEach((z,i)=>{const b=[[0,-L/2-2.1],[-Wd/2-1.5,0],[Wd/2+.7,-L*.1],[0,L/2+rear/2]][i];z.position.set(b[0],.04,-s.sT+b[1]);z.material.opacity=.26+Math.sin(Tt*3+i)*.05;});
+    const rd=Math.max(6,values.distance||10),beh=L/2+KL/2+.8;let rel,x;
+    if(Tt<4){rel=lerp(beh+rd,beh+1.2,sm(Tt/4));x=0;}
+    else if(Tt<6){const u=sm((Tt-4)/2);rel=beh+1.2;x=lerp(0,-(Wd/2+KW/2+1.1),u);}
+    else if(Tt<13){const u=sm((Tt-6)/7);rel=lerp(beh+1.2,-(beh+1.2),u);x=-(Wd/2+KW/2+1.1);}
+    else if(Tt<15){const u=sm((Tt-13)/2);rel=-(beh+1.2);x=lerp(-(Wd/2+KW/2+1.1),0,u);}else{rel=-(beh+1.2);x=0;}
+    const px=k.group.userData.px??x;const dxs=(x-px)/Math.max(dt,1e-3);k.group.userData.px=x;
+    const crel=(rel-(s.prel??rel))/Math.max(dt,1e-3);s.prel=rel;
+    k.group.rotation.y=clamp(-dxs*.06,-.3,.3);k.group.rotation.x=clamp(-crel*.0008,-.03,.03);k.group.rotation.z=clamp(dxs*.01,-.04,.04);
+    k.group.position.set(x,0,-s.sT+rel);
+    const inRear=Math.abs(x)<.9&&rel>0,inSide=x<-1&&Math.abs(rel)<L*.55,inFront=Math.abs(x)<.9&&rel<0,hidden=(inRear&&rel-KL/2<L/2+rear)||inSide||(inFront&&-rel-KL/2<L/2+4);
+    // sight-line from the driver's mirror to the car
+    const tx=x,tz=-s.sT+rel;const mx=t.group.position.x+mir.x,mz=-s.sT+mir.z;const dx=tx-mx,dz=tz-mz,len=Math.hypot(dx,dz);cone.visible=true;cone.scale.set(.35,len,1);cone.position.set((mx+tx)/2,.06,(mz+tz)/2);cone.rotation.z=-Math.atan2(dx,-dz)*-1;cone.rotation.z=Math.atan2(dx,-dz)*-1;cone.material.color.set(hidden?0xff3b30:0x35d07f);cone.material.opacity=hidden?.1:.3;
+    // exhaust
+    const ex=t.group.position;sa.forEach((p,i)=>{p.age+=dt;if(p.age>2){p.age=0;p.x=Wd/2-.4+(Math.random()-.5)*.1;p.y=2.7;p.z=-s.sT-2.2;p.vx=(Math.random()-.5)*.4;p.vy=.5+Math.random()*.4;p.vz=0;}p.x+=(p.vx||0)*dt;p.y+=(p.vy||0)*dt;p.z+=(p.vz||0)*dt+0;sp[i*3]=p.x;sp[i*3+1]=p.y;sp[i*3+2]=p.z+(p.age*v*.02);});sg.attributes.position.needsUpdate=true;
+    gl.position.set(x+1.5,3.6,-s.sT+rel);setText(gl,hidden?T('sc.2.62.3'):T('sc.2.62.4'),hidden?'rgba(200,40,30,.92)':'rgba(20,120,60,.9)');if(Tt>17)s.done=true;
+    // cinematic camera: high overview -> low side -> driver-eye view
+    let cf,lk,fv=50;const zc2=-s.sT;
+    if(Tt<5){const u=Tt/5;cf=V3(lerp(11,8,u),lerp(10,6,u),zc2+lerp(12,10,u));lk=V3(-1,.8,zc2+2);}
+    else if(Tt<13){const u=sm((Tt-5)/8);cf=V3(lerp(8,-8,u),lerp(6,4.2,u),zc2+lerp(10,6,u));lk=V3(-1.4,1,tz+ -0);fv=48;}
+    else{const u=sm((Tt-13)/4);cf=V3(lerp(-8,7,u),lerp(4.2,7,u),zc2+lerp(6,12,u));lk=V3(0,.8,zc2+2);}
+    return{follow:cf,look:lk,fov:fv,speed:v,dist:s.sT,info:s.done?T('sc.2.63.1',[rear.toFixed(0)]):null,done:s.done};}};},
 // ---------------------------------------------------------------- door zone
 async door(c){const {mkCar,world,fx,values,setText,label}=c;const pk=await mkCar('#2e7d32','sedan');pk.group.position.set(-3.3,0,-44);world.add(pk.group);const cy=buildCycle('#e0a010');world.add(cy.group);
   const hin=new THREE.Group();hin.position.set(-3.3+.92,.55,-44+.2);const dm=new THREE.Mesh(new THREE.BoxGeometry(.06,.9,1.1),new THREE.MeshPhysicalMaterial({color:'#2e7d32',roughness:.3,metalness:.4,clearcoat:.8}));dm.position.set(.03,.0,-.55);dm.castShadow=true;hin.add(dm);world.add(hin);
