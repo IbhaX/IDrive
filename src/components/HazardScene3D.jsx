@@ -65,9 +65,43 @@ function SurvivalHud({injury,language}){
     </div>
   </div>;
 }
+
+const HEALTH_ICON={cow:'🐄',dog:'🐕'};
+function HealthRow({h,show}){
+  const target=show?Math.round(h.surv*100):100;const [shown,setShown]=useState(100);
+  useEffect(()=>{let raf=0;const from=shown,t0=performance.now();const tick=n=>{const k=Math.min(1,(n-t0)/1400);const e=1-Math.pow(1-k,3);setShown(Math.round(from+(target-from)*e));if(k<1)raf=requestAnimationFrame(tick);};raf=requestAnimationFrame(tick);return()=>cancelAnimationFrame(raf);},[target]);
+  const risk=1-shown/100;const dead=shown<5;
+  const label=dead?'Not survivable':shown>=95?'No serious injury':shown>=75?'Minor injury':shown>=50?'Serious injury':shown>=25?'Critical':'Life-threatening';
+  const z={head:risk*.85,chest:risk,abd:risk*.8,legs:Math.min(1,risk*1.1)};
+  return <div className={`health-row${dead?' dead':''}`}>
+    {HEALTH_ICON[h.kind]?<span className="health-emoji">{HEALTH_ICON[h.kind]}</span>:<svg viewBox="0 0 80 190" className="health-dummy" aria-hidden="true"><circle cx="40" cy="14" r="11" fill={zoneColor(z.head)}/><path d="M16 36 Q40 28 64 36 L60 86 L20 86 Z" fill={zoneColor(z.chest)}/><rect x="20" y="86" width="40" height="24" rx="4" fill={zoneColor(z.abd)}/><rect x="21" y="110" width="17" height="74" rx="7" fill={zoneColor(z.legs)}/><rect x="42" y="110" width="17" height="74" rx="7" fill={zoneColor(z.legs)}/><rect x="4" y="38" width="12" height="62" rx="6" fill={zoneColor(z.chest*.7)}/><rect x="64" y="38" width="12" height="62" rx="6" fill={zoneColor(z.chest*.7)}/></svg>}
+    <div className="health-main"><div className="health-top"><b>{h.name}</b><strong style={{color:zoneColor(risk)}}>{shown}%</strong></div>
+      <div className="survival-bar"><i style={{width:`${shown}%`,background:zoneColor(risk)}}/></div>
+      <span className="health-label">{show?label:'Healthy'}{show&&h.hit?` · hit at ${Math.round(h.kmh)} km/h`:''}</span></div>
+  </div>;
+}
+function HealthPanel({list,show}){return <div className="health-panel" role="status" aria-live="polite"><span className="health-title">Survival · 100% healthy, 0% no chance</span>{list.map(h=><HealthRow key={h.id} h={h} show={show}/>)}</div>;}
+
+const GRIP=[['Dry',1],['Damp',.75],['Wet',.55],['Gravel',.45],['Icy',.18]];
+function PhysicsPanel({phys,setPhys,baseKmh}){
+  const set=(k,v)=>setPhys(p=>({...p,[k]:v}));
+  const Row=({k,label,min,max,step,unit,fmt})=><label className="phys-row"><span>{label}</span><input type="range" min={min} max={max} step={step} value={phys[k]} onChange={e=>set(k,Number(e.target.value))}/><b>{fmt?fmt(phys[k]):phys[k]}{unit}</b></label>;
+  return <details className="phys-panel"><summary>Physics settings <small>(applies to the next outcome - press Try again)</small></summary>
+    <Row k="speed" label="Impact approach speed" min={0} max={130} step={5} unit=" km/h" fmt={v=>v?v:`${baseKmh||40} (scenario)`}/>
+    <div className="phys-row"><span>Road surface</span><div className="phys-chips">{GRIP.map(([n,g])=><button key={n} type="button" className={Math.abs(phys.grip-g)<.01?'on':''} onClick={()=>set('grip',g)}>{n}</button>)}</div><b>grip {phys.grip}</b></div>
+    <Row k="brake" label="Brake strength" min={.4} max={1.2} step={.05} unit="x"/>
+    <Row k="react" label="Reaction delay" min={0} max={1.5} step={.1} unit=" s"/>
+    <Row k="steer" label="Steering response" min={.4} max={1.6} step={.1} unit="x"/>
+    <Row k="mass" label="Your vehicle mass" min={800} max={3500} step={100} unit=" kg"/>
+    <button type="button" className="phys-reset" onClick={()=>setPhys({speed:0,grip:1,brake:1,mass:1500,react:0,steer:1})}>Reset</button>
+  </details>;
+}
 export default function HazardScene3D({scenario,phase,onPhaseChange,onHazard,choice,language='en',ui={}}){
  const canvasRef=useRef(null),engineRef=useRef(null),stateRef=useRef(null),phaseRef=useRef(phase),callbackRef=useRef({onPhaseChange,onHazard});
- const [ready,setReady]=useState(false),[error,setError]=useState(''),[view,setView]=useState('drive'),[speed,setSpeed]=useState(0),[nonce,setNonce]=useState(0),[sound,setSound]=useState(()=>{try{return localStorage.getItem('idrive-hz-sound')!=='off';}catch(e){return true;}}),[engineName,setEngineName]=useState('cinema'),[crashed,setCrashed]=useState(false),[injury,setInjury]=useState({occ:1,vic:null,vicKind:null,kmh:0,hit:false});
+ const [health,setHealth]=useState([]);
+ const [phys,setPhys]=useState(()=>{try{return {speed:0,grip:1,brake:1,mass:1500,react:0,steer:1,...JSON.parse(localStorage.getItem('idrive-phys')||'{}')};}catch{return {speed:0,grip:1,brake:1,mass:1500,react:0,steer:1};}});
+ const physRef=useRef(phys);
+ useEffect(()=>{physRef.current=phys;try{localStorage.setItem('idrive-phys',JSON.stringify(phys));}catch{}engineRef.current?.physics?.(phys);},[phys]);const [ready,setReady]=useState(false),[error,setError]=useState(''),[view,setView]=useState('drive'),[speed,setSpeed]=useState(0),[nonce,setNonce]=useState(0),[sound,setSound]=useState(()=>{try{return localStorage.getItem('idrive-hz-sound')!=='off';}catch(e){return true;}}),[engineName,setEngineName]=useState('cinema'),[crashed,setCrashed]=useState(false),[injury,setInjury]=useState({occ:1,vic:null,vicKind:null,kmh:0,hit:false});
  const brief=Array.isArray(scenario.brief)?scenario.brief[0]:(scenario.brief||'');const baseSpeed=Number(brief.match(/[0-9]+/)?.[0]||40);
  callbackRef.current={onPhaseChange,onHazard};phaseRef.current=phase;
  useEffect(()=>{
@@ -86,7 +120,7 @@ export default function HazardScene3D({scenario,phase,onPhaseChange,onHazard,cho
   loadCinema().then(async H=>{
    if(cancelled)return;
    if(!H.supported())throw new Error('WebGL2 is not available on this device');
-   const a=await H.mount(canvasRef.current,scenario,state,{view:'drive',baseKmh:baseSpeed,audio:sound,onSpeed:v=>setSpeed(Math.round(v*baseSpeed)),onImpact:i=>{setCrashed(true);setInjury(prev=>({occ:Math.min(prev.occ,i.occSurv==null?1:i.occSurv),vic:i.vicSurv==null?prev.vic:(prev.vic==null?i.vicSurv:Math.min(prev.vic,i.vicSurv)),vicKind:i.vicKind||prev.vicKind,kmh:Math.max(prev.kmh,i.relKmh||0),hit:true}));}});
+   const a=await H.mount(canvasRef.current,scenario,state,{view:'drive',baseKmh:baseSpeed,physics:physRef.current,audio:sound,onSpeed:v=>setSpeed(Math.round(v*baseSpeed)),onHealth:h=>setHealth(h),onImpact:i=>{setCrashed(true);setInjury(prev=>({occ:Math.min(prev.occ,i.occSurv==null?1:i.occSurv),vic:i.vicSurv==null?prev.vic:(prev.vic==null?i.vicSurv:Math.min(prev.vic,i.vicSurv)),vicKind:i.vicKind||prev.vicKind,kmh:Math.max(prev.kmh,i.relKmh||0),hit:true}));}});
    if(cancelled){a?.destroy();return;}
    if(!a)throw new Error('Cinematic engine unavailable');
    api=a;engineRef.current=a;setEngineName('cinema');setReady(true);
@@ -95,7 +129,7 @@ export default function HazardScene3D({scenario,phase,onPhaseChange,onHazard,cho
  },[scenario.id,nonce]);
  useEffect(()=>{
   let animation=0;const api=engineRef.current,state=stateRef.current;if(!api||!state)return;
-  if(phase==='intro'){setInjury({occ:1,vic:null,vicKind:null,kmh:0,hit:false});}
+  if(phase==='intro'){setHealth(h=>h.map(x=>({...x,surv:1,hit:false,kmh:0})));setInjury({occ:1,vic:null,vicKind:null,kmh:0,hit:false});}
   if(phase==='intro'&&api.crashed){setCrashed(false);setNonce(n=>n+1);return;}
   api.phase?.(phase);
   if(phase==='intro'){scenario.actors.forEach(a=>{state.pos[a.id]=[a.x,a.y,a.rot||0];state.walk[a.id]=false;state.brake[a.id]=false;});state.hazard=null;state.pickHint=false;state.egoBrake=false;api.speed(0,0);}
@@ -129,8 +163,11 @@ export default function HazardScene3D({scenario,phase,onPhaseChange,onHazard,cho
   <div className="hazard-3d-stage"><canvas key={`${scenario.id}-${nonce}`} ref={canvasRef} onClick={pick} aria-label="Interactive 3D road hazard scene"/>
    {!ready&&!error&&<div className="hazard-3d-overlay"><span className="three-spinner"/><b>{hzText('loading',language)}</b></div>}
    {error&&<div className="hazard-3d-fallback"><svg viewBox="0 0 400 560" role="img" aria-label="2D road hazard scene"><rect width="400" height="560" fill={scenario.cat==='rural'?'#456b3d':'#253b35'}/><rect x="74" width="252" height="560" fill="#343b42"/><path d="M200 0V560" stroke="#e9ddad" strokeWidth="4" strokeDasharray="32 23"/>{scenario.layout==='crossing'&&Array.from({length:8},(_,i)=><rect key={i} x={88+i*28} y="220" width="18" height="32" fill="#eee"/>)}{scenario.actors.map(a=>{const p=stateRef.current?.pos?.[a.id]||[phase==='intro'?a.x:a.tx,phase==='intro'?a.y:a.ty,a.rot||0];return <g key={a.id} transform={`translate(${p[0]},${p[1]}) rotate(${p[2]||0})`} onClick={()=>phase==='spot'&&onHazard?.(a.id)}><rect x="-13" y="-24" width="26" height="48" rx="7" fill={a.color||'#b7c6d7'} stroke="#101820" strokeWidth="2"/><rect x="-9" y="-15" width="18" height="12" rx="3" fill="#172a38"/><rect x="-9" y="7" width="18" height="9" rx="2" fill="#172a38"/><text y="39" textAnchor="middle" fill="#fff" fontSize="9">{a.kind}</text></g>})}<g transform="translate(200 490)"><rect x="-18" y="-35" width="36" height="58" rx="10" fill="#7da7d0" stroke="#d5e5f4" strokeWidth="2"/><rect x="-13" y="-25" width="26" height="13" rx="3" fill="#25465d"/></g></svg><div className="hazard-3d-fallback-note"><b>2D fallback</b><small>{error}</small></div></div>}
-   {ready&&phase==='result'&&<SurvivalHud injury={injury} language={language}/ >}{ready&&<><div className="hazard-3d-camera"><button className={view==='drive'?'selected':''} onClick={()=>chooseView('drive')}><Eye size={13}/> {hzText('driver',language)}</button><button className={view==='top'?'selected':''} onClick={()=>chooseView('top')}><Camera size={13}/> {hzText('top',language)}</button>{engineName==='cinema'&&<button onClick={toggleSound} aria-label={hzText(sound?'mute':'unmute',language)} aria-pressed={!sound}>{sound?<Volume2 size={13}/>:<VolumeX size={13}/>}</button>}</div><div className="hazard-3d-speed"><b>{speed}</b><small>km/h</small></div>{phase==='spot'&&<div className="hazard-3d-hint">{hzText('tap',language)}</div>}</>}
+   {ready&&<><div className="hazard-3d-camera"><button className={view==='drive'?'selected':''} onClick={()=>chooseView('drive')}><Eye size={13}/> {hzText('driver',language)}</button><button className={view==='top'?'selected':''} onClick={()=>chooseView('top')}><Camera size={13}/> {hzText('top',language)}</button>{engineName==='cinema'&&<button onClick={toggleSound} aria-label={hzText(sound?'mute':'unmute',language)} aria-pressed={!sound}>{sound?<Volume2 size={13}/>:<VolumeX size={13}/>}</button>}</div><div className="hazard-3d-speed"><b>{speed}</b><small>km/h</small></div>{phase==='spot'&&<div className="hazard-3d-hint">{hzText('tap',language)}</div>}</>}
   </div>
+  
+  {ready&&health.length>0&&<HealthPanel list={health} show={phase==='result'}/>}
+  {ready&&<PhysicsPanel phys={phys} setPhys={setPhys} baseKmh={baseSpeed}/>}
   <div className="hazard-3d-caption"><span><Film size={12}/> {hzText(engineName==='cinema'?'cinema':'legacy',language)} · {hzText(scenario.mood==='night'?'night':scenario.mood==='rain'?'rain':scenario.mood==='fog'?'fog':'day',language)} {hzText('day',language)} · {hzText(scenario.layout==='crossing'?'crossing':'road',language)}</span><span>{ready?(engineName==='cinema'?hzText('interactive',language)+' · '+(engineRef.current?.tier||'auto')+' '+hzText('quality',language):hzText('interactive',language)):hzText('preparing',language)}</span></div>
  </div>;
 }

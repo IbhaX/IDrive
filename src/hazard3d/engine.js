@@ -27,6 +27,9 @@ const MOODS={
   fog:{el:22,az:150,turb:20,ray:.25,mie:.08,g:.6,sunI:.7,sun:0xe4e6e6,hemi:[0xc8cdd0,0x7d8278,1.0],fog:0xc3c9cd,den:.030,exp:.62,bloom:.15,env:.7},
 };
 const FOOT={car:[2.2,.92],bus:[5.3,1.28],truck:[4.1,1.24],auto:[1.4,.7],bike:[1.0,.38],cycle:[.92,.3],ped:[.22,.24],cow:[1.0,.36],dog:[.45,.16],ball:[.11,.11],ego:[2.2,.92]};
+const VUL={ped:[46,9],cow:[62,11],dog:[44,9],bike:[58,10],cycle:[54,10]};
+const NAME={ped:'Pedestrian',cow:'Cow',dog:'Dog',bike:'Motorcyclist',cycle:'Cyclist',car:'Car driver',bus:'Bus driver',truck:'Truck driver',auto:'Auto driver'};
+const PH0={speed:0,grip:1,brake:1,mass:1500,react:0,steer:1};const PH={...PH0};
 const MASS={car:1400,ego:1500,bus:11000,truck:9000,auto:450,bike:260,cycle:100,ped:70,cow:420,dog:20,ball:.4};
 const CLEAR=.03;
 /* Rapier rigid-body solver (lazy; engine falls back to the scripted impulse model until it is ready) */
@@ -73,6 +76,7 @@ const TIERS={
 
 export async function mount(canvas,scen,state,opts={}){
   if(!supported())return null;
+  Object.assign(PH,PH0,opts.physics||{});
   let tier=pickTier(opts);let T={...TIERS[tier]};
   const moodKey=MOODS[scen.mood]?scen.mood:'day';const mood=MOODS[moodKey];
   const night=moodKey==='night',rainy=moodKey==='rain',foggy=moodKey==='fog';
@@ -167,6 +171,8 @@ export async function mount(canvas,scen,state,opts={}){
   }
   const actors=[];
   for(const a of scen.actors)actors.push(await makeActor(a));
+  const health=new Map();{const cnt={};actors.forEach(o=>{if(o.kind==='ball')return;cnt[o.kind]=(cnt[o.kind]||0)+1;});const seen={};health.set('ego',{id:'ego',kind:'ego',name:'You (driver)',surv:1,hit:false,kmh:0});actors.forEach(o=>{if(o.kind==='ball')return;seen[o.kind]=(seen[o.kind]||0)+1;health.set(o.id,{id:o.id,kind:o.kind,name:(NAME[o.kind]||o.kind)+(cnt[o.kind]>1?' '+seen[o.kind]:''),surv:1,hit:false,kmh:0});});}
+  if(opts.onHealth)opts.onHealth([...health.values()].map(h=>({...h})));
   const hazardActor=()=>actors.find(o=>o.id===(state.hazard||scen.hazard))||actors.find(o=>o.id===scen.hazard)||actors[0];
 
   /* ego car */
@@ -259,8 +265,8 @@ export async function mount(canvas,scen,state,opts={}){
     for(const [id,r] of pb){const o=all.find(a=>a.id===id);if(!o)continue;
       if(r.dyn){let v=r.body.linvel();const veh=!(o.kind==='ped'||o.kind==='cow'||o.kind==='dog'||o.kind==='ball');
         // tyres grip the road: sideways slip is killed quickly, the body keeps rolling along its heading (a car is not a puck on ice)
-        if(veh){const q=r.body.rotation();const yw=-2*Math.atan2(q.y,q.w);const fx=Math.sin(yw),fz=-Math.cos(yw),rx=Math.cos(yw),rz=Math.sin(yw);const lf=v.x*fx+v.z*fz,lt=v.x*rx+v.z*rz;const g=Math.exp(-5.5*dt);v={x:fx*lf+rx*lt*g,y:0,z:fz*lf+rz*lt*g};r.body.setLinvel(v,true);}
-        const sp=Math.hypot(v.x,v.z);if(sp>1e-4){const ns=Math.max(0,sp-(o.rag?3:o.fall?4:veh?6.5:7)*dt);r.body.setLinvel({x:v.x*ns/sp,y:0,z:v.z*ns/sp},true);}}
+        if(veh){const q=r.body.rotation();const yw=-2*Math.atan2(q.y,q.w);const fx=Math.sin(yw),fz=-Math.cos(yw),rx=Math.cos(yw),rz=Math.sin(yw);const lf=v.x*fx+v.z*fz,lt=v.x*rx+v.z*rz;const g=Math.exp(-5.5*Math.max(.25,PH.grip)*dt);v={x:fx*lf+rx*lt*g,y:0,z:fz*lf+rz*lt*g};r.body.setLinvel(v,true);}
+        const sp=Math.hypot(v.x,v.z);if(sp>1e-4){const ns=Math.max(0,sp-(o.rag?3:o.fall?4:veh?6.5*Math.max(.25,PH.grip):7)*dt);r.body.setLinvel({x:v.x*ns/sp,y:0,z:v.z*ns/sp},true);}}
       else{r.px=o.X;r.pz=o.Z;r.body.setNextKinematicTranslation({x:o.X,y:r.hh,z:o.Z});r.body.setNextKinematicRotation(qy(o.Y||0));}}
     {const tot=Math.min(dt,1/30),n=Math.max(1,Math.ceil(tot*90));pw.timestep=tot/n;for(let k=0;k<n;k++)pw.step();}
     for(const [id,r] of pb){if(!r.dyn)continue;const o=all.find(a=>a.id===id);if(!o)continue;
@@ -286,11 +292,12 @@ export async function mount(canvas,scen,state,opts={}){
   function startOutcome(m){
     if(crash.active||crash.done)return;
     crash.power=clamp(m.power||1,.6,1.6);crash.active=true;crash.t=0;crash.hit=false;crash.rearEnd=false;crash.horned=false;
-    const v0=Math.max(9,spd*BASE_MS,Math.max(8,(opts.baseKmh||40)/3.6));
+    const v0=PH.speed>0?PH.speed/3.6:Math.max(9,spd*BASE_MS,Math.max(8,(opts.baseKmh||40)/3.6));
     const ahead=actors.filter(o=>o.kind!=='ball'&&o.Z<ego.Z-.5&&Math.abs(o.X-ego.X)<2.4).sort((a,b)=>b.Z-a.Z)[0]||null;
-    const out={steer:m.steer||0,brake:clamp(m.brake==null?.2:m.brake,0,1),safe:!!m.safe,v:v0,psi:0,lat0:ego.X,still:0,dec:0};
+    const out={react:PH.react,age:0,steer:(m.steer||0)*PH.steer,brake:clamp(m.brake==null?.2:m.brake,0,1),safe:!!m.safe,v:v0,psi:0,lat0:ego.X,still:0,dec:0};
     if(out.safe){const gap=ahead?Math.max(4,ego.Z-ahead.Z-FOOT.ego[0]-(FOOT[ahead.kind]||FOOT.car)[0]*(ahead.ls||1)*(ahead.sc||1)-2):70;out.dec=clamp(v0*v0/(2*gap),3,9);}
     else out.dec=out.brake*8.5;
+    out.dec=Math.min(out.dec*PH.brake,PH.grip*9.81*PH.brake*.92);
     crash.out=out;crash.target=ahead||hazardActor();
     if(RP&&!pw){try{pw=new RP.World({x:0,y:0,z:0});}catch(err){pw=null;}}
     ego.free=true;ego.vx=0;ego.vz=-v0;ego.Y=0;spdTo=0;spd=0;
@@ -310,10 +317,10 @@ export async function mount(canvas,scen,state,opts={}){
     const rbe=pw&&pb.get(ego.id);const dynEgo=!!(rbe&&rbe.dyn);
     if(!crash.hit&&!dynEgo){
       // longitudinal: friction-limited braking
-      out.v=Math.max(0,out.v-out.dec*dt);
+      out.age+=dt;out.v=Math.max(0,out.v-(out.age<out.react?0:out.dec)*dt);
       // lateral: lane change towards the chosen side, then straighten (yaw rate limited by tyre grip)
       const lat=ego.X-out.lat0;const want=out.steer?(Math.abs(lat)<2.9?out.steer*.24:0):0;
-      const maxRate=Math.min(1.2,5.5/Math.max(4,out.v));out.psi+=clamp(want-out.psi,-maxRate*dt,maxRate*dt);
+      const maxRate=Math.min(1.2,5.5/Math.max(4,out.v))*Math.max(.25,PH.grip);out.psi+=clamp(want-out.psi,-maxRate*dt,maxRate*dt);
       ego.Y=out.psi;ego.vx=Math.sin(out.psi)*out.v;ego.vz=-Math.cos(out.psi)*out.v;
       ego.pitch=lerp(ego.pitch,-.02-out.dec*.0045,Math.min(1,dt*6));
       const gap=nearestAheadGap();const ttc=gap/Math.max(2,out.v);
@@ -339,7 +346,7 @@ export async function mount(canvas,scen,state,opts={}){
     let T=hz&&hz.Z<ego.Z-.5?hz:null;
     if(!T){T=ahead.sort((a,b)=>Math.hypot(a.X-ego.X,a.Z-ego.Z)-Math.hypot(b.X-ego.X,b.Z-ego.Z))[0]||null;}
     crash.active=true;crash.t=0;crash.hit=false;crash.rearEnd=false;
-    const v0=Math.max(9,spd*BASE_MS,Math.max(8,(opts.baseKmh||40)/3.6));
+    const v0=PH.speed>0?PH.speed/3.6:Math.max(9,spd*BASE_MS,Math.max(8,(opts.baseKmh||40)/3.6));
     crash.v0=v0;
     if(T){crash.target=T;const D=Math.hypot(T.X-ego.X,T.Z-ego.Z)-(FOOT.ego[0]+(FOOT[T.kind]||FOOT.car)[0]*(T.ls||1)*(T.sc||1));
       const vmin=4.5+3.5*crash.power;crash.decel=clamp((v0*v0-vmin*vmin)/(2*Math.max(4,D)),1,8);crash.heading=0;
@@ -392,15 +399,16 @@ export async function mount(canvas,scen,state,opts={}){
     for(let i=0;i<16;i++){smoke.emit({x:P.x+(Math.random()-.5),y:.3+Math.random()*.6,z:P.z+(Math.random()-.5),vx:(Math.random()-.5)*3,vy:.6+Math.random()*1.4,vz:(Math.random()-.5)*3,life:1.8+Math.random()*1.6,size:.9+Math.random()*.6,grow:2.8,r:.62,g:.6,b:.56,a:.55,drag:.96});}
     for(let i=0;i<10;i++){const a=i/10*Math.PI*2;smoke.emit({x:P.x,y:.1,z:P.z,vx:Math.cos(a)*2.2,vy:.2,vz:Math.sin(a)*2.2,life:1.4,size:.7,grow:2,r:.7,g:.64,b:.55,a:.4,drag:.93,ground:true});}
     trauma=Math.min(1,trauma+.6+severity*.5);flash=1;crash.hit=true;crash.tImpact=realTime;crash.events++;
-    sound.skid(false);sound.crash(severity);if(opts.onImpact){
-      // injury risk from the physics: pedestrian/rider fatality vs impact speed (logistic fit to published crash data), occupant fatality vs delta-V
-      const kmh=rel*3.6;const egoInv=(A===ego||B===ego);const other=A===ego?B:(B===ego?A:null);
-      const rider=egoInv&&other&&(other.kind==='ped'||other.kind==='bike'||other.kind==='cycle')?other:null;
-      const mo=other?(MASS[other.kind]||1000):0,me=MASS.ego;
-      const dv=egoInv&&other?kmh*(mo/(me+mo))*1.25:0;
-      const occSurv=egoInv?1-1/(1+Math.exp(-(dv-85)/11)):1;
-      const vicSurv=rider?1-1/(1+Math.exp(-(kmh-68)/12.5)):null;
-      opts.onImpact({severity,target:B.id,egoInv,relKmh:kmh,dvKmh:dv,occSurv,vicSurv,vicKind:rider?rider.kind:null});}
+    sound.skid(false);sound.crash(severity);{
+      // per-body injury from the physics: unprotected people/animals use an impact-speed fatality curve, vehicle occupants use delta-V
+      const kmh=rel*3.6;
+      const hit=(o,other)=>{const h=health.get(o.id);if(!h||o.kind==='ball')return;const mo=MASS[other.kind]||1000,me=MASS[o.kind]||1000;let p;
+        if(VUL[o.kind]){const c=VUL[o.kind];p=1/(1+Math.exp(-(kmh-c[0])/c[1]));}
+        else{const dv=kmh*(mo/(me+mo))*1.25;p=1/(1+Math.exp(-(dv-85)/11));}
+        h.surv=Math.max(0,h.surv*(1-p));h.hit=true;h.kmh=Math.max(h.kmh,kmh);};
+      hit(A,B);hit(B,A);
+      if(opts.onHealth)opts.onHealth([...health.values()].map(h=>({...h})));
+      if(opts.onImpact)opts.onImpact({severity,target:B.id,egoInv:(A===ego||B===ego),relKmh:kmh});}
     if(!crash.shot2){crash.shot2=true;if(!crash.out)setShot('impact',.35);}
     return true;
   }
@@ -683,6 +691,7 @@ export async function mount(canvas,scen,state,opts={}){
     shake(){trauma=Math.min(1,trauma+.5);},
     crash(power=1){startCrash(power);},
     outcome(m){startOutcome(m||{});},
+    physics(p){Object.assign(PH,p);MASS.ego=PH.mass;},
     phase(p){phase=p;if(camKey==='top')return;if(crash.active)return;
       if(p==='intro'){intro=3.6;setShot('establish',1.2);resetCrash();}
       else setShot(phaseShot(p),p==='watch'?1.8:1.1);},
