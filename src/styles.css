@@ -224,3 +224,5 @@ html,body{overflow-x:clip}
 .cockpit-panel::after{content:'';position:absolute;left:12%;right:12%;bottom:0;height:2px;background:linear-gradient(90deg,transparent,#3a8bff,transparent)}
 .cockpit-gauge{height:118%;width:auto;aspect-ratio:1;margin-bottom:-6%;filter:drop-shadow(0 0 10px rgba(70,130,255,.35));flex:none}
 .cockpit-mid{flex:1;max-width:22%;height:55%;display:flex;flex-direction:column;justify-content:center;gap:6%;padding:0 4%}.cockpit-mid i{display:block;height:3px;border-radius:3px;background:rgba(120,160,230,.25)}
+
+.surface-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}.surface-chips button{padding:6px 9px;border:1px solid var(--line);border-radius:999px;background:var(--panel-2);color:var(--text);font-size:10px;cursor:pointer}.surface-chips button.on{border-color:var(--accent);color:var(--accent);background:var(--panel)}.science-switch{flex-direction:row!important;align-items:center;justify-content:space-between}.science-switch input{width:44px!important;height:22px;flex:none}

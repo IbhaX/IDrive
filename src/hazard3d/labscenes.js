@@ -11,8 +11,8 @@ function person(color=0x1d3a5f){const g=new THREE.Group();const m=new THREE.Mesh
 export const makers={
 // ---------------------------------------------------------------- following distance
 async follow(c){const {mkCar,world,rig,car,label,setText,fx,values,lab}=c;const lead=await mkCar('#2b6cb0','sedan');world.add(lead.group);const gl=label('',{w:340,h:64,fs:26});world.add(gl);let S;
-  return{start(){const v0=clamp(values.speed||60,20,130)/3.6,g=clamp(values.gap||2,.5,5);S={t:0,v0,sE:0,vE:v0,sL:g*v0+4.6,vL:v0,hit:false,done:false,min:1e9,R:values.reaction||1.3,burst:false};car.body.rotation.x=0;rig.position.set(0,0,0);},
-  step(dt){const s=S;s.t+=dt;const n=Math.ceil(dt/.01),h=dt/n;for(let i=0;i<n&&!s.done;i++){const lb=s.t>=2&&s.vL>0;if(lb)s.vL=Math.max(0,s.vL-7.5*h);const eb=s.t>=2+s.R&&s.vE>0;if(eb)s.vE=Math.max(0,s.vE-7.2*h);s.sE+=s.vE*h;s.sL+=s.vL*h;
+  return{start(){const v0=clamp(values.speed||60,20,130)/3.6,g=clamp(values.gap||2,.5,5);S={t:0,v0,sE:0,vE:v0,sL:g*v0+4.6,vL:v0,hit:false,done:false,min:1e9,R:values.reaction||1.3,burst:false,aE:clamp((values.grip||.75)*9.81*(values.abs===0?.72:1),1.2,9)};car.body.rotation.x=0;rig.position.set(0,0,0);},
+  step(dt){const s=S;s.t+=dt;const n=Math.ceil(dt/.01),h=dt/n;for(let i=0;i<n&&!s.done;i++){const lb=s.t>=2&&s.vL>0;if(lb)s.vL=Math.max(0,s.vL-7.5*h);const eb=s.t>=2+s.R&&s.vE>0;if(eb)s.vE=Math.max(0,s.vE-s.aE*h);s.sE+=s.vE*h;s.sL+=s.vL*h;
       const gap=s.sL-s.sE-4.6;s.min=Math.min(s.min,gap);if(gap<=0&&!s.hit){s.hit=true;s.impV=Math.max(0,s.vE-s.vL);s.shake=1;fx.burst(V3(-0,.7,-s.sL+2.3),0,clamp(s.impV/18,.1,1),s.impV);s.vE=s.vL=Math.max(0,(s.vE+s.vL)/2*.3);s.sE=s.sL-4.6;}
       if(s.vE<=0&&s.vL<=0&&s.t>4)s.done=true;}
     lead.brakeMat&&(lead.brakeMat.opacity=s.t>=2&&s.vL>0?.95:0);car.brakeMat&&(car.brakeMat.opacity=s.t>=2+s.R&&s.vE>0?.95:0);
