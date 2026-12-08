@@ -126,15 +126,15 @@ async door(c){const {mkCar,world,fx,values,setText,label}=c;
   // ---- street furniture: kerb, pavement, neighbours, trees, lamps, buildings
   const sc=new THREE.Group();world.add(sc);
   const bx=(w,h,d,col,x,y,z,rough=.9)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),new THREE.MeshStandardMaterial({color:col,roughness:rough}));m.position.set(x,y,z);m.castShadow=m.receiveShadow=true;sc.add(m);return m;};
-  bx(5.5,.16,120,0x9a9ca1,-7.2,.08,PZ);bx(.28,.2,120,0xc2c4c8,-4.45,.1,PZ);
+  {const pv=bx(5.5,.24,120,0x9a9ca1,-7.25,.12,PZ),kb=bx(.3,.3,120,0xc2c4c8,-4.38,.15,PZ);for(const m of[pv,kb]){m.receiveShadow=false;m.castShadow=false;m.material.polygonOffset=true;m.material.polygonOffsetFactor=1;m.material.polygonOffsetUnits=1;}}
   const nb=[['#9aa3ad',-52.5,'suv'],['#b4232a',-36.2,'sedan'],['#1d3557',-58.5,'sedan']];
   for(const [col,z,kind] of nb){try{const k=await mkCar(col,kind);k.group.position.set(PX,0,z);sc.add(k.group);}catch(e){}}
   const trunk=new THREE.MeshStandardMaterial({color:0x5a4030,roughness:1}),leaf=[0x2f6b34,0x3d7d3a,0x24592b].map(c=>new THREE.MeshStandardMaterial({color:c,roughness:.9}));
-  for(let i=0;i<9;i++){const z=PZ-48+i*12,h=5+(i*3%4)*.6;const g=new THREE.Group();const t=new THREE.Mesh(new THREE.CylinderGeometry(.14,.22,h*.45,8),trunk);t.position.y=h*.22;t.castShadow=true;g.add(t);for(let k=0;k<3;k++){const l=new THREE.Mesh(new THREE.IcosahedronGeometry(h*(.34-k*.06),1),leaf[(i+k)%3]);l.position.set((k-1)*.25,h*(.55+k*.2),(k%2-.5)*.3);l.castShadow=true;g.add(l);}g.position.set(-5.6,.16,z+3);sc.add(g);}
+  for(let i=0;i<9;i++){const z=PZ-48+i*12,h=5+(i*3%4)*.6;const g=new THREE.Group();const t=new THREE.Mesh(new THREE.CylinderGeometry(.14,.22,h*.45,8),trunk);t.position.y=h*.22;t.castShadow=true;g.add(t);for(let k=0;k<3;k++){const l=new THREE.Mesh(new THREE.IcosahedronGeometry(h*(.34-k*.06),1),leaf[(i+k)%3]);l.position.set((k-1)*.25,h*(.55+k*.2),(k%2-.5)*.3);l.castShadow=true;g.add(l);}g.position.set(-5.6,.24,z+3);sc.add(g);}
   const pm=new THREE.MeshStandardMaterial({color:0x3a3f45,metalness:.6,roughness:.5});
-  for(let i=0;i<8;i++){const z=PZ-45+i*13,g=new THREE.Group();const p=new THREE.Mesh(new THREE.CylinderGeometry(.06,.09,6,8),pm);p.position.y=3;g.add(p);const a=new THREE.Mesh(new THREE.BoxGeometry(1.4,.08,.08),pm);a.position.set(.7,6,0);g.add(a);const l=new THREE.Mesh(new THREE.BoxGeometry(.5,.1,.22),new THREE.MeshBasicMaterial({color:0xfff2c8}));l.position.set(1.35,5.95,0);g.add(l);g.position.set(-4.9,.16,z);sc.add(g);}
+  for(let i=0;i<8;i++){const z=PZ-45+i*13,g=new THREE.Group();const p=new THREE.Mesh(new THREE.CylinderGeometry(.06,.09,6,8),pm);p.position.y=3;g.add(p);const a=new THREE.Mesh(new THREE.BoxGeometry(1.4,.08,.08),pm);a.position.set(.7,6,0);g.add(a);const l=new THREE.Mesh(new THREE.BoxGeometry(.5,.1,.22),new THREE.MeshBasicMaterial({color:0xfff2c8}));l.position.set(1.35,5.95,0);g.add(l);g.position.set(-4.9,.24,z);sc.add(g);}
   const bcol=[0xc9c1b4,0xaab4c0,0xb8a79a,0x9aa5ad],wm=new THREE.MeshStandardMaterial({color:0x2a3946,roughness:.25,metalness:.5});
-  for(let i=0;i<6;i++){const w=14,h=11+(i*5%4)*3,z=PZ-42+i*17;const b=bx(9,h,w,bcol[i%4],-14,h/2+.16,z);for(let f=1;f*3<h;f++){const wn=new THREE.Mesh(new THREE.BoxGeometry(.1,1.2,w*.8),wm);wn.position.set(4.52,f*3-h/2,0);b.add(wn);}}
+  for(let i=0;i<6;i++){const w=14,h=11+(i*5%4)*3,z=PZ-42+i*17;const b=bx(9,h,w,bcol[i%4],-14,h/2+.24,z);for(let f=1;f*3<h;f++){const wn=new THREE.Mesh(new THREE.BoxGeometry(.1,1.2,w*.8),wm);wn.position.set(4.52,f*3-h/2,0);b.add(wn);}}
   // ---- the door: cut the real car's own door out of its body mesh and hinge it at the front edge
   const DR={x0:.5,z0:-.5,z1:.66,y0:.3,y1:1.3},HX=.9,HZ=DR.z1;
   const hin=new THREE.Group();hin.position.set(HX,0,HZ);pk.group.add(hin);
