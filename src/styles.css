@@ -231,3 +231,5 @@ html,body{overflow-x:clip}
 
 .game-dash-icon{width:96px;height:96px;margin:0 auto 14px}
 .game-dash-icon.critical{animation:none}
+
+.science-more{border:1px solid var(--line,rgba(255,255,255,.12));border-radius:12px;padding:8px 12px;margin:8px 0}.science-more>summary{cursor:pointer;font-weight:600;padding:6px 0;list-style:none}.science-more>summary::before{content:'+ ';opacity:.7}.science-more[open]>summary::before{content:'\2212 '}.science-more[open]{display:grid;gap:12px}.science-more[open]>summary{margin-bottom:0}
