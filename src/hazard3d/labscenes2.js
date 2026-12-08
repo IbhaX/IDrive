@@ -86,7 +86,7 @@ async truck(c){const {mkCar,world,values,setText,label}=c;const t=buildTruck('#2
   const cv=document.createElement('canvas');cv.width=cv.height=64;{const x=cv.getContext('2d'),g=x.createRadialGradient(32,32,2,32,32,30);g.addColorStop(0,'rgba(255,255,255,.9)');g.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=g;x.fillRect(0,0,64,64);}const sm2=new THREE.Points(sg,new THREE.PointsMaterial({color:0x9a9fa5,size:.9,map:new THREE.CanvasTexture(cv),alphaTest:.01,transparent:true,opacity:.22,depthWrite:false,sizeAttenuation:true}));sm2.frustumCulled=false;world.add(sm2);
   let S;
   return{start(){S={t:0,done:false,sT:0,pitch:0,prevV:0,ph:0};k.group.userData.px=null;},
-  step(dt){const s=S;s.t+=dt;const Tt=s.t;
+  step(dt){const s=S;if(s.done)dt=0;else s.t+=dt;const Tt=Math.min(s.t,17);if(s.t>=17&&!s.done){s.done=true;}
     // truck speed: pulls away, eases to a steady 11 m/s, small throttle surges
     const v=11*Math.min(1,.25+Tt*.4);const acc=(v-s.prevV)/Math.max(dt,1e-3);s.prevV=v;s.pitch+=((-clamp(acc*.004,-.02,.02))-s.pitch)*Math.min(1,dt*4);
     const ds=v*dt;s.sT+=ds;
@@ -110,12 +110,12 @@ async truck(c){const {mkCar,world,values,setText,label}=c;const t=buildTruck('#2
     const tx=x,tz=-s.sT+zc+rel;const mx=t.group.position.x+mir.x,mz=-s.sT+mir.z;const dx=tx-mx,dz=tz-mz,len=Math.hypot(dx,dz);cone.visible=true;cone.scale.set(.35,len,1);cone.position.set((mx+tx)/2,.06,(mz+tz)/2);cone.rotation.z=-Math.atan2(dx,-dz)*-1;cone.rotation.z=Math.atan2(dx,-dz)*-1;cone.material.color.set(hidden?0xff3b30:0x35d07f);cone.material.opacity=hidden?.1:.3;
     // exhaust
     const ex=t.group.position;sa.forEach((p,i)=>{p.age+=dt;if(p.age>2){p.age=0;p.x=Wd/2-.4+(Math.random()-.5)*.1;p.y=2.7;p.z=-s.sT-2.2;p.vx=(Math.random()-.5)*.4;p.vy=.5+Math.random()*.4;p.vz=0;}p.x+=(p.vx||0)*dt;p.y+=(p.vy||0)*dt;p.z+=(p.vz||0)*dt+0;sp[i*3]=p.x;sp[i*3+1]=p.y;sp[i*3+2]=p.z+(p.age*v*.02);});sg.attributes.position.needsUpdate=true;
-    gl.position.set(x+1.5,3.6,-s.sT+zc+rel);setText(gl,hidden?T('sc.2.62.3'):T('sc.2.62.4'),hidden?'rgba(200,40,30,.92)':'rgba(20,120,60,.9)');if(Tt>17)s.done=true;
+    gl.position.set(x+1.5,3.6,-s.sT+zc+rel);setText(gl,hidden?T('sc.2.62.3'):T('sc.2.62.4'),hidden?'rgba(200,40,30,.92)':'rgba(20,120,60,.9)');
     // cinematic camera: high overview -> low side -> driver-eye view
     let cf,lk,fv=50;const zc2=-s.sT;
     if(Tt<5){const u=Tt/5;cf=V3(lerp(11,8,u),lerp(10,6,u),zc2+lerp(12,10,u));lk=V3(-1,.8,zc2+2);}
     else if(Tt<13){const u=sm((Tt-5)/8);cf=V3(lerp(8,-8,u),lerp(6,4.2,u),zc2+lerp(10,6,u));lk=V3(-1.4,1,tz+ -0);fv=48;}
-    else{const u=sm((Tt-13)/4);cf=V3(lerp(-8,7,u),lerp(4.2,7,u),zc2+lerp(6,12,u));lk=V3(0,.8,zc2+2);}
+    else{const u=sm((Tt-13)/4);cf=V3(lerp(-8,8,u),lerp(4.2,5.5,u),zc2+lerp(6,10,u));lk=V3(0,.9,zc2-2);}
     return{follow:cf,look:lk,fov:fv,speed:v,dist:s.sT,info:s.done?T('sc.2.63.1',[rear.toFixed(0)]):null,done:s.done};}};},
 // ---------------------------------------------------------------- door zone
 async door(c){const {mkCar,world,fx,values,setText,label}=c;const pk=await mkCar('#2e7d32','sedan');pk.group.position.set(-3.3,0,-44);world.add(pk.group);const cy=buildCycle('#e0a010');world.add(cy.group);
