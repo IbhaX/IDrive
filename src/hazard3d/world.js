@@ -48,7 +48,7 @@ export function buildWorld(scen,{tier='high',mood='day',maxAniso=8}={}){
   /* ---- ground ---- */
   const FAR=-340,NEAR=70;
   const gGeo=new THREE.PlaneGeometry(900,(NEAR-FAR)+200);const gm=new THREE.MeshStandardMaterial({map:grassT.map,bumpMap:grassT.bump,bumpScale:1.2,roughness:1,color:0xffffff});
-  {const gd=pbr('leafy_grass_diff',150,75,{srgb:true}),gn=pbr('leafy_grass_nor_gl',150,75),gr=pbr('leafy_grass_rough',150,75);gm.map=gd;gm.normalMap=gn;gm.roughnessMap=gr;gm.bumpMap=null;gm.color=new THREE.Color(theme==='rural'?0xd2e6b0:0xc4dca0);gm.needsUpdate=true;}
+  {const gd=pbr('leafy_grass_diff',150,75,{srgb:true}),gn=pbr('leafy_grass_nor_gl',150,75),gr=pbr('leafy_grass_rough',150,75);gm.map=gd;gm.normalMap=gn;gm.roughnessMap=gr;gm.bumpMap=null;gm.color=new THREE.Color(theme==='rural'?2.1:1.9,theme==='rural'?2.4:2.2,1.3);gm.emissive=new THREE.Color(0xffffff);gm.emissiveMap=gd;gm.emissiveIntensity=night?.05:.5;gm.needsUpdate=true;}
   const ground=new THREE.Mesh(gGeo,gm);ground.rotation.x=-Math.PI/2;ground.position.set(0,-.03,(NEAR+FAR)/2);ground.receiveShadow=true;root.add(ground);track(gGeo);track(gm);
 
   /* ---- carriageway ---- */

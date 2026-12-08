@@ -176,6 +176,11 @@ react_models = react_dist / "models"
 if react_models.is_dir():
     from fastapi.staticfiles import StaticFiles
     app.mount("/models", StaticFiles(directory=react_models), name="react-models")
+for _d in ("tex", "hdri"):
+    _p = react_dist / _d
+    if _p.is_dir():
+        from fastapi.staticfiles import StaticFiles
+        app.mount(f"/{_d}", StaticFiles(directory=_p), name=f"react-{_d}")
 
 
 

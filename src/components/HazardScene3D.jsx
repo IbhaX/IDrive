@@ -17,6 +17,21 @@ function loadEngine(){
  return enginePromise;
 }
 
+
+/* Turn the text of the chosen response into what the driver physically does, so the simulation (not a script) decides the outcome. */
+function maneuverFor(text,ok){
+  const t=String(text).toLowerCase();
+  if(ok)return{steer:0,brake:1,safe:true,power:1};
+  let steer=0;
+  if(/swerve right|steer right|move right|pull (out )?right|overtake|go past|pull out|cut (in|across)|cross the (line|centre|center)/.test(t))steer=1;
+  else if(/swerve left|steer left|move left|veer left|pull left/.test(t))steer=-1;
+  let brake=.15;
+  if(/parking brake|handbrake|hand brake/.test(t))brake=.3;
+  else if(/(brake|stop|slow|ease off|reduce|yield|halt)/.test(t)&&!/(don'?t|do not|without|no need|never)/.test(t))brake=.6;
+  if(/horn|flash|keep (your )?speed|maintain|accelerate|speed up|carry on|continue|rush|race|beat|squeeze/.test(t))brake=0;
+  if(steer!==0&&brake>.3)brake=.3;
+  return{steer,brake,safe:false,power:1.05};
+}
 export default function HazardScene3D({scenario,phase,onPhaseChange,onHazard,choice}){
  const canvasRef=useRef(null),engineRef=useRef(null),stateRef=useRef(null),phaseRef=useRef(phase),callbackRef=useRef({onPhaseChange,onHazard});
  const [ready,setReady]=useState(false),[error,setError]=useState(''),[view,setView]=useState('drive'),[speed,setSpeed]=useState(0),[nonce,setNonce]=useState(0),[sound,setSound]=useState(()=>{try{return localStorage.getItem('idrive-hz-sound')!=='off';}catch(e){return true;}}),[engineName,setEngineName]=useState('cinema'),[crashed,setCrashed]=useState(false);
@@ -66,7 +81,11 @@ export default function HazardScene3D({scenario,phase,onPhaseChange,onHazard,cho
   if(phase==='result'){
    const hazard=scenario.actors.find(a=>a.id===scenario.hazard);if(hazard){state.hazard=hazard.id;state.pos[hazard.id]=[hazard.tx,hazard.ty,hazard.rot||0];}
    state.egoBrake=!!scenario.choices[choice]?.ok;
-   if(scenario.choices[choice]?.ok){api.speed(0,.2);}else{api.speed(1.25,.2);window.setTimeout(()=>{if(engineRef.current===api){api.crash(1.05);api.speed(0,.15);}},850);}
+   {const ch=scenario.choices[choice];const man=maneuverFor(ch?.t||'',!!ch?.ok);api.outcome?api.outcome(man):(ch?.ok?api.speed(0,.2):api.crash(1.05));
+    // the other road users carry on with their next leg of movement while the physics plays out
+    const t0=performance.now();const legs=scenario.actors.filter(a=>a.then&&a.then.length===2).map(a=>{const d1=Math.hypot(a.tx-a.x,a.ty-a.y),sp=Math.max(25,d1/Math.max(1,scenario.duration)),d2=Math.hypot(a.then[0]-a.tx,a.then[1]-a.ty);return{a,sp,T:Math.min(9,Math.max(.5,d2/sp))};});
+    const run=now=>{if(engineRef.current!==api)return;const dt=(now-t0)/1000;let live=false;legs.forEach(({a,T})=>{const k=Math.min(1,dt/T);state.pos[a.id]=[a.tx+(a.then[0]-a.tx)*k,a.ty+(a.then[1]-a.ty)*k,a.rot||0];if(a.kind==='ped')state.walk[a.id]=k<1;if(k<1)live=true;});if(live)legAnim=requestAnimationFrame(run);};
+    let legAnim=requestAnimationFrame(run);}
   }
  },[phase,scenario,choice,ready]);
  const chooseView=k=>{engineRef.current?.view(k);setView(k);};

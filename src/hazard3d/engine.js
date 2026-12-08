@@ -171,7 +171,7 @@ export async function mount(canvas,scen,state,opts={}){
 
   /* ego car */
   let ego;
-  {const v=await carFromGLB('suv','#b3121b').catch(e=>{console.warn('ego car failed',e);return buildCarFallback('#d7dbe0');});ego={v,kind:'ego',group:new THREE.Group(),X:EGO.x,Z:EGO.z,Y:0,vx:0,vz:0,sc:1,ls:1,tilt:0,pitch:0,heads:[],tails:[],fixed:false,h:v.height,r:2.3};ego.group.add(v.group);
+  {const v=await carFromGLB('suv','#b3121b').catch(e=>{console.warn('ego car failed',e);return buildCarFallback('#d7dbe0');});ego={id:'ego',v,kind:'ego',group:new THREE.Group(),X:EGO.x,Z:EGO.z,Y:0,vx:0,vz:0,sc:1,ls:1,tilt:0,pitch:0,heads:[],tails:[],fixed:false,h:v.height,r:2.3};ego.group.add(v.group);
     v.head.forEach(p=>{const s=mkGlow(0xfff0d0,1.1);s.position.set(p[0],p[1],p[2]);v.group.add(s);ego.heads.push(s);});
     v.tail.forEach(p=>{const s=mkGlow(0xff1a10,.9);s.position.set(p[0],p[1],p[2]);v.group.add(s);ego.tails.push(s);});
     actorRoot.add(ego.group);}
@@ -198,7 +198,7 @@ export async function mount(canvas,scen,state,opts={}){
   /* ---------- camera + post ---------- */
   const camera=new THREE.PerspectiveCamera(40,1,.1,900);
   const mirrorCam=new THREE.PerspectiveCamera(17,3.3,.3,400);
-  let composer=null,bloom=null;
+  let composer=null,bloom=null;let hdPR=0;
   const size={w:1,h:1};
   function buildComposer(){
     if(composer){composer.dispose();composer=null;}
@@ -215,7 +215,7 @@ export async function mount(canvas,scen,state,opts={}){
   const mirrorQuad=mirrorRT?new THREE.Mesh(new THREE.PlaneGeometry(1,1),mirrorMat):null;const mirrorFrame=mirrorRT?new THREE.Mesh(new THREE.PlaneGeometry(1,1),new THREE.MeshBasicMaterial({color:0x0a0b0d})):null;
   if(mirrorRT){overlay.add(mirrorFrame,mirrorQuad);}
   let mirrorRect=null;
-  const resize=()=>{const p=canvas.parentElement||canvas;const w=Math.max(2,p.clientWidth||canvas.clientWidth||640),h=Math.max(2,p.clientHeight||canvas.clientHeight||480);if(w===size.w&&h===size.h)return;size.w=w;size.h=h;renderer.setPixelRatio(Math.min(T.pr,window.devicePixelRatio||1));renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();if(composer){composer.setPixelRatio?.(renderer.getPixelRatio());composer.setSize(w,h);}ortho.right=w;ortho.top=h;ortho.updateProjectionMatrix();};
+  const resize=()=>{const p=canvas.parentElement||canvas;const w=Math.max(2,p.clientWidth||canvas.clientWidth||640),h=Math.max(2,p.clientHeight||canvas.clientHeight||480);if(w===size.w&&h===size.h)return;size.w=w;size.h=h;renderer.setPixelRatio(hdPR||Math.min(T.pr,window.devicePixelRatio||1));renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();if(composer){composer.setPixelRatio?.(renderer.getPixelRatio());composer.setSize(w,h);}ortho.right=w;ortho.top=h;ortho.updateProjectionMatrix();};
   const ro=new ResizeObserver(resize);ro.observe(canvas.parentElement||canvas);resize();buildComposer();
 
   /* ---------- runtime state ---------- */
@@ -261,6 +261,71 @@ export async function mount(canvas,scen,state,opts={}){
     for(const [id,r] of pb){if(!r.dyn)continue;const o=all.find(a=>a.id===id);if(!o)continue;
       const t=r.body.translation(),q=r.body.rotation(),v=r.body.linvel(),w=r.body.angvel();
       o.X=t.x;o.Z=t.z;o.Y=-2*Math.atan2(q.y,q.w);o.vx=v.x;o.vz=v.z;o.w=-w.y;}
+  }
+
+  /* ---------- outcome simulation: ego is driven by the chosen manoeuvre, Rapier resolves any contact, the camera stays overhead ---------- */
+  const outViz=new THREE.Group();outViz.visible=false;scene.add(outViz);
+  const arrowM=new THREE.MeshBasicMaterial({color:0x35e0a1,transparent:true,opacity:.95,depthTest:false});
+  const arrow=new THREE.Mesh(new THREE.ConeGeometry(.5,1.5,3),arrowM);arrow.rotation.x=-Math.PI/2;arrow.renderOrder=20;
+  const arrowG=new THREE.Group();arrowG.add(arrow);outViz.add(arrowG);
+  const TRAIL_N=700;const trailPos=new Float32Array(TRAIL_N*3);const trailGeo=new THREE.BufferGeometry();trailGeo.setAttribute('position',new THREE.BufferAttribute(trailPos,3));trailGeo.setDrawRange(0,0);
+  const trail=new THREE.Line(trailGeo,new THREE.LineBasicMaterial({color:0x35e0a1,transparent:true,opacity:.9,depthTest:false}));trail.frustumCulled=false;trail.renderOrder=19;outViz.add(trail);
+  let trailN=0,trailAcc=0;
+  let oc={x:0,z:0,h:16,init:false},lastRT2=0;
+  function boostHD(){
+    const dpr=window.devicePixelRatio||1;const px=Math.max(1,size.w*size.h);
+    hdPR=Math.min(Math.max(dpr,tier==='low'?1.5:2),3,Math.sqrt(9e6/px));
+    if(T.shadow&&sun.shadow.mapSize.x<4096){sun.shadow.mapSize.set(4096,4096);if(sun.shadow.map){sun.shadow.map.dispose();sun.shadow.map=null;}}
+    size.w=0;resize();buildComposer();
+  }
+  function startOutcome(m){
+    if(crash.active||crash.done)return;
+    crash.power=clamp(m.power||1,.6,1.6);crash.active=true;crash.t=0;crash.hit=false;crash.rearEnd=false;crash.horned=false;
+    const v0=Math.max(9,spd*BASE_MS,Math.max(8,(opts.baseKmh||40)/3.6));
+    const ahead=actors.filter(o=>o.kind!=='ball'&&o.Z<ego.Z-.5&&Math.abs(o.X-ego.X)<2.4).sort((a,b)=>b.Z-a.Z)[0]||null;
+    const out={steer:m.steer||0,brake:clamp(m.brake==null?.2:m.brake,0,1),safe:!!m.safe,v:v0,psi:0,lat0:ego.X,still:0,dec:0};
+    if(out.safe){const gap=ahead?Math.max(4,ego.Z-ahead.Z-FOOT.ego[0]-(FOOT[ahead.kind]||FOOT.car)[0]*(ahead.ls||1)*(ahead.sc||1)-2):70;out.dec=clamp(v0*v0/(2*gap),3,9);}
+    else out.dec=out.brake*8.5;
+    crash.out=out;crash.target=ahead||hazardActor();
+    if(RP&&!pw){try{pw=new RP.World({x:0,y:0,z:0});}catch(err){pw=null;}}
+    ego.free=true;ego.vx=0;ego.vz=-v0;ego.Y=0;spdTo=0;spd=0;
+    trailN=0;trailAcc=0;outViz.visible=true;oc.init=false;
+    sound.horn();if(out.dec>3)sound.skid(true);
+    setShot('outcome',1.0);boostHD();
+  }
+  function outcomeFocus(){
+    // everything involved in the outcome: ego, actors that are moving freely or close by
+    let sx=ego.X,sz=ego.Z,n=1;const pts=[[ego.X,ego.Z]];
+    for(const o of actors){if(o.kind==='ball')continue;const d=Math.hypot(o.X-ego.X,o.Z-ego.Z);if(o.free||d<16||o===crash.target){sx+=o.X;sz+=o.Z;n++;pts.push([o.X,o.Z]);}}
+    const cx=sx/n,cz=sz/n;let r=0;pts.forEach(p=>{r=Math.max(r,Math.hypot(p[0]-cx,p[1]-cz));});
+    return{cx,cz,r};
+  }
+  function stepOutcome(dt){
+    const out=crash.out;if(!out)return;
+    const rbe=pw&&pb.get(ego.id);const dynEgo=!!(rbe&&rbe.dyn);
+    if(!crash.hit&&!dynEgo){
+      // longitudinal: friction-limited braking
+      out.v=Math.max(0,out.v-out.dec*dt);
+      // lateral: lane change towards the chosen side, then straighten (yaw rate limited by tyre grip)
+      const lat=ego.X-out.lat0;const want=out.steer?(Math.abs(lat)<2.9?out.steer*.24:0):0;
+      const maxRate=Math.min(1.2,5.5/Math.max(4,out.v));out.psi+=clamp(want-out.psi,-maxRate*dt,maxRate*dt);
+      ego.Y=out.psi;ego.vx=Math.sin(out.psi)*out.v;ego.vz=-Math.cos(out.psi)*out.v;
+      ego.pitch=lerp(ego.pitch,-.02-out.dec*.0045,Math.min(1,dt*6));
+      const gap=nearestAheadGap();const ttc=gap/Math.max(2,out.v);
+      timeScale=ttc<1?lerp(1,.3,smooth(clamp(1-ttc,0,1))):1;
+      if(out.v<.15){out.still+=dt;if(out.still>1.2&&!crash.done){crash.done=true;timeScale=1;sound.skid(false);if(opts.onCrashSettled)opts.onCrashSettled();}}
+      if(Math.random()<.45&&out.dec>3)smoke.emit({x:ego.X+(Math.random()-.5)*1.4,y:.15,z:ego.Z+1.6,vx:(Math.random()-.5)*.4,vy:.5,vz:.8,life:1,size:.5,grow:1.4,r:.85,g:.85,b:.88,a:.3,drag:.95});
+    }
+    // direction arrow + path trail
+    const vx=ego.vx||0,vz=ego.vz||0,sp=Math.hypot(vx,vz);const hd=sp>.4?Math.atan2(vx,-vz):ego.Y;
+    arrowG.position.set(ego.X+Math.sin(hd)*3.6,.18,ego.Z-Math.cos(hd)*3.6);arrowG.rotation.y=-hd;arrowM.opacity=sp>.4?.95:.35;
+    trailAcc+=dt*sp;if(trailAcc>.35&&trailN<TRAIL_N){trailAcc=0;trailPos[trailN*3]=ego.X;trailPos[trailN*3+1]=.1;trailPos[trailN*3+2]=ego.Z;trailN++;trailGeo.setDrawRange(0,trailN);trailGeo.attributes.position.needsUpdate=true;}
+  }
+  function nearestAheadGap(){
+    const hx=Math.sin(ego.Y),hz=-Math.cos(ego.Y);let best=80;
+    for(const o of actors){if(o.kind==='ball')continue;const dx=o.X-ego.X,dz=o.Z-ego.Z;const along=dx*hx+dz*hz;if(along<=0)continue;const side=Math.abs(dx*hz*-1+dz*hx*1);
+      const f=FOOT[o.kind]||FOOT.car;if(side<(f[1]*(o.sc||1)+FOOT.ego[1]+.4)){best=Math.min(best,along-FOOT.ego[0]-f[0]*(o.ls||1)*(o.sc||1));}}
+    return Math.max(.1,best);
   }
   function startCrash(power=1){
     if(crash.active||crash.done)return;
@@ -323,13 +388,14 @@ export async function mount(canvas,scen,state,opts={}){
     for(let i=0;i<10;i++){const a=i/10*Math.PI*2;smoke.emit({x:P.x,y:.1,z:P.z,vx:Math.cos(a)*2.2,vy:.2,vz:Math.sin(a)*2.2,life:1.4,size:.7,grow:2,r:.7,g:.64,b:.55,a:.4,drag:.93,ground:true});}
     trauma=Math.min(1,trauma+.6+severity*.5);flash=1;crash.hit=true;crash.tImpact=realTime;crash.events++;
     sound.skid(false);sound.crash(severity);if(opts.onImpact)opts.onImpact({severity,target:B.id});
-    if(!crash.shot2){crash.shot2=true;setShot('impact',.35);}
+    if(!crash.shot2){crash.shot2=true;if(!crash.out)setShot('impact',.35);}
     return true;
   }
   function stepCrash(dt){
     // dt in world seconds
     crash.t+=dt;const T=crash.target;
-    if(!crash.hit&&T){
+    if(crash.out)stepOutcome(dt);
+    if(!crash.hit&&T&&!crash.out){
       if(!crash.rearEnd){
         // steer toward the target and brake hard; skid marks and tyre smoke come from this
         const want=Math.atan2(T.X-ego.X,-(T.Z-ego.Z));let dh=want-crash.heading;dh=Math.atan2(Math.sin(dh),Math.cos(dh));crash.heading+=clamp(dh,-.6*dt,.6*dt);
@@ -374,7 +440,7 @@ export async function mount(canvas,scen,state,opts={}){
     if(crash.hit){
       const since=realTime-crash.tImpact;
       timeScale=since<.55?.14:lerp(.14,1,smooth(clamp((since-.55)/1.5,0,1)));
-      if(since>2.3&&!crash.shot3){crash.shot3=true;setShot('crane',1.6);}
+      if(since>2.3&&!crash.shot3){crash.shot3=true;if(!crash.out)setShot('crane',1.6);}
       if(Math.random()<dt*14&&since<9){smoke.emit({x:ego.X+Math.sin(ego.Y)*-1.9,y:.9,z:ego.Z-Math.cos(ego.Y)*1.9,vx:(Math.random()-.5)*.5,vy:1.1+Math.random()*.6,vz:(Math.random()-.5)*.5,life:3.2,size:.6,grow:2.6,r:.9,g:.9,b:.92,a:.32,drag:.98});}
       const mv=Math.max(Math.hypot(ego.vx||0,ego.vz||0),...actors.map(a=>Math.hypot(a.vx||0,a.vz||0)));
       if(mv<.15)crash.settledSince+=dt;else crash.settledSince=0;
@@ -391,6 +457,9 @@ export async function mount(canvas,scen,state,opts={}){
     const e={x:ego.X,z:ego.Z};const hz=hazardActor();const H=hz?{x:hz.X,z:hz.Z}:{x:e.x,z:e.z-20};
     const sway=Math.sin(realTime*.5)*.12,sway2=Math.sin(realTime*.37+1)*.06;
     const asp=size.w/size.h,port=Math.max(0,Math.min(1,(1.2-asp)/.45));
+    if(shot.name==='outcome'){const f=outcomeFocus();const k2=oc.init?1-Math.exp(-Math.min(.1,Math.max(.001,realTime-lastRT2))*3.2):1;lastRT2=realTime;oc.init=true;
+      const tx=f.cx,tz=f.cz,th=clamp(15+f.r*1.25,15,34);oc.x+=(tx-oc.x)*k2;oc.z+=(tz-oc.z)*k2;oc.h+=(th-oc.h)*k2;
+      out.eye.set(oc.x*.92,oc.h,oc.z+oc.h*.38);out.at.set(oc.x,0,oc.z-oc.h*.1);out.fov=46+(asp<1?12:0);out.roll=0;return;}
     if(camKey==='top'){out.eye.set(.4+Math.sin(realTime*.2)*.8,20+Math.sin(realTime*.3)*.6,e.z+17);out.at.set(.4,0,e.z-20);out.fov=50+(asp<1?14:0);out.roll=0;return;}
     let ex,ey,ez,ax,ay,az,fov=40;
     switch(name){
@@ -592,6 +661,7 @@ export async function mount(canvas,scen,state,opts={}){
     speed(v,secs=.5){if(crash.active)return;spdTo=v;spdRate=secs>0?3/secs:1000;if(secs<=0)spd=v;},
     shake(){trauma=Math.min(1,trauma+.5);},
     crash(power=1){startCrash(power);},
+    outcome(m){startOutcome(m||{});},
     phase(p){phase=p;if(camKey==='top')return;if(crash.active)return;
       if(p==='intro'){intro=3.6;setShot('establish',1.2);resetCrash();}
       else setShot(phaseShot(p),p==='watch'?1.8:1.1);},
@@ -613,6 +683,7 @@ export async function mount(canvas,scen,state,opts={}){
   function resetCrash(){
     if(!crash.active&&!crash.done&&!crash.hit)return;
     crash.active=false;crash.done=false;crash.hit=false;crash.t=0;crash.tImpact=-1;crash.target=null;crash.shot2=crash.shot3=false;crash.settledSince=0;crash.horned=false;
+    crash.out=null;outViz.visible=false;trailN=0;trailGeo.setDrawRange(0,0);if(hdPR){hdPR=0;size.w=0;resize();buildComposer();}
     dyn.clear();timeScale=1;spd=spdTo=0;sound.skid(false);
     smoke.clear();glow.clear();glassFx.clear();debrisFx.clear();skidMesh.count=0;skidN=0;
     ego.free=false;ego.X=EGO.x;ego.Z=EGO.z;ego.Y=0;ego.vx=ego.vz=0;ego.pitch=0;ego.lastZ=null;
