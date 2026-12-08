@@ -127,8 +127,8 @@ async helmet(c){const {world,scene,camera,label,setText,values,mkCar}=c;
     return{follow:V3(4.0,3.0,faceZ+(impact?3.2:3.2+Math.min(approach,8)*.5)),look:V3(0,1.0,faceZ+.4),fov:44,speed:impact?0:VIS,dist:0,shake:s.shake,info:s.done?T('sc.4.48.1',[(s.v*3.6).toFixed(0),gb.toFixed(0),gh.toFixed(0)]):null,done:s.done};}};},
 async hotcar(c){const {world,scene,camera,mkCar,label,setText,values,glowTex}=c;const car=await mkCar('#dfe3e8','sedan');
   car.group.traverse(m=>{if(!m.isMesh)return;const mats=(Array.isArray(m.material)?m.material:[m.material]).map(x=>{const y=x.clone();y.transparent=true;y.opacity=.22;y.depthWrite=false;y.side=THREE.DoubleSide;return y;});m.material=Array.isArray(m.material)?mats:mats[0];m.castShadow=false;});world.add(car.group);
-  const cab=await loadProp('/models/car-interior-dashboard.glb',1.5,'x');cab.position.set(0,.3,-.3);world.add(cab);
-  const seatM=await loadProp('/models/racing-bucket-seat.glb',.8,'x');seatM.rotation.y=Math.PI;seatM.position.set(.38,.3,.12);world.add(seatM);
+  const cab=await loadProp('/models/car-interior-dashboard.glb',1.2,'x');cab.position.set(0,.3,-.45);world.add(cab);
+  const seatM=await loadProp('/models/racing-bucket-seat.glb',.58,'x');seatM.rotation.y=Math.PI;seatM.position.set(.38,.3,.12);world.add(seatM);
   const baby=await loadProp('/models/baby-sitting-up.glb',.5,'y');baby.rotation.y=Math.PI;baby.position.set(.38,.62,.05);world.add(baby);const bm=[];baby.traverse(o=>{if(o.isMesh){o.material=o.material.clone();bm.push(o.material);}});
   const hot=[];[cab,seatM].forEach(g=>g.traverse(o=>{if(o.isMesh){o.material=o.material.clone();if(o.material.emissive)hot.push(o.material);}}));
   const hsp=[[0,1.0,-.9],[-.4,1.0,.1],[.4,1.0,.1],[0,1.15,.9],[0,.8,-.2]].map(q=>{const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,color:0xff8a2a,blending:THREE.AdditiveBlending,depthWrite:false,transparent:true,opacity:0}));sp.scale.set(1.7,1.2,1);sp.position.set(...q);sp.renderOrder=5;world.add(sp);return sp;});
