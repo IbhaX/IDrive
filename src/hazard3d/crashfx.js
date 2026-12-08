@@ -8,7 +8,7 @@ export function makeDeformer(car){
     o.geometry=o.geometry.clone();const pa=o.geometry.attributes.position;const m2g=new THREE.Matrix4().multiplyMatrices(gInv,o.matrixWorld);const g2m=new THREE.Matrix4().copy(m2g).invert();
     const og=new Float32Array(pa.count*3),v=new THREE.Vector3();for(let i=0;i<pa.count;i++){v.fromBufferAttribute(pa,i).applyMatrix4(m2g);og[i*3]=v.x;og[i*3+1]=v.y;og[i*3+2]=v.z;}
     meshes.push({o,pa,og,g2m:g2m.elements,orig:pa.array.slice(),nrm:o.geometry.attributes.normal?o.geometry.attributes.normal.array.slice():null});});
-  const zf=-car.length/2,Lc=car.length*.46;let step=0;
+  const zf=-car.length/2,Lc=car.length*.5;let step=0;
   function apply(c,full){
     step++;const e=new Array(16);
     for(const M of meshes){
@@ -23,7 +23,9 @@ export function makeDeformer(car){
           if(y>.62)y+=c*.34*w2*(.55+.45*Math.sin(d*7+x*2))+ny*c*.05*w2;else y-=c*.06*w2*Math.abs(ny);
         }
         // cabin pushed slightly by the engine block, roof line flexes
-        if(d>=Lc*1.0&&d<Lc*1.9&&c>.4){const k=clamp((Lc*1.9-d)/(Lc*.9),0,1);z+=(c-.4)*.12*k;}
+        if(d>=Lc*.9&&d<Lc*2.1&&c>.35){const k=clamp((Lc*2.1-d)/(Lc*1.2),0,1),cc=c-.35;z+=cc*.42*k*k*(3-2*k);
+          // A-pillar / windscreen / roof buckle and doors fold as the engine bay is used up
+          const kb=Math.sin(clamp((d-Lc*.9)/(Lc*1.1),0,1)*Math.PI);if(y>.85)y+=cc*.09*kb*(.6+.4*Math.sin(x*6+d*9));x*=1-cc*.035*kb*(y>.85?1:0);y-=cc*.04*kb*(y<=.85?1:0)*Math.abs(Math.sin(d*8));}
         out[i*3]=g[0]*x+g[4]*y+g[8]*z+g[12];out[i*3+1]=g[1]*x+g[5]*y+g[9]*z+g[13];out[i*3+2]=g[2]*x+g[6]*y+g[10]*z+g[14];
       }
       M.pa.needsUpdate=true;
