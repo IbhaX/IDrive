@@ -222,13 +222,12 @@ export async function mountLab(canvas,{lab='stopping',values={},onFrame}={}){
   }
   function stepCrash(dt){
     const gap=P.s0-P.s;let ts=1;
-    if(state.phase==='run'&&P.contact<0)ts=clamp(gap/9,.14,1);
-    else if(state.phase==='run')ts=.1;
+    if(state.phase==='run'&&P.contact>=0)ts=.1;
     const sd=dt*ts;state.t+=dt;
     if(P.contact<0){P.s+=P.v0*sd;state.v=P.v0;if(P.s>=P.s0){P.s=P.s0;P.contact=0;P.us=0;state.shake=Math.min(1,.3+P.v0/22);if(fx&&!P.burst){P.burst=true;fx.burst(new THREE.Vector3(0,.7,-WALL+.4),WALL,clamp(P.KE/450000,0,1),P.v0);}}}
     let x=0,vel=0;
     if(P.contact>=0){P.us+=sd;const T=2*P.d/P.v0,u=P.us;
-      if(u<T){x=P.v0*u-.5*P.a*u*u;vel=P.v0-P.a*u;}else{const r=clamp((u-T)/(T*3),0,1);x=P.d*(1-.07*sm(r));vel=0;}
+      if(u<T){const ap=Math.PI*P.v0/(2*T),k=T/Math.PI;x=P.v0*u-ap*k*(u-k*Math.sin(Math.PI*u/T));vel=P.v0-ap*k*(1-Math.cos(Math.PI*u/T));}else{const r=clamp((u-T)/(T*3),0,1);x=P.d*(1-.07*sm(r));vel=0;}
       state.v=vel;
       if(!P.dv){const n=70,pos=new Float32Array(n*3);P.dv=[];for(let i=0;i<n;i++){P.dv.push(new THREE.Vector3((Math.random()-.5)*5,Math.random()*3.5+.5,(Math.random())*5*P.v0/14+1));pos[i*3]=(Math.random()-.5)*1.6;pos[i*3+1]=.5+Math.random()*.6;pos[i*3+2]=-WALL+.1;}P.debris.geometry.setAttribute('position',new THREE.BufferAttribute(pos,3));}
       const ar=P.debris.geometry.attributes.position.array;for(let i=0;i<P.dv.length;i++){const q=P.dv[i];q.y-=G*sd;ar[i*3]+=q.x*sd;ar[i*3+1]=Math.max(.02,ar[i*3+1]+q.y*sd);ar[i*3+2]+=q.z*sd;if(ar[i*3+1]<=.02){q.x*=.9;q.z*=.9;q.y=0;}}P.debris.geometry.attributes.position.needsUpdate=true;
@@ -238,7 +237,7 @@ export async function mountLab(canvas,{lab='stopping',values={},onFrame}={}){
     if(fx){fx.update(sd);if(P.contact>=0&&x<P.d*.98)fx.steam(new THREE.Vector3((Math.random()-.5)*.6,.9,-WALL+1.4),sd);}
     const nose=P.contact>=0?clamp(x/P.d,0,1):0;car.body.rotation.x=-.03*nose;
     if(car.brakeMat)car.brakeMat.opacity=0;
-    rig.position.set(0,0,-P.s);state.dist=P.s;
+    rig.position.set(0,0,-(P.s+(P.contact>=0?x:0)));state.dist=P.s;
     const hit=P.contact>=0;
     let follow,look;
     if(state.phase==='done'){const k=clamp((state.t-state.doneAt)/4,0,1),b=.85+k*.5;follow=new THREE.Vector3(Math.sin(b)*7,1.7+k*.5,-WALL+2.4+Math.cos(b)*7);look=new THREE.Vector3(0,.7,-WALL+2.2);}
