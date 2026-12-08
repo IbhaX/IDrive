@@ -56,13 +56,13 @@ async occ(c){const {world,scene,camera,label,setText,fx,values,lab,mkCar}=c;
   step(dt){const s=S;const wallZ=-9;let ts=s.u<0?(s.sz>wallZ+4?1:1):.13;const sd=dt*ts;if(s.u<0){s.sz-=s.v0*sd*1;if(s.sz<=-6.5){s.u=0;s.sz=-6.5;s.shake=.6;fx&&0;}}else{s.u+=sd;}
     const Tw=s.T,a=s.v0/Tw;let sledZ=s.sz;if(s.u>=0){const u=Math.min(s.u,Tw);sledZ=-6.5-(s.v0*u-.5*a*u*u);}
     const results=[];sleds.forEach((sl,i)=>{sl.g.position.z=sledZ;let rel=0,pit=0,hit=false;if(s.u>=0){const u=s.u;const d=sl.d;const d0=sl.dm.userData;
-        if(lab==='airbag'){const gap=clamp((values.distance||20),5,50)/100;const r=Math.min(.22*sm(clamp(u/(Tw*1.2),0,1)),.5);rel=r;const bagR=.3*sm(clamp((u-.01)/.045,0,1));if(sl.bag)sl.bag.scale.setScalar(Math.max(.01,bagR/.3));const bagFront=.55-bagR*.8;const chest=gap;hit=rel>=chest-.02&&bagR<.28;s.peak=Math.max(s.peak,rel);}
+        if(lab==='airbag'){const gap=clamp((values.distance||20),5,50)/100;const r=Math.min(.22*sm(clamp(u/(Tw*1.2),0,1)),.5,Math.max(.01,gap-.14));rel=r;const bagR=.3*sm(clamp((u-.01)/.045,0,1));if(sl.bag)sl.bag.scale.setScalar(Math.max(.01,bagR/.3));const bagFront=.55-bagR*.8;const chest=gap;hit=rel>=chest-.02&&bagR<.28;s.peak=Math.max(s.peak,rel);}
         else if(d.belt){rel=.07*sm(clamp(u/(Tw*1.2),0,1));pit=.1*sm(clamp(u/(Tw*1.2),0,1));}
         else{const free=.5*a*u*u;const lim=lab==='childseat'?Math.min(.85,d0.lim):d0.lim;rel=Math.min(free,lim);pit=clamp(rel*1.4,0,1.05);if(free>=lim){hit=true;s.hitV[i]=a*Math.sqrt(2*lim/a);const uh=Math.sqrt(2*lim/a),k=sm(clamp((u-uh)/.09,0,1));rel=lim-.14*k;pit=clamp(lim*1.4,0,1.05)-.25*k;}}
       }
       sl.dm.position.z=sl.dm.userData.base.z-rel;sl.dm.rotation.x=-(lab==='airbag'?clamp(rel*1.5,0,.7)*.6:(lab==='childseat'?clamp(rel*1.5,0,.7):pit));if(hit&&!s.hit[i]){s.hit[i]=true;s.shake=.8;}
       if(s.u>=0){const cr=Math.max(0,-(sledZ+6.5));if(Math.abs(cr-(sl.cr||0))>.004){sl.cr=cr;sl.defo.apply(cr,s.u>=Tw);}}
-      if(sl.bag){const hp=sl.dm.userData.hitPt||V3(-.38,1.06,-.5),r=sl.bag.scale.x*.3;sl.bag.scale.z=sl.bag.scale.x*.8;sl.bag.position.set(hp.x,hp.y-.15,hp.z+r*.55);}
+      if(sl.bag){const hp=sl.dm.userData.hitPt||V3(-.38,1.06,-.5),r=0;const cz=sl.dm.position.z-.17-.35*Math.sin(-sl.dm.rotation.x),room=Math.max(.03,cz-hp.z-.005),want=sl.bag.scale.x*.3*1.6,dep=Math.min(want,room);sl.bag.scale.z=Math.max(.01,dep/.6);sl.bag.position.set(hp.x,hp.y-.15,hp.z+dep/2);}
       flash(sl.dm,hit);results.push(hit);});
     sleds.forEach((sl,i)=>{if(!sl.meter)return;const kmh=s.v0*3.6,fin=100*(1-pFatal(kmh,sl.d.belt)),pr=s.u>=0?sm(clamp(s.u/(Tw*1.6),0,1)):0;drawMeter(sl.meter,100-(100-fin)*pr,sl.d.belt);});
     const m=values.mass||values.weight||75;let txt='',info=null;const kg=lab==='childseat'?(values.weight||15):(lab==='seatbelt'?75:75);
