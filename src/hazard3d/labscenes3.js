@@ -43,7 +43,7 @@ async lean(c){const {world,setText,label,values,mkCar}=c;let b;try{b=await bikeF
   }
   let built=0;
   return{start(){const sp=clamp(values.speed||50,10,120)/3.6,R=clamp(values.radius||35,12,38);if(built!==R){built=R;buildScenery(R);}S={t:0,v:sp,R,th:0,a:Math.atan(sp*sp/(G*R)),la:0};},
-  step(dt){const s=S;s.t+=dt;s.th+=s.v/s.R*dt;const x=Math.cos(s.th)*s.R,z=Math.sin(s.th)*s.R,tx=-Math.sin(s.th),tz=Math.cos(s.th);yaw.position.set(x,0,z);yaw.rotation.y=Math.atan2(-tx,-tz);const k=sm(clamp(s.t/1.5,0,1));s.la=s.a*k;lean.rotation.z=-s.la*Math.sign(1);
+  step(dt){const s=S;s.t+=dt;s.th+=s.v/s.R*dt;const x=Math.cos(s.th)*s.R,z=Math.sin(s.th)*s.R,tx=-Math.sin(s.th),tz=Math.cos(s.th);yaw.position.set(x,0,z);yaw.rotation.y=Math.atan2(-tx,-tz)+Math.PI;const k=sm(clamp(s.t/1.5,0,1));s.la=s.a*k;lean.rotation.z=s.la;
     gl.position.set(x,2.5,z);setText(gl,`lean ${(s.la*57.3).toFixed(0)}° · ${(Math.tan(s.la)).toFixed(2)} g sideways`,'rgba(10,14,22,.85)');const done=s.t>14;
     const ca=.2+.6*(.5+.5*Math.sin(s.t*.35)),cd=4.6,ox=Math.cos(s.th),oz=Math.sin(s.th);return{follow:V3(x+ox*cd*Math.cos(ca)-tx*cd*Math.sin(ca),1.15+.35*Math.sin(s.t*.35+1),z+oz*cd*Math.cos(ca)-tz*cd*Math.sin(ca)),look:V3(x+tx*.8,.85,z+tz*.8),fov:40,speed:s.v,dist:s.th*s.R,info:done?T('sc.3.17.1',[(s.v*3.6).toFixed(0),s.R.toFixed(0),(s.a*57.3).toFixed(0)]):null,done};}};},
 async engine(c){const {world,setText,label,values}=c;const g=new THREE.Group();world.add(g);const metal=std(0x8a929c,.3,.9),gold=std(0xc9a14a,.35,.9),glass=new THREE.MeshPhysicalMaterial({color:0xbad4e8,transparent:true,opacity:.18,roughness:.05,metalness:0,side:2,depthWrite:false});const pist=[],rods=[],glows=[];
