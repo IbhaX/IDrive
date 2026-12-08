@@ -14,6 +14,6 @@ export default function LabStage3D({lab,values,runKey,fallback,nohud}){
     <canvas ref={ref}/>
     {!ready&&<div className="lab-stage-loading"><span className="three-spinner"/>Preparing studio…</div>}
     {ready&&info&&!nohud&&<div className="lab-stage-hud"><div><b>{info.speed}</b><small>km/h</small></div>{brake&&info.phase!=='idle'&&<div><b>{info.dist.toFixed(1)}</b><small>m travelled</small></div>}</div>}
-    {ready&&info?.info&&<div className="lab-stage-banner">{info.info}</div>}
+    {ready&&info?.info&&<div className="lab-stage-banner" style={{whiteSpace:'pre-line'}}>{info.info}</div>}
   </div>;
 }

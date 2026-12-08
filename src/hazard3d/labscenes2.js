@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import {lt as T} from '../lib/labtext';
 import {buildTruck,buildCycle} from './vehicles';
 const G=9.81,clamp=(x,a,b)=>Math.max(a,Math.min(b,x)),lerp=(a,b,k)=>a+(b-a)*k,sm=x=>x*x*(3-2*x);
 const V3=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z);
@@ -24,10 +25,10 @@ async vis(c){const {mkCar,world,scene,rig,car,fx,values,lab,setText,label,night,
     if(onc){s.sO-=14*dt;onc.group.position.z=-s.sO+s.s*0;}
     car.brakeMat&&(car.brakeMat.opacity=s.brake&&s.v>0?.95:0);rig.position.set(0,0,-s.s);
     if(onc){const dd=Math.max(8,(-onc.group.position.z)-(-rig.position.z));const rel=-onc.group.position.z+rig.position.z;glare.forEach((g,i)=>{g.position.set(onc.group.position.x+(i?.6:-.6),.8,onc.group.position.z+2.2);g.scale.setScalar(clamp(900/Math.max(10,Math.abs(rel))*.12,1.2,9));g.material.opacity=clamp(1.2-Math.abs(rel)/200,.15,1);});onc.group.position.z+=0;}
-    const need=s.v>0||!s.hit?(s.sp/3.6)*s.R+Math.pow(s.sp/3.6,2)/(2*7):0;fx.update(dt);gl.position.set(1.6,2.7,rig.position.z);setText(gl,s.hit?'IMPACT':`see it at ${s.vis.toFixed(0)} m · need ${((s.sp/3.6)*s.R+Math.pow(s.sp/3.6,2)/14).toFixed(0)} m to stop`,s.hit?'rgba(200,40,30,.92)':((s.sp/3.6)*s.R+Math.pow(s.sp/3.6,2)/14)>s.vis?'rgba(210,120,20,.9)':'rgba(10,14,22,.85)');
+    const need=s.v>0||!s.hit?(s.sp/3.6)*s.R+Math.pow(s.sp/3.6,2)/(2*7):0;fx.update(dt);gl.position.set(1.6,2.7,rig.position.z);setText(gl,s.hit?'IMPACT':T('sc.2.27.1',[s.vis.toFixed(0),((s.sp/3.6)*s.R+Math.pow(s.sp/3.6,2)/14).toFixed(0)]),s.hit?'rgba(200,40,30,.92)':((s.sp/3.6)*s.R+Math.pow(s.sp/3.6,2)/14)>s.vis?'rgba(210,120,20,.9)':'rgba(10,14,22,.85)');
     if(s.v<=0&&s.t>2&&(s.hit||s.brake)&&s.t>s.tS+s.R+1.5)s.done=true;if(s.s>s.D+30)s.done=true;
     const need2=(s.sp/3.6)*s.R+Math.pow(s.sp/3.6,2)/14;
-    return{follow:V3(4.9,1.8,rig.position.z+6.5),look:V3(0,1,rig.position.z-10),fov:42,speed:s.v,dist:s.s,shake:s.shake,info:s.done?(s.hit?`You only saw it at ${s.vis.toFixed(0)} m but needed ${need2.toFixed(0)} m — impact at ${(s.impV*3.6).toFixed(0)} km/h. Slow down so stopping distance is shorter than what you can see.`:`Stopped ${Math.max(0,dist).toFixed(1)} m short: ${need2.toFixed(0)} m needed vs ${s.vis.toFixed(0)} m visible.`):null,done:s.done};},
+    return{follow:V3(4.9,1.8,rig.position.z+6.5),look:V3(0,1,rig.position.z-10),fov:42,speed:s.v,dist:s.s,shake:s.shake,info:s.done?(s.hit?T('sc.2.30.1',[s.vis.toFixed(0),need2.toFixed(0),(s.impV*3.6).toFixed(0)]):T('sc.2.30.2',[Math.max(0,dist).toFixed(1),need2.toFixed(0),s.vis.toFixed(0)])):null,done:s.done};},
   dispose(){night(false);setFog(0xb4c4d4,70,420);}};},
 // ---------------------------------------------------------------- reversing blind zone
 async rev(c){const {mkCar,world,rig,car,fx,values,setText,label}=c;const child=person(0xd9541e,.62);world.add(child);const zone=new THREE.Mesh(new THREE.PlaneGeometry(2.2,1),zoneMat(0xff3030,.32));zone.rotation.x=-Math.PI/2;zone.position.y=.04;world.add(zone);const gl=label('',{w:430,h:64,fs:25});world.add(gl);let S;
@@ -37,16 +38,16 @@ async rev(c){const {mkCar,world,rig,car,fx,values,setText,label}=c;const child=p
     if(s.t>=1.5&&!s.hit){if(s.seen&&s.t>s.tS+.2&&!s.brake){s.brake=true;}if(s.brake)s.v=Math.max(0,s.v-4*dt);s.s+=s.v*dt;}
     if(!s.hit&&d<=0.05&&s.v>.05){s.hit=true;s.shake=.5;fx.burst(V3(0,.5,3.6+2.2),0,.15,s.v);child.rotation.x=-1.4;child.position.y=.1;}
     car.brakeMat&&(car.brakeMat.opacity=s.brake?.95:0);rig.position.set(0,0,s.s);zone.position.z=s.s+2.2+s.vis/2;fx.update(dt);gl.position.set(0,2.6,s.s+3);
-    setText(gl,s.hit?'CHILD STRUCK':s.seen?'camera/mirror sees the child':`blind zone ${s.vis.toFixed(0)} m — child at 3.6 m is hidden`,s.hit?'rgba(200,40,30,.92)':s.seen?'rgba(20,120,60,.9)':'rgba(210,120,20,.9)');
+    setText(gl,s.hit?'CHILD STRUCK':s.seen?T('sc.2.40.1'):T('sc.2.40.2',[s.vis.toFixed(0)]),s.hit?'rgba(200,40,30,.92)':s.seen?'rgba(20,120,60,.9)':'rgba(210,120,20,.9)');
     if((s.hit||(s.brake&&s.v<=0))&&s.t>3.5+(s.tS||0))s.done=true;if(s.t>9)s.done=true;
-    return{follow:V3(4.2,4.2,s.s+10),look:V3(0,.5,s.s+3),fov:44,speed:s.v,dist:s.s,shake:s.shake,info:s.done?(s.hit?`With a ${s.vis.toFixed(0)} m rear blind zone a child 3.6 m back is invisible. Walk around the vehicle first, use a spotter or camera, and reverse slowly.`:'You saw the child before moving and stopped. Always check behind before reversing.'):null,done:s.done};}};},
+    return{follow:V3(4.2,4.2,s.s+10),look:V3(0,.5,s.s+3),fov:44,speed:s.v,dist:s.s,shake:s.shake,info:s.done?(s.hit?T('sc.2.42.1',[s.vis.toFixed(0)]):T('sc.2.42.2')):null,done:s.done};}};},
 // ---------------------------------------------------------------- mirror blind spot
 async blind(c){const {mkCar,world,rig,car,values,setText,label}=c;const o=await mkCar('#b3121b','sedan');world.add(o.group);const mirror=new THREE.Mesh(new THREE.ShapeGeometry(new THREE.Shape([new THREE.Vector2(0,0),new THREE.Vector2(.5,24),new THREE.Vector2(5,24)])),zoneMat(0x39d98a,.22));mirror.rotation.x=-Math.PI/2;mirror.position.set(-1.35,.04,.8);world.add(mirror);
   const B=3+(((values.mirror||60)*Math.sin((values.angle||45)*Math.PI/180))/14);const bz=slab(2.6,B+2.2,0xff3030,1.5-2.2+.0,0,.045,.36);world.add(bz);const gl=label('',{w:440,h:64,fs:25});world.add(gl);let S;
   return{start(){const B2=3+(((values.mirror||60)*Math.sin((values.angle||45)*Math.PI/180))/14);S={t:0,B:B2,v:20,sE:0,sO:-34,done:false,inside:0};rig.position.set(-2.2,0,0);bz.geometry.dispose();bz.geometry=new THREE.PlaneGeometry(2.6,B2+2.2);},
   step(dt){const s=S;s.t+=dt;s.sE+=s.v*dt;s.sO+=(s.v+4.2)*dt;const rel=s.sO-s.sE;const hidden=rel>-s.B-1&&rel<1.2;if(hidden)s.inside+=dt;rig.position.set(-2.2,0,-s.sE);o.group.position.set(2.2-2.2+2.2,0,-s.sO);mirror.position.set(-2.2+.95,.04,-s.sE+.8);bz.position.set(-2.2+2.4,.045,-s.sE+(.3+s.B/2));
-    gl.position.set(0,3,-s.sE-6);setText(gl,hidden?'HIDDEN — not in mirror or windscreen':rel<-s.B-1?'visible in the mirror':'visible ahead',hidden?'rgba(200,40,30,.92)':'rgba(10,14,22,.85)');if(rel>14)s.done=true;
-    return{follow:V3(-2.2+5.4,3.8,-s.sE+10),look:V3(0,.8,-s.sE-4),fov:48,speed:s.v,dist:s.sE,info:s.done?`The overtaking car sat in the blind spot for ${s.inside.toFixed(1)} s. Check mirrors, then glance over your shoulder before every lane change.`:null,done:s.done};}};},
+    gl.position.set(0,3,-s.sE-6);setText(gl,hidden?T('sc.2.48.1'):rel<-s.B-1?'visible in the mirror':'visible ahead',hidden?'rgba(200,40,30,.92)':'rgba(10,14,22,.85)');if(rel>14)s.done=true;
+    return{follow:V3(-2.2+5.4,3.8,-s.sE+10),look:V3(0,.8,-s.sE-4),fov:48,speed:s.v,dist:s.sE,info:s.done?T('sc.2.49.1',[s.inside.toFixed(1)]):null,done:s.done};}};},
 // ---------------------------------------------------------------- truck blind zones
 async truck(c){const {mkCar,world,values,setText,label}=c;const t=buildTruck('#2b6cb0');world.add(t.group);const bb=new THREE.Box3().setFromObject(t.group),L=bb.max.z-bb.min.z,Wd=bb.max.x-bb.min.x,zc=(bb.max.z+bb.min.z)/2;const k=await mkCar('#e5e7eb','sedan');world.add(k.group);const KL=4.45,KW=1.85;
   const rear=Math.max(8,(values.distance||10)*1.6);const zs=[slab(Wd+.4,4,0xff3030,0,-L/2-2.1,.04,.3),slab(3,L*.9,0xff9a30,-Wd/2-1.5,0,.04,.3),slab(1.4,L*.5,0xffd030,Wd/2+.7,-L*.1,.04,.26),slab(Wd+.4,rear,0xff3030,0,L/2+rear/2,.04,.3)];zs.forEach(z=>world.add(z));const gl=label('',{w:460,h:64,fs:25});world.add(gl);let S;
@@ -59,8 +60,8 @@ async truck(c){const {mkCar,world,values,setText,label}=c;const t=buildTruck('#2
     else if(T<15){const u=sm((T-13)/2);rel=-(beh+1.2);x=lerp(-(Wd/2+KW/2+1.1),0,u);}else{rel=-(beh+1.2);x=0;}
     const px=k.group.userData.px??x;const dxs=(x-px)/Math.max(dt,1e-3);k.group.userData.px=x;k.group.rotation.y=clamp(-dxs*.06,-.3,.3);
     k.group.position.set(x,0,-s.sT+rel);const inRear=Math.abs(x)<.9&&rel>0,inSide=x<-1&&Math.abs(rel)<L*.55,inFront=Math.abs(x)<.9&&rel<0,hidden=(inRear&&rel-KL/2<L/2+rear)||inSide||(inFront&&-rel-KL/2<L/2+4);
-    gl.position.set(x+1.5,3.6,-s.sT+rel);setText(gl,hidden?'IN THE TRUCK DRIVER’S BLIND ZONE':'visible in the truck mirrors','rgba(0,0,0,.0)');setText(gl,hidden?'IN THE TRUCK DRIVER’S BLIND ZONE':'visible in the truck mirrors',hidden?'rgba(200,40,30,.92)':'rgba(20,120,60,.9)');if(T>17)s.done=true;
-    return{follow:V3(9,9,-s.sT+8),look:V3(-1,0,-s.sT),fov:50,speed:11,dist:s.sT,info:s.done?`Trucks have blind zones in front, along both sides (the left is worst) and ${rear.toFixed(0)} m behind. If you can't see the driver's mirrors, he can't see you — don't linger.`:null,done:s.done};}};},
+    gl.position.set(x+1.5,3.6,-s.sT+rel);setText(gl,hidden?T('sc.2.62.1'):T('sc.2.62.2'),'rgba(0,0,0,.0)');setText(gl,hidden?T('sc.2.62.3'):T('sc.2.62.4'),hidden?'rgba(200,40,30,.92)':'rgba(20,120,60,.9)');if(T>17)s.done=true;
+    return{follow:V3(9,9,-s.sT+8),look:V3(-1,0,-s.sT),fov:50,speed:11,dist:s.sT,info:s.done?T('sc.2.63.1',[rear.toFixed(0)]):null,done:s.done};}};},
 // ---------------------------------------------------------------- door zone
 async door(c){const {mkCar,world,fx,values,setText,label}=c;const pk=await mkCar('#2e7d32','sedan');pk.group.position.set(-3.3,0,-44);world.add(pk.group);const cy=buildCycle('#e0a010');world.add(cy.group);
   const hin=new THREE.Group();hin.position.set(-3.3+.92,.55,-44+.2);const dm=new THREE.Mesh(new THREE.BoxGeometry(.06,.9,1.1),new THREE.MeshPhysicalMaterial({color:'#2e7d32',roughness:.3,metalness:.4,clearcoat:.8}));dm.position.set(.03,.0,-.55);dm.castShadow=true;hin.add(dm);world.add(hin);
@@ -72,9 +73,9 @@ async door(c){const {mkCar,world,fx,values,setText,label}=c;const pk=await mkCar
     const ang=s.opened?sm(clamp((s.t-s.tO)/.9,0,1))*1.35:0;hin.rotation.y=-ang;
     const sweep=Math.sin(ang)*1.1;if(!s.hit&&s.opened&&ang>.6&&Math.abs(gapZ)<1.1&&s.gap<sweep+.25){s.hit=true;s.shake=.8;fx.burst(V3(cx,.8,-44),0,.35,s.sp);s.fl=0;cy.group.rotation.z=1.3;}
     if(s.hit){s.fl+=dt*3;cy.group.position.x=cx+s.fl*.5;cy.group.position.z=-44-.2-s.fl*.2;cy.group.position.y=Math.max(0,Math.sin(Math.min(s.fl*.9,3.1))*.6);}
-    fx.update(dt);gl.position.set(-1.2,2.6,hin.position.z);setText(gl,s.hit?'DOORED':`door zone ${(sweep+.2).toFixed(1)} m · you ride at ${s.gap.toFixed(1)} m`,s.hit?'rgba(200,40,30,.92)':s.opened&&s.gap<sweep+.25?'rgba(210,120,20,.9)':'rgba(10,14,22,.85)');
+    fx.update(dt);gl.position.set(-1.2,2.6,hin.position.z);setText(gl,s.hit?'DOORED':T('sc.2.75.1',[(sweep+.2).toFixed(1),s.gap.toFixed(1)]),s.hit?'rgba(200,40,30,.92)':s.opened&&s.gap<sweep+.25?'rgba(210,120,20,.9)':'rgba(10,14,22,.85)');
     if(!s.hit&&ridePos<-52)s.done=true;if(s.hit&&s.fl>3)s.done=true;
-    return{follow:V3(-.5,3.6,-44+9),look:V3(-2.2,.6,-44),fov:46,speed:s.hit?0:s.sp,dist:s.s,shake:s.shake,info:s.done?(s.hit?`A door swings ${(sweep).toFixed(1)} m out in under a second. You rode ${s.gap.toFixed(1)} m from parked cars — stay at least 1 m clear.`:`Passed ${s.gap.toFixed(1)} m clear of the door. Ride outside the door zone and watch for occupants.`):null,done:s.done};}};},
+    return{follow:V3(-.5,3.6,-44+9),look:V3(-2.2,.6,-44),fov:46,speed:s.hit?0:s.sp,dist:s.s,shake:s.shake,info:s.done?(s.hit?T('sc.2.77.1',[(sweep).toFixed(1),s.gap.toFixed(1)]):T('sc.2.77.2',[s.gap.toFixed(1)])):null,done:s.done};}};},
 // ---------------------------------------------------------------- off-tracking of a long vehicle
 async offtrack(c){const {world,values,setText,label}=c;const t=buildTruck('#c0392b');world.add(t.group);const trailF=new THREE.Group(),trailR=new THREE.Group();world.add(trailF,trailR);const gl=label('',{w:460,h:64,fs:25});world.add(gl);const dm=new THREE.SphereGeometry(.13,8,6),mf=new THREE.MeshBasicMaterial({color:0x4fb0ff}),mr=new THREE.MeshBasicMaterial({color:0xff5a3a});let S;
   return{start(){[trailF,trailR].forEach(g=>{while(g.children.length)g.remove(g.children[0]);});const Lw=clamp(values.wheelbase||6,3,12),Ang=clamp(values.turn||90,20,180);S={t:0,L:Lw,turn:Ang*Math.PI/180,x:0,z:0,th:0,R:10,done:false,maxOff:0,u:0};},
@@ -86,6 +87,6 @@ async offtrack(c){const {world,values,setText,label}=c;const t=buildTruck('#c039
     const hx=(fx+rx)/2,hz=(fz+rz)/2,hd=Math.atan2(dx,-dz);t.group.position.set(hx,0,hz);t.group.rotation.y=-hd+0;
     if(Math.floor(s.t*8)!==s.lastTick){s.lastTick=Math.floor(s.t*8);let m=new THREE.Mesh(dm,mf);m.position.set(fx,.06,fz);trailF.add(m);m=new THREE.Mesh(dm,mr);m.position.set(rx,.06,rz);trailR.add(m);}
     const off=Math.hypot(fx-rx,fz-rz);const lat=s.L-Math.abs(fz-rz);s.maxOff=Math.max(s.maxOff,Math.abs(s.L*(1-Math.cos(s.th))));
-    gl.position.set(hx+2,3.2,hz);setText(gl,`rear axle cuts in ${s.maxOff.toFixed(1)} m (blue front · orange rear)`,'rgba(10,14,22,.85)');if(s.th>=s.turn&&s.t>10)s.done=true;
-    return{follow:V3(hx+16,32,hz+8),look:V3(hx+4,0,hz-4),fov:46,speed:5,dist:-s.z,info:s.done?`A ${s.L.toFixed(0)} m wheelbase turning ${(s.turn*57.3).toFixed(0)}° tracks ${s.maxOff.toFixed(1)} m inside the front wheels. Swing wide before turning and never overtake a turning truck on the inside.`:null,done:s.done};}};},
+    gl.position.set(hx+2,3.2,hz);setText(gl,T('sc.2.89.1',[s.maxOff.toFixed(1)]),'rgba(10,14,22,.85)');if(s.th>=s.turn&&s.t>10)s.done=true;
+    return{follow:V3(hx+16,32,hz+8),look:V3(hx+4,0,hz-4),fov:46,speed:5,dist:-s.z,info:s.done?T('sc.2.90.1',[s.L.toFixed(0),(s.turn*57.3).toFixed(0),s.maxOff.toFixed(1)]):null,done:s.done};}};},
 };

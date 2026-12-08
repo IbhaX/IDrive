@@ -1,5 +1,6 @@
 // Studio-grade 3D stage for the science labs: PBR road, HDRI lighting, real car model, physically driven animation.
 import * as THREE from 'three';
+import {lt as T} from '../lib/labtext';
 import {RGBELoader} from 'three/addons/loaders/RGBELoader.js';
 import {carFromGLB,buildCarFallback} from './vehicles';
 import {makeDeformer,makeDebris} from './crashfx';
@@ -84,7 +85,7 @@ export async function mountLab(canvas,{lab='stopping',values={},onFrame}={}){
   if(fam==='scene'&&studio){rig.visible=false;}
   let scn=null,fx2=null;
   if(fam==='scene'){
-    const setText=(sp,text,bg='rgba(10,14,22,.82)')=>{const d=sp.userData.dim||{w:256,h:64,fs:26,fg:'#fff'};const key=text+'|'+bg;if(sp.userData.k===key)return;sp.userData.k=key;const cv=sp.material.map.image,x=cv.getContext('2d');x.clearRect(0,0,cv.width,cv.height);x.fillStyle=bg;x.beginPath();x.roundRect(2,2,cv.width-4,cv.height-4,14);x.fill();let fs=d.fs;x.font=`700 ${fs}px sans-serif`;while(x.measureText(text).width>cv.width-24&&fs>10){fs-=1;x.font=`700 ${fs}px sans-serif`;}x.fillStyle=d.fg||'#fff';x.textAlign='center';x.textBaseline='middle';x.fillText(text,cv.width/2,cv.height/2);sp.material.map.needsUpdate=true;};
+    const setText=(sp,text,bg='rgba(10,14,22,.82)')=>{text=String(text).split('\n')[0];const d=sp.userData.dim||{w:256,h:64,fs:26,fg:'#fff'};const key=text+'|'+bg;if(sp.userData.k===key)return;sp.userData.k=key;const cv=sp.material.map.image,x=cv.getContext('2d');x.clearRect(0,0,cv.width,cv.height);x.fillStyle=bg;x.beginPath();x.roundRect(2,2,cv.width-4,cv.height-4,14);x.fill();let fs=d.fs;x.font=`700 ${fs}px sans-serif`;while(x.measureText(text).width>cv.width-24&&fs>10){fs-=1;x.font=`700 ${fs}px sans-serif`;}x.fillStyle=d.fg||'#fff';x.textAlign='center';x.textBaseline='middle';x.fillText(text,cv.width/2,cv.height/2);sp.material.map.needsUpdate=true;};
     const gc=document.createElement('canvas');gc.width=gc.height=128;const gx=gc.getContext('2d'),gg=gx.createRadialGradient(64,64,0,64,64,64);gg.addColorStop(0,'rgba(255,255,255,1)');gg.addColorStop(.25,'rgba(255,246,220,.6)');gg.addColorStop(1,'rgba(255,240,200,0)');gx.fillStyle=gg;gx.fillRect(0,0,128,128);const glowTex=new THREE.CanvasTexture(gc);
     const night=(on,vis)=>{nightFlag=on;if(on){scene.background=new THREE.Color(0x03050a);scene.fog=new THREE.Fog(0x04060b,10,Math.max(120,(vis||50)*3.5));sun.intensity=.03;rim.intensity=.03;hemi.intensity=.05;scene.environmentIntensity=.03;}else{if(hdrTex&&!studio)scene.background=hdrTex;sun.intensity=studio?2.4:3.1;rim.intensity=studio?1.6:.4;hemi.intensity=.35;scene.environmentIntensity=studio?1.1:1;scene.fog=studio?new THREE.Fog(0x1b2433,30,90):new THREE.Fog(0xa9bccd,120,520);}};
     const setFog=(col,near,far)=>{scene.fog=new THREE.Fog(col,near,far);scene.background=new THREE.Color(col);};
@@ -148,7 +149,7 @@ export async function mountLab(canvas,{lab='stopping',values={},onFrame}={}){
     if(car.brakeMat)car.brakeMat.opacity=braking?.95:0;
     if(braking&&v>.5&&lab!=='abs'&&skidInst&&skidInst.count<880&&s-state.skid>.55){state.skid=s;const m=new THREE.Matrix4();for(const sx of[-.7,.7]){m.compose(new THREE.Vector3(sx,.016,-s+FRONT*.5),new THREE.Quaternion().setFromEuler(new THREE.Euler(-Math.PI/2,0,0)),new THREE.Vector3(1,1,1));skidInst.setMatrixAt(skidInst.count++,m);}skidInst.instanceMatrix.needsUpdate=true;}
     const done=v<=.02&&t>tr+.2;
-    if(done&&!state.info){state.info=state.hit?`IMPACT at ${(state.vimp*3.6).toFixed(0)} km/h`:`Stopped in ${s.toFixed(1)} m · ${(p.H-s).toFixed(1)} m to spare`;state.phase='done';state.doneAt=t;}
+    if(done&&!state.info){state.info=state.hit?T('sc.st.151.1',[(state.vimp*3.6).toFixed(0)]):T('sc.st.151.2',[s.toFixed(1),(p.H-s).toFixed(1)]);state.phase='done';state.doneAt=t;}
     // camera
     const T=state.phase==='done'?clamp((t-state.doneAt)/2.2,0,1):0;const ck=sm(T);
     const follow=new THREE.Vector3(5.8-ck*8,lerp(1.5,10+p.tot*.07,ck),-s+5.2+Math.sin(t*.2)*.6+ck*Math.min(24,p.tot*.45));
@@ -197,7 +198,7 @@ export async function mountLab(canvas,{lab='stopping',values={},onFrame}={}){
     if(lab==='weighttransfer'){car.body.rotation.x=-clamp((values.brake||.5)*.07,0,.08);}
     if(car.brakeMat)car.brakeMat.opacity=0;
     if(slip&&skidInst&&skidInst.count<880&&(state.t*1000|0)%2===0){const m=new THREE.Matrix4();for(const sx of[-.7,.7]){const q=new THREE.Quaternion().setFromEuler(new THREE.Euler(-Math.PI/2,0,-rig.rotation.y+Math.PI));const off=new THREE.Vector3(sx,.016,0).applyAxisAngle(new THREE.Vector3(0,1,0),rig.rotation.y);m.compose(new THREE.Vector3(x+off.x,.016,z+off.z),q,new THREE.Vector3(1,1,1));skidInst.setMatrixAt(skidInst.count++,m);}skidInst.instanceMatrix.needsUpdate=true;}
-    const g=alat/G;state.v=v0;state.info=slip?`Grip limit exceeded: ${g.toFixed(2)} g needed, ${mu.toFixed(2)} g available`:`Holding the line: ${g.toFixed(2)} g of ${mu.toFixed(2)} g`;
+    const g=alat/G;state.v=v0;state.info=slip?T('sc.st.200.1',[g.toFixed(2),mu.toFixed(2)]):T('sc.st.200.2',[g.toFixed(2),mu.toFixed(2)]);
     if(ring){const lt=ring.userData.last;if(lt!==state.info){ring.userData.last=state.info;const c=ring.material.map.image,x2=c.getContext('2d');x2.clearRect(0,0,c.width,c.height);x2.fillStyle=slip?'rgba(200,40,30,.92)':'rgba(10,14,22,.82)';x2.beginPath();x2.roundRect(2,2,c.width-4,c.height-4,14);x2.fill();x2.fillStyle='#fff';x2.font='700 22px sans-serif';x2.textAlign='center';x2.textBaseline='middle';x2.fillText(state.info,c.width/2,c.height/2+2);ring.material.map.needsUpdate=true;}}
     const ang=state.t*.14;const follow=new THREE.Vector3(x*1.0+Math.cos(ang)*0+Math.cos(th+.9)*9,3.4,z*1.0+Math.sin(th+.9)*9);
     // outside-looking-in tracking camera ahead of the car on the outer side
