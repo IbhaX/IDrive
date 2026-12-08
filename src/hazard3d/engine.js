@@ -240,7 +240,7 @@ export async function mount(canvas,scen,state,opts={}){
     let r=pb.get(o.id);if(r)return r;
     const f=FOOT[o.kind]||FOOT.car,s=o.sc||1,hl=f[0]*s*(o.ls||1),hw=f[1]*s;
     const hh=o.kind==='ped'?.85:(o.kind==='bus'||o.kind==='truck')?1.4:(o.kind==='cow')?.7:(o.kind==='dog')?.3:.7;
-    const body=pw.createRigidBody(RP.RigidBodyDesc.kinematicPositionBased().setTranslation(o.X,hh,o.Z).setRotation(qy(o.Y||0)).setAngularDamping(.9).setCanSleep(false));
+    const body=pw.createRigidBody(RP.RigidBodyDesc.kinematicPositionBased().setTranslation(o.X,hh,o.Z).setRotation(qy(o.Y||0)).setAngularDamping((o.kind==='ped'||o.kind==='cow'||o.kind==='dog')?4:2.4).setCanSleep(false));
     pw.createCollider(RP.ColliderDesc.cuboid(hw,hh,hl).setMass(MASS[o.kind]||1000).setFriction(.55).setRestitution(o.kind==='ped'||o.kind==='cow'?.05:.22),body);
     r={body,dyn:false,px:o.X,pz:o.Z,hh};pb.set(o.id,r);return r;
   }
@@ -255,7 +255,10 @@ export async function mount(canvas,scen,state,opts={}){
   function rpStep(dt,all){
     if(!pw)return;
     for(const [id,r] of pb){const o=all.find(a=>a.id===id);if(!o)continue;
-      if(r.dyn){const v=r.body.linvel();const sp=Math.hypot(v.x,v.z);if(sp>1e-4){const ns=Math.max(0,sp-(o.rag?3:o.fall?4:7)*dt);r.body.setLinvel({x:v.x*ns/sp,y:0,z:v.z*ns/sp},true);}}
+      if(r.dyn){let v=r.body.linvel();const veh=!(o.kind==='ped'||o.kind==='cow'||o.kind==='dog'||o.kind==='ball');
+        // tyres grip the road: sideways slip is killed quickly, the body keeps rolling along its heading (a car is not a puck on ice)
+        if(veh){const q=r.body.rotation();const yw=-2*Math.atan2(q.y,q.w);const fx=Math.sin(yw),fz=-Math.cos(yw),rx=Math.cos(yw),rz=Math.sin(yw);const lf=v.x*fx+v.z*fz,lt=v.x*rx+v.z*rz;const g=Math.exp(-5.5*dt);v={x:fx*lf+rx*lt*g,y:0,z:fz*lf+rz*lt*g};r.body.setLinvel(v,true);}
+        const sp=Math.hypot(v.x,v.z);if(sp>1e-4){const ns=Math.max(0,sp-(o.rag?3:o.fall?4:veh?6.5:7)*dt);r.body.setLinvel({x:v.x*ns/sp,y:0,z:v.z*ns/sp},true);}}
       else{r.px=o.X;r.pz=o.Z;r.body.setNextKinematicTranslation({x:o.X,y:r.hh,z:o.Z});r.body.setNextKinematicRotation(qy(o.Y||0));}}
     pw.timestep=Math.min(dt,1/30);pw.step();
     for(const [id,r] of pb){if(!r.dyn)continue;const o=all.find(a=>a.id===id);if(!o)continue;
@@ -376,7 +379,7 @@ export async function mount(canvas,scen,state,opts={}){
     const severity=clamp(rel/12,.2,1.6)*power;
     // deformation on vehicles
     [[A,1],[B,-1]].forEach(([o,sg])=>{const vv=o===ego?ego.v:o.v;if(vv)dentVehicle(o,new THREE.Vector3(P.x,.7,P.z),new THREE.Vector3(n.x*sg,0,n.z*sg),clamp(severity*.28,.05,.5));});
-    for(const o of [A,B]){if(o.p&&o.kind==='ped'||o.kind==='cow'||o.kind==='dog'){const m=dyn.get(o.id)||{};dyn.set(o.id,{...m,vx:o.vx,vz:o.vz,w:0,vy:1.6+rel*.22,rag:true,t:0,spin:(Math.random()<.5?-1:1)*(2+rel*.3)});o.rag=true;}
+    for(const o of [A,B]){if(o.p&&o.kind==='ped'||o.kind==='cow'||o.kind==='dog'){const m=dyn.get(o.id)||{};dyn.set(o.id,{...m,vx:o.vx,vz:o.vz,w:0,vy:Math.min(4,1.6+rel*.22),rag:true,t:0,spin:(Math.random()<.5?-1:1)*(2+rel*.3)});o.rag=true;}
       if(o.rider){const m=dyn.get(o.id+'_rider')||{};dyn.set(o.id+'_rider',{vx:o.vx*1.15,vz:o.vz*1.15,vy:2.2+rel*.2,t:0,spin:(Math.random()<.5?-1:1)*3,rag:true,rider:true,src:o});o.fallen=true;}
       if(o.kind==='bike'||o.kind==='cycle'){o.fall=1;}}
     // effects
@@ -387,7 +390,15 @@ export async function mount(canvas,scen,state,opts={}){
     for(let i=0;i<16;i++){smoke.emit({x:P.x+(Math.random()-.5),y:.3+Math.random()*.6,z:P.z+(Math.random()-.5),vx:(Math.random()-.5)*3,vy:.6+Math.random()*1.4,vz:(Math.random()-.5)*3,life:1.8+Math.random()*1.6,size:.9+Math.random()*.6,grow:2.8,r:.62,g:.6,b:.56,a:.55,drag:.96});}
     for(let i=0;i<10;i++){const a=i/10*Math.PI*2;smoke.emit({x:P.x,y:.1,z:P.z,vx:Math.cos(a)*2.2,vy:.2,vz:Math.sin(a)*2.2,life:1.4,size:.7,grow:2,r:.7,g:.64,b:.55,a:.4,drag:.93,ground:true});}
     trauma=Math.min(1,trauma+.6+severity*.5);flash=1;crash.hit=true;crash.tImpact=realTime;crash.events++;
-    sound.skid(false);sound.crash(severity);if(opts.onImpact)opts.onImpact({severity,target:B.id});
+    sound.skid(false);sound.crash(severity);if(opts.onImpact){
+      // injury risk from the physics: pedestrian/rider fatality vs impact speed (logistic fit to published crash data), occupant fatality vs delta-V
+      const kmh=rel*3.6;const egoInv=(A===ego||B===ego);const other=A===ego?B:(B===ego?A:null);
+      const rider=egoInv&&other&&(other.kind==='ped'||other.kind==='bike'||other.kind==='cycle')?other:null;
+      const mo=other?(MASS[other.kind]||1000):0,me=MASS.ego;
+      const dv=egoInv&&other?kmh*(mo/(me+mo))*1.25:0;
+      const occSurv=egoInv?1-1/(1+Math.exp(-(dv-85)/11)):1;
+      const vicSurv=rider?1-1/(1+Math.exp(-(kmh-68)/12.5)):null;
+      opts.onImpact({severity,target:B.id,egoInv,relKmh:kmh,dvKmh:dv,occSurv,vicSurv,vicKind:rider?rider.kind:null});}
     if(!crash.shot2){crash.shot2=true;if(!crash.out)setShot('impact',.35);}
     return true;
   }
@@ -434,6 +445,12 @@ export async function mount(canvas,scen,state,opts={}){
       if(o===ego&&crash.hit)o.pitch=lerp(o.pitch,.0,Math.min(1,dt*3));
       if(o.rag){const dd=dyn.get(o.id);if(dd){dd.t+=dt;dd.vy-=9.8*dt;dd.y=Math.max(0,(dd.y||0)+dd.vy*dt);if(dd.y<=0&&dd.vy<0){dd.vy=Math.abs(dd.vy)>2?-dd.vy*.25:0;dd.y=0;}o.ragY=dd.y;o.ragT=dd.t;o.ragSpin=dd.spin;}}
     }
+    for(const o of [ego,...actors]){if(!o.v||!(o.free||o===ego&&crash.active))continue;
+      if(o.pvx==null){o.pvx=o.vx||0;o.pvz=o.vz||0;o.sp=o.sp||0;o.spv=o.spv||0;o.sr=o.sr||0;o.srv=o.srv||0;}
+      const ax=((o.vx||0)-o.pvx)/Math.max(dt,1e-3),az=((o.vz||0)-o.pvz)/Math.max(dt,1e-3);o.pvx=o.vx||0;o.pvz=o.vz||0;
+      const fx=Math.sin(o.Y||0),fz=-Math.cos(o.Y||0);const al=clamp(ax*fx+az*fz,-60,60),at=clamp(ax*Math.cos(o.Y||0)+az*Math.sin(o.Y||0),-60,60);
+      const pT=clamp(al*.0055,-.09,.06),rT=clamp(-at*.005,-.09,.09);const h=Math.min(dt,1/30);
+      o.spv+=(95*(pT-o.sp)-13*o.spv)*h;o.sp+=o.spv*h;o.srv+=(95*(rT-o.sr)-13*o.srv)*h;o.sr+=o.srv*h;o.physP=o.sp;o.physR=o.sr;}
     try{rpStep(dt,[ego,...actors]);}catch(err){console.warn('rapier step failed, scripted fallback',err);try{pw.free();}catch(x){}pw=null;}
     for(const [k,d] of dyn){if(!k.endsWith('_rider'))continue;d.t+=dt;d.vy-=9.8*dt;d.y=Math.max(0,(d.y||0)+d.vy*dt);if(d.y<=0&&d.vy<0)d.vy=0;d.x=(d.x||0)+d.vx*dt;d.z=(d.z||0)+d.vz*dt;const dec=Math.pow(.2,dt);d.vx*=dec;d.vz*=dec;}
     // post-crash: steam, hazard lights, camera crane, settle
@@ -534,7 +551,8 @@ export async function mount(canvas,scen,state,opts={}){
         o.tails.forEach(s=>{s.material.opacity=braking?.95:(lit?.45:0);s.scale.setScalar(braking?.9:.55);});
         o.heads.forEach(s=>{s.material.opacity=lit?.8:0;});
         const targetPitch=braking?-.03:0;o.pitch=lerp(o.pitch||0,targetPitch,Math.min(1,dt*6));
-        if(v.body&&o.kind!=='bus'&&o.kind!=='truck')v.body.rotation.x=o.pitch;
+        if(o.physP!=null)o.pitch=o.physP;
+        if(v.body&&o.kind!=='bus'&&o.kind!=='truck'){v.body.rotation.x=o.pitch;v.body.rotation.z=o.physR||0;}
         // wheel spin
         const dist=Math.hypot(o.vx,o.vz)*dt;o.wheelAng+=dist;v.wheels.forEach(w=>{const a=o.wheelAng/w.r;if(w.axis==='z')w.mesh.rotation.z=-a;else w.mesh.rotation.x=-a;});
         if(o.rider){const r=o.rider;if(r.pedal&&v.pedal){v.pedal.rotation.x=o.wheelAng*2.4;r.rig.legs.forEach((l,i)=>{l.th.rotation.x=1.0+Math.sin(o.wheelAng*2.4+(i?Math.PI:0))*.45;l.kn.rotation.x=-1.5+Math.cos(o.wheelAng*2.4+(i?Math.PI:0))*.4;});}
@@ -550,7 +568,7 @@ export async function mount(canvas,scen,state,opts={}){
       const v=ego.v;const braking=!!state.egoBrake||(crash.active&&!crash.hit);v.brakeMat&&(v.brakeMat.opacity=braking?.95:(lit?.35:0));if(v.headMat)v.headMat.opacity=lit?.85:0;
       ego.tails.forEach(s=>{s.material.opacity=braking?.95:(lit?.45:0);s.scale.setScalar(braking?1:.6);});ego.heads.forEach(s=>{s.material.opacity=lit?.9:0;});
       const hz=crash.done&&Math.floor(realTime*2.4)%2===0;if(hz){ego.tails.forEach(s=>{s.material.opacity=.95;s.scale.setScalar(1);});}
-      ego.pitch=lerp(ego.pitch||0,braking?-.04:(spd>0.2?.012:0),Math.min(1,dt*4));v.body.rotation.x=ego.pitch;
+      ego.pitch=lerp(ego.pitch||0,braking?-.04:(spd>0.2?.012:0),Math.min(1,dt*4));if(ego.physP!=null)ego.pitch=ego.physP;v.body.rotation.x=ego.pitch;v.body.rotation.z=ego.physR||0;
       const dist=(ego.vz||0)*dt;
     }
     // detached riders keep following their bike until impact
@@ -686,6 +704,7 @@ export async function mount(canvas,scen,state,opts={}){
     crash.out=null;outViz.visible=false;trailN=0;trailGeo.setDrawRange(0,0);if(hdPR){hdPR=0;size.w=0;resize();buildComposer();}
     dyn.clear();timeScale=1;spd=spdTo=0;sound.skid(false);
     smoke.clear();glow.clear();glassFx.clear();debrisFx.clear();skidMesh.count=0;skidN=0;
+    [ego,...actors].forEach(o=>{o.physP=o.physR=null;o.pvx=null;o.sp=o.spv=o.sr=o.srv=0;if(o.v&&o.v.body){o.v.body.rotation.z=0;}});
     ego.free=false;ego.X=EGO.x;ego.Z=EGO.z;ego.Y=0;ego.vx=ego.vz=0;ego.pitch=0;ego.lastZ=null;
     actors.forEach(o=>{o.free=false;o.rag=false;o.fall=0;o.fallT=0;o.fallen=false;o.vx=o.vz=0;o.w=0;o.yaw=null;o.last=null;o.cool=null;o.ragY=0;o.ragT=0;
       if(o.group)o.group.position.y=0;if(o.v){o.v.group.rotation.z=0;o.v.group.position.y=0;}
