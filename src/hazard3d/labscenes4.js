@@ -36,8 +36,19 @@ async occ(c){const {world,label,setText,fx,values,lab,mkCar}=c;
       dm.userData.lim=lo;}
     // steering wheel / dash target for the airbag lab
     let bag=null;if(lab==='airbag'){bag=new THREE.Mesh(new THREE.SphereGeometry(.3,24,18),new THREE.MeshStandardMaterial({color:0xf4f4f0,roughness:.9,transparent:true,opacity:.92}));bag.position.set(-.38,FL+.85,-.62);bag.scale.setScalar(.01);sg.add(bag);}
-    const lb=label(d.name||'',{w:300,h:56,fs:24});lb.position.set(d.x,2.8,0);world.add(lb);sleds.push({g:sg,dm,bag,lb,d,defo,carO});}
+    let meter=null;if(lab!=='airbag'){const cv=document.createElement('canvas');cv.width=360;cv.height=96;const tx=new THREE.CanvasTexture(cv);tx.colorSpace=THREE.SRGBColorSpace;const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:tx,transparent:true,depthTest:false}));sp.scale.set(1.9,.5,1);sp.position.set(d.x,2.35,0);sp.renderOrder=40;world.add(sp);meter={sp,cv,tx,k:-1};}
+    const lb=label(d.name||'',{w:300,h:56,fs:24});lb.position.set(d.x,2.8,0);world.add(lb);sleds.push({g:sg,dm,bag,lb,d,defo,carO,meter});}
   const flash=(dm,on)=>{const ms=[];dm.traverse(o=>{if(o.isMesh)ms.push(o);});if(dm.userData.adult)dm.userData.adult.traverse(o=>{if(o.isMesh)ms.push(o);});for(const o of ms){const m=o.material;if(m&&m.emissive){m.emissive.setHex(on?0xff2a1a:0);m.emissiveIntensity=on?.7:0;}}};
+  // Survival odds: logistic fatality-risk curves vs impact speed (educational model; belted ~45% fewer deaths at typical speeds)
+  const pFatal=(kmh,belt)=>{const v50=lab==='childseat'?(belt?110:42):(belt?105:70),k=lab==='childseat'?(belt?11:7):(belt?11:10);return 1/(1+Math.exp(-(kmh-v50)/k));};
+  const drawMeter=(m,pct,belt,tag)=>{const k=Math.round(pct);if(m.k===k)return;m.k=k;const x=m.cv.getContext('2d'),W=m.cv.width,H=m.cv.height;x.clearRect(0,0,W,H);
+    x.fillStyle='rgba(10,14,22,.88)';x.beginPath();x.roundRect(0,0,W,H,16);x.fill();
+    const col=k>=90?'#2ee59d':k>=60?'#e8c04a':k>=30?'#f08a3a':'#e5483a';
+    x.fillStyle='#9fb0c4';x.font='600 20px system-ui,sans-serif';x.textAlign='left';x.fillText('SURVIVAL ODDS',16,28);
+    x.fillStyle=col;x.font='800 34px system-ui,sans-serif';x.textAlign='right';x.fillText(k+'%',W-16,34);
+    x.fillStyle='rgba(255,255,255,.12)';x.beginPath();x.roundRect(16,48,W-32,30,10);x.fill();
+    x.fillStyle=col;x.beginPath();x.roundRect(16,48,Math.max(12,(W-32)*k/100),30,10);x.fill();
+    m.tx.needsUpdate=true;};
   // wall the cars hit
   {const w=new THREE.Mesh(new THREE.BoxGeometry(9,2.6,.8),new THREE.MeshStandardMaterial({color:0x8c8c88,roughness:.95}));w.position.set(0,1.3,-9.15);w.receiveShadow=w.castShadow=true;world.add(w);const st=new THREE.Mesh(new THREE.BoxGeometry(9.02,.22,.82),new THREE.MeshStandardMaterial({color:0xe0b020,roughness:.7}));st.position.set(0,2.1,-9.15);world.add(st);}
   const gl=label('',{w:520,h:64,fs:24});world.add(gl);let S;
@@ -53,6 +64,7 @@ async occ(c){const {world,label,setText,fx,values,lab,mkCar}=c;
       if(s.u>=0){const cr=Math.max(0,-(sledZ+6.5));if(Math.abs(cr-(sl.cr||0))>.004){sl.cr=cr;sl.defo.apply(cr,s.u>=Tw);}}
       if(sl.bag){sl.bag.position.set(0,.95,-.78);}
       flash(sl.dm,hit);results.push(hit);});
+    sleds.forEach((sl,i)=>{if(!sl.meter)return;const kmh=s.v0*3.6,fin=100*(1-pFatal(kmh,sl.d.belt)),pr=s.u>=0?sm(clamp(s.u/(Tw*1.6),0,1)):0;sl.meter.sp.position.set(sl.d.x,2.35,sledZ);drawMeter(sl.meter,100-(100-fin)*pr,sl.d.belt);});
     const m=values.mass||values.weight||75;let txt='',info=null;const kg=lab==='childseat'?(values.weight||15):(lab==='seatbelt'?75:75);
     if(s.u>=0){const gPeak=s.v0/Tw/G;if(lab==='seatbelt')txt=T('sc.4.34.1',[s.hit[1]?'unbelted: hits dash at '+(s.hitV[1]*3.6).toFixed(0)+' km/h':'decelerating '+gPeak.toFixed(0)+' g']);else if(lab==='childseat')txt=T('sc.4.34.2',[(kg*s.v0/.1/1000).toFixed(1)]);else txt=T('sc.4.34.3',[(Math.max(0,(values.distance||20)-s.peak*100)).toFixed(0)]);}
     else txt=T('sc.4.35.1',[(s.v0*3.6).toFixed(0)]);setText(gl,txt,'rgba(10,14,22,.88)');gl.position.set(0,3.6,sledZ);
