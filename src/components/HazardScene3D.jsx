@@ -1,5 +1,8 @@
 import {useEffect,useRef,useState} from 'react';
 import {Camera,Eye,Volume2,VolumeX,Film} from 'lucide-react';
+import {localized} from '../lib/api';
+const HZ3D={driver:['Driver','ഡ്രൈവർ','ஓட்டுநர்','ड्राइवर','ಚಾಲಕ','డ్రైవర్'],top:['Top view','മുകളിൽ നിന്നുള്ള കാഴ്ച','மேல்நோக்குக் காட்சி','ऊपर का दृश्य','ಮೇಲಿನ ನೋಟ','పై దృశ్యం'],tap:['Tap the developing hazard','രൂപപ്പെടുന്ന അപകടസാധ്യത തൊടുക','உருவாகும் ஆபத்தைத் தட்டவும்','उभरते खतरे को टैप करें','ರೂಪುಗೊಳ್ಳುತ್ತಿರುವ ಅಪಾಯವನ್ನು ಟ್ಯಾಪ್ ಮಾಡಿ','అభివృద్ధి చెందుతున్న ప్రమాదాన్ని నొక్కండి'],cinema:['Cinematic 3D engine · physically based lighting','സിനിമാറ്റിക് 3D എഞ്ചിൻ · യാഥാർഥ്യസമീപമായ പ്രകാശം','சினிமாட்டிக் 3D இயந்திரம் · இயற்பியல் அடிப்படையிலான ஒளியமைப்பு','सिनेमैटिक 3D इंजन · भौतिक-आधारित प्रकाश','ಸಿನಿಮ್ಯಾಟಿಕ್ 3D ಎಂಜಿನ್ · ಭೌತಿಕ ಬೆಳಕು','సినిమాటిక్ 3D ఇంజిన్ · భౌతిక ఆధారిత లైటింగ్'],legacy:['Original iDrive 3D engine','യഥാർത്ഥ iDrive 3D എഞ്ചിൻ','அசல் iDrive 3D இயந்திரம்','मूल iDrive 3D इंजन','ಮೂಲ iDrive 3D ಎಂಜಿನ್','అసలు iDrive 3D ఇంజిన్'],preparing:['Preparing scene','ദൃശ്യം തയ്യാറാക്കുന്നു','காட்சியைத் தயாரிக்கிறது','दृश्य तैयार हो रहा है','ದೃಶ್ಯವನ್ನು ಸಿದ್ಧಪಡಿಸಲಾಗುತ್ತಿದೆ','దృశ్యాన్ని సిద్ధం చేస్తోంది'],loading:['Rendering cinematic 3D scene…','സിനിമാറ്റിക് 3D ദൃശ്യം റെൻഡർ ചെയ്യുന്നു…','சினிமாட்டிக் 3D காட்சி உருவாக்கப்படுகிறது…','सिनेमैटिक 3D दृश्य रेंडर हो रहा है…','ಸಿನಿಮ್ಯಾಟಿಕ್ 3D ದೃಶ್ಯ ರೆಂಡರ್ ಆಗುತ್ತಿದೆ…','సినిమాటిక్ 3D దృశ్యం రెండర్ అవుతోంది…'],survival:['Survival chance','അതിജീവന സാധ്യത','உயிர் பிழைக்கும் வாய்ப்பு','जीवित रहने की संभावना','ಬದುಕುಳಿಯುವ ಸಾಧ್ಯತೆ','మనుగడ అవకాశం'],pedSurvival:['Pedestrian survival','കാൽനടയാത്രക്കാരന്റെ അതിജീവനം','பாதசாரியின் உயிர் பிழைப்பு','पैदल यात्री का जीवित रहना','ಪಾದಚಾರಿಯ ಬದುಕುಳಿಯುವಿಕೆ','పాదచారి మనుగడ'],noInjury:['No serious injury','ഗുരുതര പരിക്കില്ല','கடுமையான காயம் இல்லை','कोई गंभीर चोट नहीं','ಗಂಭೀರ ಗಾಯವಿಲ್ಲ','తీవ్రమైన గాయం లేదు'],minor:['Minor injuries','ചെറിയ പരിക്കുകൾ','சிறிய காயங்கள்','मामूली चोटें','ಸಣ್ಣ ಗಾಯಗಳು','చిన్న గాయాలు'],serious:['Serious injuries','ഗുരുതര പരിക്കുകൾ','கடுமையான காயங்கள்','गंभीर चोटें','ಗಂಭೀರ ಗಾಯಗಳು','తీవ్రమైన గాయాలు'],critical:['Critical condition','ഗുരുതരാവസ്ഥ','ஆபத்தான நிலை','गंभीर स्थिति','ಗಂಭೀರ ಸ್ಥಿತಿ','క్లిష్ట పరిస్థితి'],life:['Life-threatening','ജീവന് ഭീഷണിയായ','உயிருக்கு ஆபத்தான','जानलेवा','ಜೀವಕ್ಕೆ ಅಪಾಯಕಾರಿ','ప్రాణాపాయం'],unsurvivable:['Not survivable','അതിജീവിക്കാനാവാത്ത','உயிர் பிழைக்க முடியாது','जीवित रहना संभव नहीं','ಬದುಕುಳಿಯಲು ಸಾಧ್ಯವಿಲ್ಲ','మనుగడ సాధ్యం కాదు'],day:['day','പകൽ','பகல்','दिन','ಹಗಲು','పగలు'],night:['night','രാത്രി','இரவு','रात','ರಾತ್ರಿ','రాత్రి'],rain:['rain','മഴ','மழை','बारिश','ಮಳೆ','వర్షం'],fog:['fog','മൂടൽമഞ്ഞ്','மூடுபனி','कोहरा','ಮಂಜು','పొగమంచు'],road:['road','റോഡ്','சாலை','सड़क','ರಸ್ತೆ','రహదారి'],crossing:['crossing','ക്രോസിങ്','கடப்பு','क्रॉसिंग','ಕ್ರಾಸಿಂಗ್','క్రాసింగ్'],interactive:['Interactive WebGL2','ഇന്ററാക്ടീവ് WebGL2','ஊடாடும் WebGL2','इंटरैक्टिव WebGL2','ಸಂವಾದಾತ್ಮಕ WebGL2','ఇంటరాక్టివ్ WebGL2'],quality:['quality','ഗുണനിലവാരം','தரம்','गुणवत्ता','ಗುಣಮಟ್ಟ','నాణ్యత'],mute:['Mute sound','ശബ്ദം നിശ്ശബ്ദമാക്കുക','ஒலியை முடக்கு','आवाज़ बंद करें','ಧ್ವನಿಯನ್ನು ಮ್ಯೂಟ್ ಮಾಡಿ','ధ్వనిని మ్యూట్ చేయండి'],unmute:['Unmute sound','ശബ്ദം വീണ്ടും ഓണാക്കുക','ஒலியை இயக்கு','आवाज़ चालू करें','ಧ್ವನಿಯನ್ನು ಅನ್‌మ್ಯೂಟ್ ಮಾಡಿ','ధ్వనిని అన్‌మ్యూట్ చేయండి']};
+const hzText=(key,lang)=>localized(HZ3D[key],lang)||HZ3D[key][0];
 
 let enginePromise;
 let cinemaPromise;
@@ -34,11 +37,11 @@ function maneuverFor(text,ok){
 }
 
 const zoneColor=r=>{const t=Math.max(0,Math.min(1,r));const h=120-120*t;return `hsl(${h} 85% ${48-8*t}%)`;};
-function SurvivalHud({injury}){
+function SurvivalHud({injury,language}){
   const worst=Math.min(injury.occ,injury.vic==null?1:injury.vic);const target=Math.round(worst*100);
   const [shown,setShown]=useState(100);
   useEffect(()=>{let raf=0;const from=shown,t0=performance.now();const tick=n=>{const k=Math.min(1,(n-t0)/1400);const e=1-Math.pow(1-k,3);setShown(Math.round(from+(target-from)*e));if(k<1)raf=requestAnimationFrame(tick);};raf=requestAnimationFrame(tick);return()=>cancelAnimationFrame(raf);},[target]);
-  const label=shown>=95?'No serious injury':shown>=75?'Minor injuries':shown>=50?'Serious injuries':shown>=25?'Critical condition':shown>=5?'Life-threatening':'Not survivable';
+  const label=hzText(shown>=95?'noInjury':shown>=75?'minor':shown>=50?'serious':shown>=25?'critical':shown>=5?'life':'unsurvivable',language);
   const risk=1-shown/100;const person=injury.vic!=null;
   // front impact on a pedestrian hits the legs first, then pelvis, chest and head; an occupant takes the load through chest and head
   const z=person?{head:risk*.8,chest:risk*.95,abd:risk*.85,legs:Math.min(1,risk*1.25)}:{head:risk*.85,chest:risk*1.0,abd:risk*.7,legs:risk*.55};
@@ -54,7 +57,7 @@ function SurvivalHud({injury}){
       <rect x="42" y="110" width="17" height="74" rx="7" fill={zoneColor(z.legs)} stroke="#0b0d10" strokeWidth="1.2"/>
     </svg>
     <div className="survival-read">
-      <span className="survival-title">{person?'Pedestrian survival':'Survival chance'}</span>
+      <span className="survival-title">{hzText(person?'pedSurvival':'survival',language)}</span>
       <strong className="survival-num" style={{color:zoneColor(risk)}}>{shown}%</strong>
       <div className="survival-bar"><i style={{width:`${shown}%`,background:zoneColor(risk)}}/></div>
       <span className="survival-label">{label}</span>
@@ -62,7 +65,7 @@ function SurvivalHud({injury}){
     </div>
   </div>;
 }
-export default function HazardScene3D({scenario,phase,onPhaseChange,onHazard,choice}){
+export default function HazardScene3D({scenario,phase,onPhaseChange,onHazard,choice,language='en',ui={}}){
  const canvasRef=useRef(null),engineRef=useRef(null),stateRef=useRef(null),phaseRef=useRef(phase),callbackRef=useRef({onPhaseChange,onHazard});
  const [ready,setReady]=useState(false),[error,setError]=useState(''),[view,setView]=useState('drive'),[speed,setSpeed]=useState(0),[nonce,setNonce]=useState(0),[sound,setSound]=useState(()=>{try{return localStorage.getItem('idrive-hz-sound')!=='off';}catch(e){return true;}}),[engineName,setEngineName]=useState('cinema'),[crashed,setCrashed]=useState(false),[injury,setInjury]=useState({occ:1,vic:null,vicKind:null,kmh:0,hit:false});
  const brief=Array.isArray(scenario.brief)?scenario.brief[0]:(scenario.brief||'');const baseSpeed=Number(brief.match(/[0-9]+/)?.[0]||40);
@@ -124,10 +127,10 @@ export default function HazardScene3D({scenario,phase,onPhaseChange,onHazard,cho
  const pick=e=>{if(phaseRef.current!=='spot')return;const id=engineRef.current?.pick(e.clientX,e.clientY);if(id)callbackRef.current.onHazard?.(id);};
  return <div className="hazard-3d-wrap">
   <div className="hazard-3d-stage"><canvas key={`${scenario.id}-${nonce}`} ref={canvasRef} onClick={pick} aria-label="Interactive 3D road hazard scene"/>
-   {!ready&&!error&&<div className="hazard-3d-overlay"><span className="three-spinner"/><b>Rendering cinematic 3D scene…</b></div>}
+   {!ready&&!error&&<div className="hazard-3d-overlay"><span className="three-spinner"/><b>{hzText('loading',language)}</b></div>}
    {error&&<div className="hazard-3d-fallback"><svg viewBox="0 0 400 560" role="img" aria-label="2D road hazard scene"><rect width="400" height="560" fill={scenario.cat==='rural'?'#456b3d':'#253b35'}/><rect x="74" width="252" height="560" fill="#343b42"/><path d="M200 0V560" stroke="#e9ddad" strokeWidth="4" strokeDasharray="32 23"/>{scenario.layout==='crossing'&&Array.from({length:8},(_,i)=><rect key={i} x={88+i*28} y="220" width="18" height="32" fill="#eee"/>)}{scenario.actors.map(a=>{const p=stateRef.current?.pos?.[a.id]||[phase==='intro'?a.x:a.tx,phase==='intro'?a.y:a.ty,a.rot||0];return <g key={a.id} transform={`translate(${p[0]},${p[1]}) rotate(${p[2]||0})`} onClick={()=>phase==='spot'&&onHazard?.(a.id)}><rect x="-13" y="-24" width="26" height="48" rx="7" fill={a.color||'#b7c6d7'} stroke="#101820" strokeWidth="2"/><rect x="-9" y="-15" width="18" height="12" rx="3" fill="#172a38"/><rect x="-9" y="7" width="18" height="9" rx="2" fill="#172a38"/><text y="39" textAnchor="middle" fill="#fff" fontSize="9">{a.kind}</text></g>})}<g transform="translate(200 490)"><rect x="-18" y="-35" width="36" height="58" rx="10" fill="#7da7d0" stroke="#d5e5f4" strokeWidth="2"/><rect x="-13" y="-25" width="26" height="13" rx="3" fill="#25465d"/></g></svg><div className="hazard-3d-fallback-note"><b>2D fallback</b><small>{error}</small></div></div>}
-   {ready&&phase==='result'&&<SurvivalHud injury={injury}/>}{ready&&<><div className="hazard-3d-camera"><button className={view==='drive'?'selected':''} onClick={()=>chooseView('drive')}><Eye size={13}/> Driver</button><button className={view==='top'?'selected':''} onClick={()=>chooseView('top')}><Camera size={13}/> Top view</button>{engineName==='cinema'&&<button onClick={toggleSound} aria-label={sound?'Mute sound':'Unmute sound'} aria-pressed={!sound}>{sound?<Volume2 size={13}/>:<VolumeX size={13}/>}</button>}</div><div className="hazard-3d-speed"><b>{speed}</b><small>km/h</small></div>{phase==='spot'&&<div className="hazard-3d-hint">Tap the developing hazard</div>}</>}
+   {ready&&phase==='result'&&<SurvivalHud injury={injury} language={language}/ >}{ready&&<><div className="hazard-3d-camera"><button className={view==='drive'?'selected':''} onClick={()=>chooseView('drive')}><Eye size={13}/> {hzText('driver',language)}</button><button className={view==='top'?'selected':''} onClick={()=>chooseView('top')}><Camera size={13}/> {hzText('top',language)}</button>{engineName==='cinema'&&<button onClick={toggleSound} aria-label={hzText(sound?'mute':'unmute',language)} aria-pressed={!sound}>{sound?<Volume2 size={13}/>:<VolumeX size={13}/>}</button>}</div><div className="hazard-3d-speed"><b>{speed}</b><small>km/h</small></div>{phase==='spot'&&<div className="hazard-3d-hint">{hzText('tap',language)}</div>}</>}
   </div>
-  <div className="hazard-3d-caption"><span><Film size={12}/> {engineName==='cinema'?'Cinematic 3D engine · physically based lighting':'Original iDrive 3D engine'} · {scenario.mood||'day'} scene · {scenario.layout||'road'} layout</span><span>{ready?(engineName==='cinema'?'Interactive WebGL2 · '+(engineRef.current?.tier||'auto')+' quality':'Interactive WebGL2'):'Preparing scene'}</span></div>
+  <div className="hazard-3d-caption"><span><Film size={12}/> {hzText(engineName==='cinema'?'cinema':'legacy',language)} · {hzText(scenario.mood==='night'?'night':scenario.mood==='rain'?'rain':scenario.mood==='fog'?'fog':'day',language)} {hzText('day',language)} · {hzText(scenario.layout==='crossing'?'crossing':'road',language)}</span><span>{ready?(engineName==='cinema'?hzText('interactive',language)+' · '+(engineRef.current?.tier||'auto')+' '+hzText('quality',language):hzText('interactive',language)):hzText('preparing',language)}</span></div>
  </div>;
 }
