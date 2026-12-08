@@ -121,6 +121,28 @@ function PhysicsPanel({phys,setPhys,baseKmh}){
     <button type="button" className="phys-reset" onClick={()=>setPhys({speed:0,grip:1,brake:1,mass:1500,react:0,steer:1})}>Reset</button>
   </details>;
 }
+
+function Dial({max,val,step,label,sub,red,div=1}){
+  const A0=-125,A1=125,ang=A0+(A1-A0)*Math.min(1,Math.max(0,val/max));
+  const pt=(a,r)=>{const t=(a-90)*Math.PI/180;return [100+r*Math.cos(t),100+r*Math.sin(t)];};
+  const ticks=[];const n=Math.round(max/step);
+  for(let i=0;i<=n;i++){const a=A0+(A1-A0)*i/n;const [x1,y1]=pt(a,84),[x2,y2]=pt(a,74);const [tx,ty]=pt(a,60);ticks.push(<g key={i}><line x1={x1} y1={y1} x2={x2} y2={y2} stroke={red&&i*step>=red?'#ff3b30':'#e8f1ff'} strokeWidth="2.2"/><text x={tx} y={ty+4} textAnchor="middle" fontSize="12" fontStyle="italic" fill="#f4f8ff">{Math.round(i*step/div)}</text></g>);
+    if(i<n){for(let k=1;k<5;k++){const a2=a+(A1-A0)/n*k/5;const [mx1,my1]=pt(a2,84),[mx2,my2]=pt(a2,79);ticks.push(<line key={i+'-'+k} x1={mx1} y1={my1} x2={mx2} y2={my2} stroke="#9fb4d0" strokeWidth="1"/>);}}}
+  const [nx,ny]=pt(ang,78),[bx,by]=pt(ang+180,14);
+  const arc=(a0,a1,r)=>{const [x0,y0]=pt(a0,r),[x1,y1]=pt(a1,r);return `M${x0} ${y0} A${r} ${r} 0 ${a1-a0>180?1:0} 1 ${x1} ${y1}`;};
+  return <svg viewBox="0 0 200 200" className="cockpit-gauge" aria-label={label}>
+    <defs><radialGradient id={'gg'+label} cx="50%" cy="45%" r="60%"><stop offset="0" stopColor="#0f1c34"/><stop offset=".75" stopColor="#060a12"/><stop offset="1" stopColor="#02040a"/></radialGradient><linearGradient id={'gr'+label} x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#6aa8ff"/><stop offset="1" stopColor="#223a66"/></linearGradient></defs>
+    <circle cx="100" cy="100" r="97" fill="#05070b" stroke={`url(#gr${label})`} strokeWidth="3"/><circle cx="100" cy="100" r="90" fill={`url(#gg${label})`}/>
+    {red&&<path d={arc(A0+(A1-A0)*red/max,A1,88)} stroke="#ff3b30" strokeWidth="4" fill="none"/>}
+    {ticks}
+    <text x="100" y="116" textAnchor="middle" fontSize="15" fontWeight="700" fill="#fff">{label}</text><text x="100" y="130" textAnchor="middle" fontSize="9" fill="#a9bbd6">{sub}</text>
+    <line x1={bx} y1={by} x2={nx} y2={ny} stroke="#ff3b30" strokeWidth="3" strokeLinecap="round" style={{transition:'all .12s linear'}}/><circle cx="100" cy="100" r="11" fill="#14171d" stroke="#2a3140" strokeWidth="2"/>
+  </svg>;
+}
+function CockpitDash({speed}){
+  const rpm=speed<2?850:Math.min(7800,900+speed*36+(speed%38)*18);
+  return <div className="cockpit-dash" aria-hidden="true"><div className="cockpit-hood"/><div className="cockpit-panel"><Dial max={8000} step={1000} div={1000} val={rpm} label="RPM" sub="x1000" red={7000}/><div className="cockpit-mid"><i/><i/><i/></div><Dial max={220} step={20} val={speed} label="km/h" sub={Math.round(speed)+''}/></div></div>;
+}
 export default function HazardScene3D({scenario,phase,onPhaseChange,onHazard,choice,language='en',ui={}}){
  const canvasRef=useRef(null),engineRef=useRef(null),stateRef=useRef(null),phaseRef=useRef(phase),callbackRef=useRef({onPhaseChange,onHazard});
  const [health,setHealth]=useState([]);const [gap,setGap]=useState(null);
@@ -188,7 +210,7 @@ export default function HazardScene3D({scenario,phase,onPhaseChange,onHazard,cho
   <div className="hazard-3d-stage"><canvas key={`${scenario.id}-${nonce}`} ref={canvasRef} onClick={pick} aria-label="Interactive 3D road hazard scene"/>
    {!ready&&!error&&<div className="hazard-3d-overlay"><span className="three-spinner"/><b>{hzText('loading',language)}</b></div>}
    {error&&<div className="hazard-3d-fallback"><svg viewBox="0 0 400 560" role="img" aria-label="2D road hazard scene"><rect width="400" height="560" fill={scenario.cat==='rural'?'#456b3d':'#253b35'}/><rect x="74" width="252" height="560" fill="#343b42"/><path d="M200 0V560" stroke="#e9ddad" strokeWidth="4" strokeDasharray="32 23"/>{scenario.layout==='crossing'&&Array.from({length:8},(_,i)=><rect key={i} x={88+i*28} y="220" width="18" height="32" fill="#eee"/>)}{scenario.actors.map(a=>{const p=stateRef.current?.pos?.[a.id]||[phase==='intro'?a.x:a.tx,phase==='intro'?a.y:a.ty,a.rot||0];return <g key={a.id} transform={`translate(${p[0]},${p[1]}) rotate(${p[2]||0})`} onClick={()=>phase==='spot'&&onHazard?.(a.id)}><rect x="-13" y="-24" width="26" height="48" rx="7" fill={a.color||'#b7c6d7'} stroke="#101820" strokeWidth="2"/><rect x="-9" y="-15" width="18" height="12" rx="3" fill="#172a38"/><rect x="-9" y="7" width="18" height="9" rx="2" fill="#172a38"/><text y="39" textAnchor="middle" fill="#fff" fontSize="9">{a.kind}</text></g>})}<g transform="translate(200 490)"><rect x="-18" y="-35" width="36" height="58" rx="10" fill="#7da7d0" stroke="#d5e5f4" strokeWidth="2"/><rect x="-13" y="-25" width="26" height="13" rx="3" fill="#25465d"/></g></svg><div className="hazard-3d-fallback-note"><b>2D fallback</b><small>{error}</small></div></div>}
-   {ready&&<><div className="hazard-3d-camera"><button className={view==='drive'?'selected':''} onClick={()=>chooseView('drive')}><Eye size={13}/> {hzText('driver',language)}</button><button className={view==='cabin'?'selected':''} onClick={()=>chooseView('cabin')}><Gauge size={13}/> {hzText('cabin',language)}</button><button className={view==='top'?'selected':''} onClick={()=>chooseView('top')}><Camera size={13}/> {hzText('top',language)}</button>{engineName==='cinema'&&<button onClick={toggleSound} aria-label={hzText(sound?'mute':'unmute',language)} aria-pressed={!sound}>{sound?<Volume2 size={13}/>:<VolumeX size={13}/>}</button>}</div><div className="hazard-3d-speed"><b>{speed}</b><small>km/h</small></div>{phase==='spot'&&<div className="hazard-3d-hint">{hzText('tap',language)}</div>}</>}
+   {ready&&<><div className="hazard-3d-camera"><button className={view==='drive'?'selected':''} onClick={()=>chooseView('drive')}><Eye size={13}/> {hzText('driver',language)}</button><button className={view==='cabin'?'selected':''} onClick={()=>chooseView('cabin')}><Gauge size={13}/> {hzText('cabin',language)}</button><button className={view==='top'?'selected':''} onClick={()=>chooseView('top')}><Camera size={13}/> {hzText('top',language)}</button>{engineName==='cinema'&&<button onClick={toggleSound} aria-label={hzText(sound?'mute':'unmute',language)} aria-pressed={!sound}>{sound?<Volume2 size={13}/>:<VolumeX size={13}/>}</button>}</div>{view==='cabin'?<CockpitDash speed={speed}/>:<div className="hazard-3d-speed"><b>{speed}</b><small>km/h</small></div>}{phase==='spot'&&<div className="hazard-3d-hint">{hzText('tap',language)}</div>}</>}
   </div>
   
   {ready&&health.length>0&&<HealthPanel list={health} show={phase==='result'} gap={gap}/>}

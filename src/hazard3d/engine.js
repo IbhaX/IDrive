@@ -508,8 +508,8 @@ export async function mount(canvas,scen,state,opts={}){
     const sway=Math.sin(realTime*.5)*.12,sway2=Math.sin(realTime*.37+1)*.06;
     const asp=size.w/size.h,port=Math.max(0,Math.min(1,(1.2-asp)/.45));
     if(camKey==='cabin'){const fy=ego.Y||0,fx=Math.sin(fy),fz=-Math.cos(fy),rx=Math.cos(fy),rz=Math.sin(fy);const sh=crash.active?trauma*.05:0;
-      out.eye.set(ego.X+rx*.38+fx*.12+(Math.random()-.5)*sh,1.24+(ego.physP||0)*-.4+(Math.random()-.5)*sh,ego.Z+rz*.38+fz*.12);
-      out.at.set(out.eye.x+fx*30,1.12+(ego.physP||0)*-6,out.eye.z+fz*30);out.fov=66+(asp<1?10:0);out.roll=(ego.physR||0)*-.8;return;}
+      out.eye.set(ego.X+rx*.22+fx*.12+(Math.random()-.5)*sh,1.24+(ego.physP||0)*-.4+(Math.random()-.5)*sh,ego.Z+rz*.22+fz*.12);
+      out.at.set(out.eye.x+fx*30,1.0+(ego.physP||0)*-6,out.eye.z+fz*30);out.fov=64+(asp<1?10:0);out.roll=(ego.physR||0)*-.8;return;}
     if(shot.name==='outcome'){const f=outcomeFocus();const k2=oc.init?1-Math.exp(-Math.min(.1,Math.max(.001,realTime-lastRT2))*3.2):1;lastRT2=realTime;oc.init=true;
       const tx=f.cx,tz=f.cz,th=clamp(15+f.r*1.25,15,34);oc.x+=(tx-oc.x)*k2;oc.z+=(tz-oc.z)*k2;oc.h+=(th-oc.h)*k2;
       out.eye.set(oc.x*.92,oc.h,oc.z+oc.h*.38);out.at.set(oc.x,0,oc.z-oc.h*.1);out.fov=46+(asp<1?12:0);out.roll=0;return;}
@@ -725,7 +725,7 @@ export async function mount(canvas,scen,state,opts={}){
   const tel={frames:0,maxDt:0,maxY:0,maxV:0,nan:false,off:new Set(),maxAcc:0,lastEv:null,egoV:0,egoXmin:1e9,egoXmax:-1e9,pen:0,impacts:0,done:false,hit:false,t:0};
   const api={
     get tel(){return {...tel,gap:crash.minGap,off:[...tel.off],health:[...health.values()].map(h=>({name:h.name,surv:+h.surv.toFixed(2),kmh:Math.round(h.kmh)}))};},
-    view(k){if(k===camKey)return;camKey=k==='top'?'top':k==='cabin'?'cabin':'drive';if(ego.cabin)ego.cabin.cab.visible=camKey==='cabin';setShot(camKey==='top'?'top':(phaseShot(phase)),1.0);},
+    view(k){if(k===camKey)return;camKey=k==='top'?'top':k==='cabin'?'cabin':'drive';setShot(camKey==='top'?'top':(phaseShot(phase)),1.0);},
     get viewKey(){return camKey;},
     speed(v,secs=.5){if(crash.active)return;spdTo=v;spdRate=secs>0?3/secs:1000;if(secs<=0)spd=v;},
     shake(){trauma=Math.min(1,trauma+.5);},

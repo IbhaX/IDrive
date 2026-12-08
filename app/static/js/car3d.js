@@ -14,7 +14,7 @@
    typical front-engine layout and revealed with X-ray mode. */
 (() => {
 "use strict";
-const MODEL_URLS = ["/models/carconcept-webp-e124e8d8/CarConcept.gltf"];   // path = variant + pinned commit (model_mirror.MODEL_KEY), served by our own server; new version ⇒ new path
+const MODEL_URLS = ["/models/realistic-modern-car.glb", "/models/white-luxury-suv.glb", "/models/carconcept-webp-e124e8d8/CarConcept.gltf"];
 const GROUP_COL = { powertrain: 0xf5b83d, transmission: 0xa78bfa, chassis: 0x38bdf8, electrical: 0x34d399, safety: 0xfb7185 };
 const MODEL_PARTS = { tyres: /^(tiretread|tireside|rim1|rim2)$/i, brakes: /^(brake|disc)$/i };
 const HIDE_MATS = /^license$/i;
@@ -24,7 +24,7 @@ let T, renderer, scene, camera, controls, car, frame, raf = 0, dirty = true, clo
 const meshesFor = {};      // part id -> [mesh]
 const anchors = {};        // part id -> THREE.Vector3 (world)
 let bodyMats = [], paintMats = [];
-C.paintColor = "#d51f35";
+C.paintColor = "#e9edf2";
 C.setPaint = (color) => { C.paintColor = color; paintMats.forEach(m => { if (m.color) m.color.set(color); m.needsUpdate = true; }); dirty = true; };
 function compat() {
   if (!window.I18n) window.I18n = { u: () => "", one: v => Array.isArray(v) ? (v[0] || "") : String(v ?? ""), esc: v => String(v ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c])) };
@@ -195,7 +195,13 @@ function build(root) {
     if (names.some(n => /headlight/i.test(n))) lightMeshes.push(o);
     for (const [pid, re] of Object.entries(MODEL_PARTS)) if (names.some(n => re.test(n))) (meshesFor[pid] = meshesFor[pid] || []).push(o);
     const isRunning = names.some(n => /^(tire|rim|brake|disc)/i.test(n));
-    mats.forEach(m => { if (/^Paint [12]/i.test(m.name || "")) { if (!paintMats.includes(m)) paintMats.push(m); } else if (!isRunning && !bodyMats.includes(m)) bodyMats.push(m); });
+    mats.forEach(m => {
+      const namedPaint = /^Paint [12]/i.test(m.name || "");
+      // The realistic CC0 models are single-mesh PBR assets with embedded body textures.
+      // Keep their material in both sets so paint tinting and X-ray transparency work together.
+      if (namedPaint || (!m.name && !isRunning)) { if (!paintMats.includes(m)) paintMats.push(m); }
+      if (!isRunning && !bodyMats.includes(m)) bodyMats.push(m);
+    });
   });
   bodyMats.forEach(m => { m.userData.base = { transparent: m.transparent, opacity: m.opacity, depthWrite: m.depthWrite, transmission: m.transmission || 0 }; });
   C.setPaint(C.paintColor);
@@ -454,13 +460,25 @@ function build(root) {
     }));
   }
 
+  // WHEELS + BRAKES - separate X-ray geometry for models whose wheels are baked into one mesh
+  [fa, ra].forEach(ax => [-1, 1].forEach(side => {
+    const z = side * half * .96;
+    const tyre = part("tyres", P(ax, R * .98, z));
+    mk(tyre, "tyres", new T.TorusGeometry(R * .72, R * .25, 18, 40), "rubber");
+    mk(tyre, "tyres", new T.TorusGeometry(R * .53, R * .07, 12, 36), "chrome");
+    mk(tyre, "tyres", new T.CylinderGeometry(R * .17, R * .17, R * .12, 24), "steel", 0, 0, 0, HALF, 0, 0);
+    const brake = part("brakes", P(ax, R * .98, z - side * R * .18));
+    mk(brake, "brakes", new T.CylinderGeometry(R * .55, R * .55, R * .055, 32), "chrome", 0, 0, 0, HALF, 0, 0);
+    mk(brake, "brakes", new T.BoxGeometry(R * .34, R * .48, R * .2), "red", 0, 0, -side * R * .18);
+  }));
+
   // anchors (hotspot positions)
   car.updateMatrixWorld(true);
   const centreParts = (pid) => { const b = new T.Box3(); (meshesFor[pid] || []).forEach(m => b.expandByObject(m)); return b.isEmpty() ? null : b.getCenter(new T.Vector3()); };
   for (const p of C.parts) anchors[p.id] = centreParts(p.id);
   // tyres/brakes: front wheel on the camera's side
-  anchors.tyres = P(fa, R * .35, half * .98);
-  anchors.brakes = P(fa, R, half * .8);
+  anchors.tyres = centreParts("tyres") || P(fa, R * .35, half * .98);
+  anchors.brakes = centreParts("brakes") || P(fa, R, half * .8);
   anchors.suspension = P(fa, R * 1.6, half - wid * .2);
 
   // camera
@@ -473,7 +491,7 @@ function build(root) {
 }
 
 /* ---------- selection, x-ray, view ---------- */
-const INNER = new Set(["engine", "radiator", "battery", "abs", "clutch", "gearbox", "driveshaft", "differential", "fuel", "exhaust", "steering", "airbags", "suspension"]);
+const INNER = new Set(["engine", "radiator", "battery", "abs", "clutch", "gearbox", "driveshaft", "differential", "fuel", "exhaust", "steering", "airbags", "suspension", "tyres", "brakes"]);
 C.setXray = (on) => {
   C.xray = !!on;
   bodyMats.forEach(m => {

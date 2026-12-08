@@ -1,3 +1,129 @@
+/* IbhaX Design System UI primitives. Framework-free DOM components shared by the picker. */
+(function (global) {
+  'use strict';
+  function el(tag, cls, text) {
+    var node = document.createElement(tag);
+    if (cls) node.className = cls;
+    if (text != null) node.textContent = text;
+    return node;
+  }
+  function button(label, cls, aria) {
+    var node = el('button', cls || 'ibx-btn', label);
+    node.type = 'button';
+    if (aria) node.setAttribute('aria-label', aria);
+    return node;
+  }
+  function tile(label, sub, kind) {
+    var node = button('', 'ibx-t');
+    node.setAttribute('role', 'radio');
+    node.setAttribute('aria-checked', 'false');
+    var preview = el('span', 'ibx-pv' + (kind ? ' ' + kind : ''));
+    node.appendChild(preview);
+    node.appendChild(el('span', 'ibx-nm', label));
+    if (sub != null) node.appendChild(el('span', 'ibx-or', sub));
+    node.preview = preview;
+    return node;
+  }
+  function section(label, cls) { return el('div', cls || 'ibx-cap', label); }
+  function swatch(color) {
+    var node = button('', 'ibx-dot', 'Accent ' + color);
+    node.style.setProperty('--dc', color);
+    node.setAttribute('aria-pressed', 'false');
+    node.setAttribute('data-hex', color);
+    return node;
+  }
+  function scopeToggle(checked) {
+    var label = el('label', 'ibx-scope');
+    var input = el('input'); input.type = 'checkbox'; input.checked = !!checked;
+    var copy = el('span', 'ibx-scope-copy');
+    copy.appendChild(el('strong', null, 'Apply to all apps'));
+    copy.appendChild(el('small', null, 'Sync this appearance across every IbhaX app'));
+    label.appendChild(input); label.appendChild(copy);
+    return { element: label, input: input };
+  }
+  function actionGroup() { return el('div', 'ibx-f-actions'); }
+  function dialog(cls) { var node = el('dialog', cls || 'ibx-dlg'); node.setAttribute('aria-label', 'Appearance settings'); return node; }
+  function attrs(node, options) {
+    options = options || {};
+    Object.keys(options).forEach(function (key) {
+      var value = options[key];
+      if (value == null || key === 'children' || key === 'text' || key === 'className') return;
+      if (key === 'dataset' && value) Object.keys(value).forEach(function (k) { node.dataset[k] = value[k]; });
+      else if (key === 'style' && value) Object.keys(value).forEach(function (k) { node.style.setProperty(k, value[k]); });
+      else if (key === 'checked' || key === 'disabled' || key === 'required' || key === 'multiple') node[key] = !!value;
+      else if (key.slice(0, 2) === 'on' && typeof value === 'function') node.addEventListener(key.slice(2).toLowerCase(), value);
+      else node.setAttribute(key, String(value));
+    });
+    return node;
+  }
+  function component(tag, cls, options) {
+    options = options || {};
+    var node = el(tag, [cls, options.className].filter(Boolean).join(' '), options.text);
+    attrs(node, options);
+    if (options.children) (Array.isArray(options.children) ? options.children : [options.children]).forEach(function (child) {
+      if (child && child.nodeType) node.appendChild(child);
+      else if (child != null) node.appendChild(document.createTextNode(String(child)));
+    });
+    return node;
+  }
+  function card(title, description, options) {
+    options = options || {};
+    var node = component('article', 'ibx-card ibx-component', { dataset: { variant: options.variant || 'default' } });
+    if (title || description) {
+      var head = el('header', 'ibx-card-head'), copy = el('div');
+      if (title) copy.appendChild(el('h3', 'ibx-card-title', title));
+      if (description) copy.appendChild(el('p', 'ibx-card-description', description));
+      head.appendChild(copy); if (options.action && options.action.nodeType) head.appendChild(options.action);
+      node.appendChild(head);
+    }
+    if (options.children) (Array.isArray(options.children) ? options.children : [options.children]).forEach(function (c) { if (c && c.nodeType) node.appendChild(c); });
+    return node;
+  }
+  function badge(label, tone) { return component('span', 'ibx-badge ibx-component', { text: label, dataset: { tone: tone || 'neutral' } }); }
+  function chip(label, active) { return component('span', 'ibx-chip ibx-component', { text: label, dataset: { active: !!active } }); }
+  function alert(title, message, tone) {
+    var node = component('div', 'ibx-alert ibx-component', { role: 'status', dataset: { tone: tone || 'info' } });
+    var copy = el('div'); if (title) copy.appendChild(el('strong', 'ibx-alert-title', title));
+    if (message) copy.appendChild(el('span', null, message)); node.appendChild(copy); return node;
+  }
+  function field(label, options) {
+    options = options || {}; var wrap = el('label', 'ibx-field ibx-component');
+    if (label) wrap.appendChild(el('span', 'ibx-label', label));
+    var input = component(options.multiline ? 'textarea' : (options.select ? 'select' : 'input'), options.multiline ? 'ibx-textarea' : (options.select ? 'ibx-select' : 'ibx-input'), options);
+    if (options.placeholder) input.setAttribute('placeholder', options.placeholder);
+    if (options.type && !options.multiline && !options.select) input.type = options.type;
+    wrap.appendChild(input); if (options.help) wrap.appendChild(el('small', 'ibx-help', options.help));
+    wrap.control = input; return wrap;
+  }
+  function avatar(label, size) { return component('span', 'ibx-avatar ibx-component', { text: label, dataset: { size: size || 'md' }, role: 'img', 'aria-label': label }); }
+  function stat(label, value, foot) {
+    var node = el('section', 'ibx-stat ibx-component'); node.appendChild(el('span', 'ibx-stat-label', label));
+    node.appendChild(el('strong', 'ibx-stat-value', value)); if (foot) node.appendChild(el('small', 'ibx-stat-foot', foot)); return node;
+  }
+  function progress(value, label) {
+    var node = component('div', 'ibx-progress ibx-component', { role: 'progressbar', 'aria-valuemin': 0, 'aria-valuemax': 100, 'aria-valuenow': Math.max(0, Math.min(100, Number(value) || 0)), 'aria-label': label || 'Progress', style: { '--ibx-progress': Math.max(0, Math.min(100, Number(value) || 0)) + '%' } });
+    node.appendChild(el('span')); return node;
+  }
+  function tabs(items, selected) {
+    var node = el('div', 'ibx-tabs ibx-component'); node.setAttribute('role', 'tablist');
+    (items || []).forEach(function (item, i) { var b = button(item.label || item, 'ibx-tab'); b.setAttribute('role', 'tab'); b.setAttribute('aria-selected', String((item.id || item) === selected || (!selected && i === 0))); b.addEventListener('click', function () { Array.prototype.forEach.call(node.children, function (x) { x.setAttribute('aria-selected', String(x === b)); }); node.dispatchEvent(new CustomEvent('ibx:tabchange', { detail: { item: item, index: i } })); }); node.appendChild(b); });
+    return node;
+  }
+  function toggle(label, checked) {
+    var wrap = el('label', 'ibx-switch ibx-component'), input = el('input'); input.type = 'checkbox'; input.checked = !!checked;
+    wrap.appendChild(input); wrap.appendChild(el('span', null, label || 'Enabled')); wrap.input = input; return wrap;
+  }
+  function divider() { return el('hr', 'ibx-divider ibx-component'); }
+  function list(items) { var node = el('div', 'ibx-list ibx-component'); (items || []).forEach(function (item) { var row = el('div', 'ibx-list-item'); if (item && item.nodeType) row.appendChild(item); else row.textContent = String(item); node.appendChild(row); }); return node; }
+  function skeleton(width, height) { return component('div', 'ibx-skeleton ibx-component', { 'aria-hidden': 'true', style: { width: width || '100%', height: height || '12px' } }); }
+  function empty(title, detail) { var node = el('div', 'ibx-empty ibx-component'); node.appendChild(el('strong', null, title || 'Nothing here yet')); if (detail) node.appendChild(el('span', 'ibx-help', detail)); return node; }
+  global.IBXComponents = Object.freeze({ el: el, button: button, tile: tile, section: section,
+    swatch: swatch, scopeToggle: scopeToggle, actionGroup: actionGroup, dialog: dialog,
+    component: component, card: card, badge: badge, chip: chip, alert: alert, field: field,
+    avatar: avatar, stat: stat, progress: progress, tabs: tabs, toggle: toggle,
+    divider: divider, list: list, skeleton: skeleton, empty: empty });
+})(window);
+
 /* ibhax design system - theme / background / accent selector shared by every ibhax app.
    Include in <head>, after the app's own stylesheet and ibhax-ds.css:
      <script src="/static/ds/ibhax-ds.js" data-app="iblog"></script>
@@ -10,7 +136,7 @@
   var S = document.currentScript;
   var APP = (S && S.getAttribute('data-app')) || 'app';
   var NOFAB = S && S.getAttribute('data-fab') === '0';
-  var REG = [{"id":"automotive","label":"Automotive","scheme":"dark","origin":"Experimental \u00b7 iCDN","experimental":true,"sw":["#171c21","#29333a","#f4b45f"]},{"id":"aurora","label":"Aurora","scheme":"dark","origin":"iBlog \u00b7 iDrive \u00b7 iAuth","experimental":false,"sw":["#06080f","#131828","#6a5cf0"]},{"id":"ember","label":"Ember","scheme":"dark","origin":"iChat","experimental":false,"sw":["#06080f","#131828","#8b3a3a"]},{"id":"nova","label":"Nova","scheme":"dark","origin":"iRead","experimental":false,"sw":["#0A0A0B","#17171A","#46D69A"]},{"id":"ink","label":"Ink","scheme":"dark","origin":"iRead","experimental":false,"sw":["#080E0B","#121F17","#52B27F"]},{"id":"noir","label":"Noir","scheme":"dark","origin":"iRead","experimental":false,"sw":["#0A0A0B","#17171B","#E3B86A"]},{"id":"stage","label":"Stage","scheme":"dark","origin":"iChat","experimental":false,"sw":["#0d0b14","#1b1730","#8b7cf6"]},{"id":"composio","label":"Composio","scheme":"dark","origin":"iChat","experimental":false,"sw":["#0f0f0f","#1e1e1e","#1a26ff"]},{"id":"forest","label":"Forest","scheme":"dark","origin":"iSurvive","experimental":false,"sw":["#0a0e0b","#18211b","#ff6b1a"]},{"id":"dusk","label":"Dusk","scheme":"dark","origin":"iLearn","experimental":false,"sw":["#17161f","#2a2938","#7b6df0"]},{"id":"telemetry","label":"Telemetry","scheme":"dark","origin":"iMonitor \u00b7 iFlow","experimental":false,"sw":["#090c11","#161c26","#6fe0ee"]},{"id":"terminal","label":"Terminal","scheme":"dark","origin":"iPortfolio","experimental":false,"sw":["#05090b","#101a1e","#48e0a2"]},{"id":"daylight","label":"Daylight","scheme":"light","origin":"iChat","experimental":false,"sw":["#f4f5f8","#f7f8fb","#4f46e5"]},{"id":"paper","label":"Paper","scheme":"light","origin":"iRead","experimental":false,"sw":["#FAFAF8","#F4F4F1","#0C8A5E"]},{"id":"sepia","label":"Sepia","scheme":"light","origin":"iRead","experimental":false,"sw":["#F3EAD6","#F1E6CC","#1C5B3A"]},{"id":"mist","label":"Mist","scheme":"light","origin":"iRead","experimental":false,"sw":["#EDF0F3","#E9EDF1","#17636E"]},{"id":"dawn","label":"Dawn","scheme":"light","origin":"iRead","experimental":false,"sw":["#F6EDE7","#F3E6DC","#9A4028"]},{"id":"apple","label":"Apple","scheme":"light","origin":"iChat","experimental":false,"sw":["#ffffff","#f5f5f7","#0066cc"]},{"id":"bmw","label":"Bmw","scheme":"light","origin":"iChat","experimental":false,"sw":["#ffffff","#fafafa","#1c69d4"]},{"id":"meta","label":"Meta","scheme":"light","origin":"iChat","experimental":false,"sw":["#ffffff","#f0f2f5","#0064E0"]},{"id":"elevenlabs","label":"Elevenlabs","scheme":"light","origin":"iChat","experimental":false,"sw":["#f5f5f5","#f0efed","#292524"]},{"id":"dji","label":"Dji","scheme":"light","origin":"iChat","experimental":false,"sw":["#ffffff","#f7f9fa","#0070d5"]},{"id":"expo","label":"Expo","scheme":"light","origin":"iChat","experimental":false,"sw":["#ffffff","#fafafa","#000000"]},{"id":"figma","label":"Figma","scheme":"light","origin":"iChat","experimental":false,"sw":["#ffffff","#f5f5f5","#000000"]},{"id":"slack","label":"Slack","scheme":"light","origin":"iChat","experimental":false,"sw":["#ffffff","#faf7f2","#4a154b"]},{"id":"notion","label":"Notion","scheme":"light","origin":"iChat","experimental":false,"sw":["#ffffff","#f7f7f5","#7c3aed"]},{"id":"field","label":"Field","scheme":"light","origin":"iSurvive","experimental":false,"sw":["#f2f0e6","#fffffd","#d9540a"]},{"id":"crayon","label":"Crayon","scheme":"light","origin":"iLearn","experimental":false,"sw":["#fff9f0","#fff6e6","#5b4bdb"]}];
+  var REG = [{"id":"automotive","label":"Automotive","scheme":"dark","origin":"Experimental \u00b7 iCDN","experimental":true,"font":"Barlow Condensed","bodyFont":"Inter","sw":["#171c21","#29333a","#f4b45f"]},{"id":"aurora","label":"Aurora","scheme":"dark","origin":"iBlog \u00b7 iDrive \u00b7 iAuth","experimental":false,"font":"Outfit","bodyFont":"Outfit","sw":["#06080f","#131828","#6a5cf0"]},{"id":"ember","label":"Ember","scheme":"dark","origin":"iChat","experimental":false,"font":"DM Sans","bodyFont":"DM Sans","sw":["#06080f","#131828","#8b3a3a"]},{"id":"nova","label":"Nova","scheme":"dark","origin":"iRead","experimental":false,"font":"Inter","bodyFont":"Inter","sw":["#0A0A0B","#17171A","#46D69A"]},{"id":"ink","label":"Ink","scheme":"dark","origin":"iRead","experimental":false,"font":"Literata","bodyFont":"Inter","sw":["#080E0B","#121F17","#52B27F"]},{"id":"noir","label":"Noir","scheme":"dark","origin":"iRead","experimental":false,"font":"Playfair Display","bodyFont":"DM Sans","sw":["#0A0A0B","#17171B","#E3B86A"]},{"id":"stage","label":"Stage","scheme":"dark","origin":"iChat","experimental":false,"font":"Space Grotesk","bodyFont":"Space Grotesk","sw":["#0d0b14","#1b1730","#8b7cf6"]},{"id":"composio","label":"Composio","scheme":"dark","origin":"iChat","experimental":false,"font":"Manrope","bodyFont":"Manrope","sw":["#0f0f0f","#1e1e1e","#1a26ff"]},{"id":"forest","label":"Forest","scheme":"dark","origin":"iSurvive","experimental":false,"font":"Lora","bodyFont":"Source Sans 3","sw":["#0a0e0b","#18211b","#ff6b1a"]},{"id":"dusk","label":"Dusk","scheme":"dark","origin":"iLearn","experimental":false,"font":"Plus Jakarta Sans","bodyFont":"Plus Jakarta Sans","sw":["#17161f","#2a2938","#7b6df0"]},{"id":"telemetry","label":"Telemetry","scheme":"dark","origin":"iMonitor \u00b7 iFlow","experimental":false,"font":"IBM Plex Sans","bodyFont":"IBM Plex Sans","sw":["#090c11","#161c26","#6fe0ee"]},{"id":"terminal","label":"Terminal","scheme":"dark","origin":"iPortfolio","experimental":false,"font":"IBM Plex Mono","bodyFont":"IBM Plex Mono","sw":["#05090b","#101a1e","#48e0a2"]},{"id":"daylight","label":"Daylight","scheme":"light","origin":"iChat","experimental":false,"font":"Work Sans","bodyFont":"Work Sans","sw":["#f4f5f8","#f7f8fb","#4f46e5"]},{"id":"paper","label":"Paper","scheme":"light","origin":"iRead","experimental":false,"font":"Source Serif 4","bodyFont":"Source Sans 3","sw":["#FAFAF8","#F4F4F1","#0C8A5E"]},{"id":"sepia","label":"Sepia","scheme":"light","origin":"iRead","experimental":false,"font":"Lora","bodyFont":"Lora","sw":["#F3EAD6","#F1E6CC","#1C5B3A"]},{"id":"mist","label":"Mist","scheme":"light","origin":"iRead","experimental":false,"font":"Public Sans","bodyFont":"Public Sans","sw":["#EDF0F3","#E9EDF1","#17636E"]},{"id":"dawn","label":"Dawn","scheme":"light","origin":"iRead","experimental":false,"font":"DM Sans","bodyFont":"DM Sans","sw":["#F6EDE7","#F3E6DC","#9A4028"]},{"id":"apple","label":"Apple","scheme":"light","origin":"iChat","experimental":false,"font":"Inter","bodyFont":"Inter","sw":["#ffffff","#f5f5f7","#0066cc"]},{"id":"bmw","label":"Bmw","scheme":"light","origin":"iChat","experimental":false,"font":"Barlow Condensed","bodyFont":"Inter","sw":["#ffffff","#fafafa","#1c69d4"]},{"id":"meta","label":"Meta","scheme":"light","origin":"iChat","experimental":false,"font":"Manrope","bodyFont":"Manrope","sw":["#ffffff","#f0f2f5","#0064E0"]},{"id":"elevenlabs","label":"Elevenlabs","scheme":"light","origin":"iChat","experimental":false,"font":"DM Sans","bodyFont":"DM Sans","sw":["#f5f5f5","#f0efed","#292524"]},{"id":"dji","label":"Dji","scheme":"light","origin":"iChat","experimental":false,"font":"Roboto","bodyFont":"Roboto","sw":["#ffffff","#f7f9fa","#0070d5"]},{"id":"expo","label":"Expo","scheme":"light","origin":"iChat","experimental":false,"font":"Inter","bodyFont":"Inter","sw":["#ffffff","#fafafa","#000000"]},{"id":"figma","label":"Figma","scheme":"light","origin":"iChat","experimental":false,"font":"Inter","bodyFont":"Inter","sw":["#ffffff","#f5f5f5","#000000"]},{"id":"slack","label":"Slack","scheme":"light","origin":"iChat","experimental":false,"font":"Lato","bodyFont":"Lato","sw":["#ffffff","#faf7f2","#4a154b"]},{"id":"notion","label":"Notion","scheme":"light","origin":"iChat","experimental":false,"font":"Source Sans 3","bodyFont":"Source Sans 3","sw":["#ffffff","#f7f7f5","#7c3aed"]},{"id":"field","label":"Field","scheme":"light","origin":"iSurvive","experimental":false,"font":"IBM Plex Sans","bodyFont":"IBM Plex Sans","sw":["#f2f0e6","#fffffd","#d9540a"]},{"id":"crayon","label":"Crayon","scheme":"light","origin":"iLearn","experimental":false,"font":"Nunito","bodyFont":"Nunito","sw":["#fff9f0","#fff6e6","#5b4bdb"]},{"id":"pirate","label":"Pirate","scheme":"dark","origin":"Caribbean seas \u00b7 ship timber","experimental":false,"font":"Pirata One","bodyFont":"Alegreya","sw":["#0b0805","#2c1d12","#d9a642"]},{"id":"samurai","label":"Samurai","scheme":"light","origin":"Washi paper \u00b7 lacquer \u00b7 hinoki","experimental":false,"font":"Shippori Mincho","bodyFont":"Zen Kaku Gothic New","sw":["#efe6d2","#efe5cf","#a8211f"]},{"id":"space","label":"Starship","scheme":"dark","origin":"Brushed titanium \u00b7 holo panels","experimental":false,"font":"Orbitron","bodyFont":"Exo 2","sw":["#04060d","#101a2e","#38d6ff"]},{"id":"medieval","label":"Castle","scheme":"dark","origin":"Keep stone \u00b7 iron \u00b7 torchlight","experimental":false,"font":"Cinzel","bodyFont":"EB Garamond","sw":["#0d0c0b","#2a251e","#c0392b"]},{"id":"western","label":"Wild West","scheme":"light","origin":"Desert sand \u00b7 saloon planks \u00b7 leather","experimental":false,"font":"Rye","bodyFont":"Roboto Slab","sw":["#e9d5ad","#ead7ae","#a63a14"]},{"id":"deepsea","label":"Deep Sea","scheme":"dark","origin":"Bioluminescent glass \u00b7 wet rock","experimental":false,"font":"Marcellus","bodyFont":"Nunito","sw":["#020b12","#0b2a3c","#2ee6c8"]},{"id":"deco","label":"Art Deco","scheme":"dark","origin":"Black marble \u00b7 brass inlay \u00b7 sunburst","experimental":false,"font":"Poiret One","bodyFont":"Jost","sw":["#0a0f0e","#1b2b27","#d4af37"]}];
   var BGS = [
     { id: 'none', label: 'Plain' }, { id: 'aurora', label: 'Aurora' }, { id: 'grid', label: 'Grid' },
     { id: 'dots', label: 'Dots' }, { id: 'topo', label: 'Topo' }, { id: 'mesh', label: 'Mesh' },
@@ -19,6 +145,8 @@
   var ACCENTS = ['#8b3a3a', '#3a7a52', '#2d5a8b', '#6a5cf0', '#ff6b1a', '#5b4bdb', '#6fe0ee', '#46d69a',
                  '#e3b86a', '#ec4899', '#eab308', '#ef4444'];
   var D = document, R = D.documentElement;
+  var UI = window.IBXComponents;
+  if (!UI) throw new Error('IbhaX UI components must load before the theme selector');
   var MAP = {}; REG.forEach(function (t) { MAP[t.id] = t; });
   var BGMAP = {}; BGS.forEach(function (b) { BGMAP[b.id] = b; });
 
@@ -38,7 +166,7 @@
     iread: { bg: '--page', ink: '--ink', line: '--line', acc: '--acc', acc2: '--acc2', panel: '--panel',
       attr: 'data-theme', nk: 'll-theme', natives: ['nova', 'paper', 'sepia', 'mist', 'dawn', 'ink', 'noir'],
       fb: { dark: 'nova', light: 'paper' }, eq: { dark: 'nova', light: 'paper' }, valid: ['nova', 'paper', 'sepia', 'mist', 'dawn', 'ink', 'noir'],
-      dflt: 'nova', tog: ['#themeToggle'] },
+      dflt: 'nova', tog: ['#themeToggle'], fab: true, fabAlways: true },
     iblog: { bg: '--bg', ink: '--fg', line: '--line', acc: '--acc', acc2: '--acc2', panel: '--panel-solid',
       attr: 'data-theme', nk: 'iblog-theme', fb: { dark: 'dark', light: 'light' }, eq: { dark: 'aurora', light: 'daylight' },
       valid: ['dark', 'light'], dflt: null, tog: ['#themeBtn'] },
@@ -52,6 +180,7 @@
     imonitor: { bg: '--bg', ink: '--text', line: '--line', acc: '--accent', acc2: '--accent-2', panel: '--surface', eq: { dark: 'telemetry', light: 'telemetry' }, fab: true, fabAlways: true },
     iflow: { bg: '--bg', ink: '--text', line: '--line', acc: '--cyan', acc2: '--blue', panel: '--panel', eq: { dark: 'telemetry', light: 'telemetry' }, fab: true, fabAlways: true },
     iportfolio: { bg: '--bg', ink: '--text', line: '--line', acc: '--green', acc2: '--cyan', panel: '--panel', eq: { dark: 'terminal', light: 'terminal' }, fab: true, fabAlways: true },
+    mcp: { bg: '--bg', ink: '--text', line: '--line', acc: '--blue', acc2: '--violet', panel: '--panel', eq: { dark: 'telemetry', light: 'telemetry' }, fab: true, fabAlways: true },
     iauth: { bg: '--bg', ink: '--text', line: '--line', acc: '--accent', acc2: '--accent', panel: '--bg', eq: { dark: 'aurora', light: 'daylight' }, fab: true, fabAlways: true },
     iphoto: { bg: '--bg', ink: '--text', line: '--line', acc: '--accent', acc2: '--accent', panel: '--panel', eq: { dark: 'aurora', light: 'daylight' }, fab: true, fabAlways: true }
   };
@@ -232,12 +361,11 @@
   /* ------------------------------------------------------------------ picker UI */
   var dlg = null, ui = null;
   var ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18c-1.5 0-2-1.2-2-2s.5-1.8.5-3-.8-2-2.5-2H6a3 3 0 0 1 0-6h1.5A2.5 2.5 0 0 0 10 5.5C10 4 11 3 12 3z"/><circle cx="7.5" cy="10.5" r="1" fill="currentColor" stroke="none"/><circle cx="9.5" cy="7" r="1" fill="currentColor" stroke="none"/><circle cx="14.5" cy="7.5" r="1" fill="currentColor" stroke="none"/></svg>';
-  function el(tag, cls, txt) { var e = D.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; }
+  var el = UI.el;
   function tile(label, sub, kind) {
-    var b = el('button', 'ibx-t'); b.type = 'button'; b.setAttribute('role', 'radio'); b.setAttribute('aria-checked', 'false');
-    var pv = el('span', 'ibx-pv' + (kind ? ' ' + kind : '')); b.appendChild(pv);
-    b.appendChild(el('span', 'ibx-nm', label)); if (sub != null) b.appendChild(el('span', 'ibx-or', sub));
-    b.pv = pv; return b;
+    var b = UI.tile(label, sub, kind);
+    b.pv = b.preview;
+    return b;
   }
   function build() {
     var d = el('dialog', 'ibx-dlg'); d.setAttribute('aria-labelledby', 'ibx-title');
@@ -248,7 +376,7 @@
     var body = el('div', 'ibx-body'); d.appendChild(body);
     var tiles = {}, bgs = {}, dots = [];
 
-    body.appendChild(el('div', 'ibx-cap', 'Theme'));
+    body.appendChild(UI.section('Theme'));
     var g0 = el('div', 'ibx-grid'); g0.setAttribute('role', 'radiogroup'); g0.setAttribute('aria-label', 'Theme');
     var def = tile('App default', 'As designed', 'ibx-def'); def.pv.textContent = 'Aa'; g0.appendChild(def); tiles['*'] = def;
     body.appendChild(g0);
@@ -260,25 +388,25 @@
       var eg = el('div', 'ibx-grid ibx-grid--experimental');
       eg.setAttribute('role', 'radiogroup'); eg.setAttribute('aria-label', 'Experimental themes');
       experimental.forEach(function (r) {
-        var b = tile(r.label, r.origin, 'ibx-experimental-tile');
-        b.pv.style.setProperty('--sb', r.sw[0]); b.pv.style.setProperty('--ss', r.sw[1]); b.pv.style.setProperty('--sa', r.sw[2]);
-        b.title = r.label + ' - ' + r.origin + ' - experimental';
+        var b = tile(r.label, r.font + ' · ' + r.origin, 'ibx-experimental-tile');
+        b.pv.style.setProperty('--sb', r.sw[0]); b.pv.style.setProperty('--ss', r.sw[1]); b.pv.style.setProperty('--sa', r.sw[2]); b.style.fontFamily = '"' + r.font + '",sans-serif';
+        b.title = r.label + ' — Display: ' + r.font + ' — Body: ' + r.bodyFont + ' — experimental';
         eg.appendChild(b); tiles[r.id] = b;
       });
       body.appendChild(eg);
     }
     [['dark', 'Dark'], ['light', 'Light']].forEach(function (grp) {
-      body.appendChild(el('div', 'ibx-cap', grp[1]));
+      body.appendChild(UI.section(grp[1]));
       var g = el('div', 'ibx-grid'); g.setAttribute('role', 'radiogroup'); g.setAttribute('aria-label', grp[1] + ' themes');
       REG.filter(function (r) { return !r.experimental && r.scheme === grp[0]; }).forEach(function (r) {
-        var b = tile(r.label, r.origin);
-        b.pv.style.setProperty('--sb', r.sw[0]); b.pv.style.setProperty('--ss', r.sw[1]); b.pv.style.setProperty('--sa', r.sw[2]);
-        b.title = r.label + ' - ' + r.origin; g.appendChild(b); tiles[r.id] = b;
+        var b = tile(r.label, r.font + ' · ' + r.origin);
+        b.pv.style.setProperty('--sb', r.sw[0]); b.pv.style.setProperty('--ss', r.sw[1]); b.pv.style.setProperty('--sa', r.sw[2]); b.style.fontFamily = '"' + r.font + '",sans-serif';
+        b.title = r.label + ' — Display: ' + r.font + ' — Body: ' + r.bodyFont + ' — ' + r.origin; g.appendChild(b); tiles[r.id] = b;
       });
       body.appendChild(g);
     });
 
-    body.appendChild(el('div', 'ibx-cap', 'Background'));
+    body.appendChild(UI.section('Background'));
     var gb = el('div', 'ibx-grid'); gb.setAttribute('role', 'radiogroup'); gb.setAttribute('aria-label', 'Background');
     var bn = tile('App default', 'As designed', 'ibx-def'); bn.pv.textContent = 'Aa'; gb.appendChild(bn); bgs.native = bn;
     BGS.forEach(function (b) {
@@ -286,24 +414,19 @@
     });
     body.appendChild(gb);
 
-    var ac = el('div', 'ibx-cap', 'Accent'); ac.appendChild(el('small', null, 'optional')); body.appendChild(ac);
+    var ac = UI.section('Accent'); ac.appendChild(el('small', null, 'optional')); body.appendChild(ac);
     var ar = el('div', 'ibx-acc');
     var theme0 = el('button', 'ibx-btn', 'Theme default'); theme0.type = 'button'; ar.appendChild(theme0);
     ACCENTS.forEach(function (hx) {
-      var dt = el('button', 'ibx-dot'); dt.type = 'button'; dt.style.setProperty('--dc', hx); dt.setAttribute('aria-label', 'Accent ' + hx);
-      dt.setAttribute('aria-pressed', 'false'); dt.setAttribute('data-hex', hx); ar.appendChild(dt); dots.push(dt);
+      var dt = UI.swatch(hx); ar.appendChild(dt); dots.push(dt);
     });
     var clr = el('input', 'ibx-clr'); clr.type = 'color'; clr.setAttribute('aria-label', 'Custom accent colour'); ar.appendChild(clr);
     body.appendChild(ar);
 
     var f = el('div', 'ibx-f');
-    var scope = el('label', 'ibx-scope');
-    var allApps = el('input'); allApps.type = 'checkbox'; allApps.checked = P.g === true;
-    var scopeCopy = el('span', 'ibx-scope-copy');
-    scopeCopy.appendChild(el('strong', null, 'Apply to all apps'));
-    scopeCopy.appendChild(el('small', null, 'Sync this appearance across every IbhaX app'));
-    scope.appendChild(allApps); scope.appendChild(scopeCopy);
-    var actions = el('div', 'ibx-f-actions');
+    var scopeControl = UI.scopeToggle(P.g === true);
+    var scope = scopeControl.element, allApps = scopeControl.input;
+    var actions = UI.actionGroup();
     var rs = el('button', 'ibx-btn', 'Reset'); rs.type = 'button';
     var dn = el('button', 'ibx-btn ibx-pri', 'Done'); dn.type = 'button';
     actions.appendChild(rs); actions.appendChild(dn);
@@ -351,11 +474,32 @@
   }
   function toHexSafe(css) { var r = rgbOf(css); return r ? toHex(r[0], r[1], r[2]) : '#888888'; }
   function open() {
-    if (dlg) return;
-    if (typeof HTMLDialogElement === 'undefined' || !HTMLDialogElement.prototype.showModal) return;
+    if (dlg) { try { if (!dlg.open) dlg.showModal(); } catch (e) { dlg.setAttribute('open', ''); } return; }
     try { localStorage.setItem('ibx-fab', '1'); } catch (e) { /* ignore */ }
-    dlg = build(); D.body.appendChild(dlg); paintDialog(); dlg.showModal();
-    var cur = ui.tiles[P.t || '*']; if (cur) cur.focus();
+    try {
+      dlg = build(); D.body.appendChild(dlg); paintDialog();
+      if (typeof dlg.showModal === 'function') dlg.showModal();
+      else { dlg.classList.add('ibx-fallback'); dlg.setAttribute('open', ''); }
+      var cur = ui.tiles[P.t || '*']; if (cur) cur.focus();
+    } catch (e) {
+      window.__IBX_PICKER_ERROR = String(e && (e.stack || e.message) || e);
+      // Minimal independent fallback: the theme list remains usable even if a
+      // browser/WebView cannot render the enhanced dialog or a UI primitive fails.
+      try {
+        if (!dlg) {
+          dlg = D.createElement('div'); dlg.setAttribute('role', 'dialog'); dlg.setAttribute('aria-modal', 'true');
+          dlg.style.cssText = 'position:fixed;inset:8vh 10px 8vh;z-index:2147483647;overflow:auto;padding:16px;border-radius:18px;background:#171923;color:#fff;border:1px solid #667;box-shadow:0 20px 60px #0009;font:14px system-ui';
+          var head = D.createElement('div'); head.style.cssText='display:flex;justify-content:space-between;align-items:center;font-size:18px;font-weight:700;margin-bottom:14px';
+          head.textContent='Global appearance'; var close = D.createElement('button'); close.textContent='Done'; close.style.cssText='padding:8px 14px;border-radius:10px;background:#fff;color:#111'; close.onclick=function(){dlg.remove();dlg=null;ui=null;}; head.appendChild(close); dlg.appendChild(head);
+          var grid = D.createElement('div'); grid.style.cssText='display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px';
+          REG.forEach(function(r){var b=D.createElement('button');b.textContent=r.label;b.style.cssText='min-height:54px;padding:10px;border:1px solid #667;border-radius:12px;background:#252a38;color:#fff;text-align:left';b.onclick=function(){commit({t:r.id});};grid.appendChild(b);});
+          dlg.appendChild(grid); D.body.appendChild(dlg);
+        } else {
+          dlg.style.cssText='position:fixed;inset:8vh 10px 8vh;z-index:2147483647;display:flex;flex-direction:column;overflow:auto;margin:0;padding:12px;background:#171923;color:#fff;border:1px solid #667;border-radius:18px;max-width:calc(100vw - 20px);max-height:84vh';
+          dlg.setAttribute('open', '');
+        }
+      } catch (fallbackError) { window.__IBX_PICKER_ERROR += ' | fallback: ' + String(fallbackError); }
+    }
   }
 
   /* ------------------------------------------------------------------ entry points */
@@ -382,6 +526,16 @@
         var t = e.target && e.target.closest ? e.target.closest(C.tog.join(',')) : null;
         if (t) { e.preventDefault(); e.stopImmediatePropagation(); open(); }
       }, true);
+      // Also bind the actual control directly: this keeps the picker reachable
+      // if an app shell changes event propagation or replaces its header markup.
+      var controls = D.querySelectorAll(C.tog.join(','));
+      Array.prototype.forEach.call(controls, function (t) {
+        t.addEventListener('click', function (e) {
+          e.preventDefault(); e.stopPropagation(); open();
+        });
+        t.setAttribute('aria-label', 'Open global appearance selector');
+        t.title = 'Global appearance · themes, backgrounds and accents';
+      });
     }
     ensureFab();
     try { if (/[?&]ibx=open\b/.test(location.search)) open(); } catch (e) { /* ignore */ }
