@@ -260,7 +260,7 @@ export async function mount(canvas,scen,state,opts={}){
         if(veh){const q=r.body.rotation();const yw=-2*Math.atan2(q.y,q.w);const fx=Math.sin(yw),fz=-Math.cos(yw),rx=Math.cos(yw),rz=Math.sin(yw);const lf=v.x*fx+v.z*fz,lt=v.x*rx+v.z*rz;const g=Math.exp(-5.5*dt);v={x:fx*lf+rx*lt*g,y:0,z:fz*lf+rz*lt*g};r.body.setLinvel(v,true);}
         const sp=Math.hypot(v.x,v.z);if(sp>1e-4){const ns=Math.max(0,sp-(o.rag?3:o.fall?4:veh?6.5:7)*dt);r.body.setLinvel({x:v.x*ns/sp,y:0,z:v.z*ns/sp},true);}}
       else{r.px=o.X;r.pz=o.Z;r.body.setNextKinematicTranslation({x:o.X,y:r.hh,z:o.Z});r.body.setNextKinematicRotation(qy(o.Y||0));}}
-    pw.timestep=Math.min(dt,1/30);pw.step();
+    {const tot=Math.min(dt,1/30),n=Math.max(1,Math.ceil(tot*90));pw.timestep=tot/n;for(let k=0;k<n;k++)pw.step();}
     for(const [id,r] of pb){if(!r.dyn)continue;const o=all.find(a=>a.id===id);if(!o)continue;
       const t=r.body.translation(),q=r.body.rotation(),v=r.body.linvel(),w=r.body.angvel();
       o.X=t.x;o.Z=t.z;o.Y=-2*Math.atan2(q.y,q.w);o.vx=v.x;o.vz=v.z;o.w=-w.y;}
@@ -629,6 +629,7 @@ export async function mount(canvas,scen,state,opts={}){
     const dtReal=Math.min(.05,(now-last)/1000);last=now;realTime+=dtReal;frameCount++;
     // adaptive quality: step down once if the device cannot keep up
     dtAvg=lerp(dtAvg,dtReal*1000,.05);
+    if(hdPR&&frameCount%45===0&&dtAvg>28&&hdPR>1.25){hdPR=Math.max(1.25,hdPR*.85);size.w=0;resize();buildComposer();}
     if(frameCount===150&&dtAvg>32&&!downgraded&&tier!=='low'){downgraded=true;tier=tier==='high'?'mid':'low';T={...TIERS[tier]};renderer.shadowMap.enabled=T.shadow>0;sun.castShadow=T.shadow>0;renderer.setPixelRatio(Math.min(T.pr,devicePixelRatio||1));size.w=0;resize();if(!T.post)composer=null;else buildComposer();}
     const dt=dtReal*timeScale;time+=dt;
     if(spd!==spdTo){const k=Math.min(1,dtReal*spdRate);spd+=(spdTo-spd)*k;if(Math.abs(spd-spdTo)<.004)spd=spdTo;}

@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {makeAsphalt,makeGrass,makeSoil,makePaving,makeConcrete,makePlaster,makeRoofTiles,makeBark,makeLeaf,makeFrond,makeRoadTile,makeSignTexture,makeShopFront,mulberry} from './textures';
 
@@ -20,6 +21,9 @@ function bake(group){
   return out;
 }
 
+const PROPS={hydrant:['fire_hydrant',.9],box:['utility_box_01',1.2],bin:['metal_trash_can',.95],barrier:['concrete_road_barrier',.85]};
+let propP=null;
+function loadProps(){if(propP)return propP;const L=new GLTFLoader();propP=Promise.all(Object.entries(PROPS).map(([k,[f,h]])=>new Promise(res=>L.load(`/models/props/${f}/${f}_1k.gltf`,g=>{const o=g.scene;const bb=new THREE.Box3().setFromObject(o);const sz=bb.getSize(new THREE.Vector3());const sc=h/Math.max(sz.y,.01);const w=new THREE.Group();o.scale.setScalar(sc);o.position.set(-(bb.min.x+bb.max.x)/2*sc,-bb.min.y*sc,-(bb.min.z+bb.max.z)/2*sc);w.add(o);o.traverse(m=>{if(m.isMesh){m.castShadow=true;m.receiveShadow=true;m.frustumCulled=false;}});res([k,w]);},undefined,()=>res([k,null]))))).then(a=>Object.fromEntries(a));return propP;}
 const TL=new THREE.TextureLoader();
 function pbr(name,rx,ry,{srgb=false}={}){const t=TL.load(`/tex/${name}.jpg`);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(rx,ry);t.anisotropy=8;if(srgb)t.colorSpace=THREE.SRGBColorSpace;return t;}
 export function buildWorld(scen,{tier='high',mood='day',maxAniso=8}={}){
@@ -199,13 +203,19 @@ export function buildWorld(scen,{tier='high',mood='day',maxAniso=8}={}){
   const keepGroup=new THREE.Group();keep.forEach(i=>{keepGroup.add(i.g);});if(keep.length){const wrapper=new THREE.Group();wrapper.add(keepGroup);root.add(wrapper);}
   keep.forEach(i=>i.g.traverse(o=>{if(o.isMesh){o.castShadow=true;}}));
   // shadow of baked decor only for tier != low
+  const propsG=new THREE.Group();root.add(propsG);const pitems=[];let propsDead=false;
+  loadProps().then(P=>{if(propsDead)return;const put=(k,x,z,yaw)=>{if(!P[k])return;const g=P[k].clone(true);g.position.x=x;g.rotation.y=yaw;propsG.add(g);pitems.push({g,z});};
+    for(let z=Z0;z<Z0+SPAN;z+=45){if(theme==='highway'||dual){put('barrier',leftEdge-.2,z,0);put('barrier',leftEdge-.2,z+3.2,0);}else{put('bin',leftEdge-1.7,z+9,R()*6);put('hydrant',leftEdge-1.9,z+27,0);put('box',leftEdge-2.2,z+36,Math.PI/2);}}
+    update(lastScroll);});
+  let lastScroll=0;
   const lampPoolBake=night||mood==='rain';
   const update=(scroll)=>{
     const o=((scroll%SPAN)+SPAN)%SPAN;chunkA.position.z=o;chunkB.position.z=o-SPAN;
     keep.forEach(i=>{let zz=((i.z-Z0+scroll)%SPAN+SPAN)%SPAN+Z0;i.g.position.z=zz;i.g.visible=!(zz>jz0-6&&zz<jz1+6);});
+    lastScroll=scroll;pitems.forEach(i=>{const zz=((i.z-Z0+scroll)%SPAN+SPAN)%SPAN+Z0;i.g.position.z=zz;i.g.visible=!(junction&&zz>jz0-6&&zz<jz1+6)&&!(crossing&&zz>cz0-4&&zz<cz1+4);});
     const off=scroll/9;scrollers.forEach(t=>{t.offset.y=off;});detail.forEach(t=>{t.offset.y=scroll/3;});
   };
   update(0);
   root.traverse(o=>{if(o.isMesh){o.receiveShadow=true;}});
-  return {root,update,cross:crossG,decor,roadMat,jz0,jz1,cz0,cz1,dispose(){disposables.forEach(d=>d.dispose&&d.dispose());root.traverse(o=>{if(o.geometry)o.geometry.dispose();});}};
+  return {root,update,cross:crossG,decor,roadMat,jz0,jz1,cz0,cz1,dispose(){propsDead=true;disposables.forEach(d=>d.dispose&&d.dispose());root.traverse(o=>{if(o.geometry)o.geometry.dispose();});}};
 }

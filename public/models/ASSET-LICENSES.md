@@ -23,3 +23,6 @@ The source model is static and does not include a rig or separate wheel meshes. 
 ## Poly Haven (CC0 1.0) — https://polyhaven.com
 - public/hdri/day.hdr (kloofendal_48d_partly_cloudy_puresky), overcast.hdr (kloofendal_overcast_puresky), night.hdr (qwantani_night_puresky) — Greg Zaal et al.
 - public/tex/asphalt_02_*, concrete_pavement_02_*, leafy_grass_* (PBR 1k) — Poly Haven contributors.
+
+## Poly Haven props (CC0)
+fire_hydrant, utility_box_01, metal_trash_can, concrete_road_barrier, street_lamp_01 (glTF 1k) - polyhaven.com
