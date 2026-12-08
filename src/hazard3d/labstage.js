@@ -69,14 +69,14 @@ export async function mountLab(canvas,{lab='stopping',values={},onFrame}={}){
     ring=label('',{w:320,h:64,fs:26});ring.position.set(0,5,0);world.add(ring);
   }
   function buildHero(){
-    const fl=new THREE.Mesh(new THREE.CircleGeometry(40,96),new THREE.MeshStandardMaterial({color:0x2d3646,roughness:.32,metalness:.5,envMapIntensity:1.1}));fl.rotation.x=-Math.PI/2;fl.receiveShadow=true;world.add(fl);
+    const fl=new THREE.Mesh(new THREE.CircleGeometry(40,96),new THREE.MeshStandardMaterial({color:0x1a2230,roughness:.9,metalness:0,envMapIntensity:.2}));fl.rotation.x=-Math.PI/2;fl.receiveShadow=true;world.add(fl);
     const ringM=new THREE.Mesh(new THREE.RingGeometry(3.6,3.68,128),new THREE.MeshBasicMaterial({color:0x4fb0ff,transparent:true,opacity:.7}));ringM.rotation.x=-Math.PI/2;ringM.position.y=.01;world.add(ringM);
   }
   const WALL=30;let wall=null,pole=null;
   function buildCrash(){
     buildBrake();if(hazard)hazard.visible=false;if(zones)zones.visible=false;
     wall=new THREE.Group();world.add(wall);
-    const cm=new THREE.MeshStandardMaterial({map:tex('concrete_pavement_02_diff',3,1,true),normalMap:tex('concrete_pavement_02_nor_gl',3,1),roughness:.85,color:0xdadada});
+    const cm=new THREE.MeshStandardMaterial({map:tex('concrete_pavement_02_diff',3,1,true),normalMap:tex('concrete_pavement_02_nor_gl',3,1),roughness:.95,metalness:0,color:0xdadada});
     const w=new THREE.Mesh(new THREE.BoxGeometry(8,2.6,1.4),cm);w.position.set(0,1.3,-WALL-.7);w.castShadow=true;w.receiveShadow=true;wall.add(w);
     const st=new THREE.Mesh(new THREE.BoxGeometry(8.02,.25,1.42),new THREE.MeshStandardMaterial({color:0xe8b020,roughness:.6}));st.position.set(0,2.2,-WALL-.7);wall.add(st);
     const dm=new THREE.Points(new THREE.BufferGeometry(),new THREE.PointsMaterial({color:0xcfe6ff,size:.09,transparent:true,opacity:.9,depthWrite:false}));dm.frustumCulled=false;world.add(dm);P.debris=dm;
