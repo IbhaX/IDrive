@@ -59,7 +59,8 @@ async blind(c){const {world,rig,car,values,setText,label}=c;
   const setTri=(m,pts)=>{const a=m.geometry.attributes.position.array;pts.forEach((p,i)=>{a[i*3]=p[0];a[i*3+1]=.04;a[i*3+2]=p[1];});m.geometry.attributes.position.needsUpdate=true;};
   return{start(){const ang=clamp(values.angle??8,0,45),fov=clamp(values.fov??22,10,45),rel=clamp(values.bikeRel??15,10,50)/3.6;
       S={t:0,v:20,ang,fov,rel,d:32,hid:0,done:false,seg:segs(ang,fov),fin:0};rig.position.set(EX,0,0);rig.rotation.set(0,0,0);},
-  step(dt){const s=S;s.t+=dt;const sE=s.v*s.t;s.d=32-s.rel*s.t;const d=s.d;const eyeZ=-sE-.3;
+  live:true,
+  step(dt){const s=S;s.t+=dt;s.ang=clamp(values.angle??8,0,45);s.fov=clamp(values.fov??22,10,45);s.rel=clamp(values.bikeRel??15,10,50)/3.6;s.seg=segs(s.ang,s.fov);const sE=s.v*s.t;s.d-=s.rel*dt;const d=s.d;const eyeZ=-sE-.3;
     rig.position.set(EX,0,-sE);bike.group.position.set(BX,0,eyeZ+d);
     const sg=s.seg;const inSide=d>=Math.max(PERI,sg.near)&&d<=Math.min(INT,sg.far);const inInt=d>=INT;const ahead=d<PERI;const hidden=!inSide&&!inInt&&!ahead;if(hidden)s.hid+=dt;
     const th=s.ang*Math.PI/180,h=s.fov*Math.PI/360,Mx=EX+MX,Mz=eyeZ-MZ,Lw=40;

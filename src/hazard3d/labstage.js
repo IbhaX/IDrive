@@ -157,6 +157,7 @@ export async function mountLab(canvas,{lab='stopping',values={},onFrame}={}){
     else{for(let i=0;i<a.length;i+=3){a[i+1]-=1.7*dt;a[i]+=Math.sin(t*.9+i)*.35*dt;if(a[i+1]<-2)a[i+1]=16+Math.random()*3;}}
     pos.needsUpdate=true;
   }
+  function readCorner(){P.R=clamp(values.radius||60,18,140);if(lab==='rollover')P.R=clamp(120*(1-(values.turn||.5)),18,140);P.v0=(values.speed||50)/3.6;P.mu=clamp((values.grip||.7)*(1-.4*(values.wear||0)/100),.15,1.1);P.bank=lab==='banking'?(values.bank??5)*Math.PI/180:0;P.wind=lab==='crosswind'?values.wind??50:0;}
   function start(){
     if(defo&&fam!=='crash'){defo.reset();fx.clear();state.fin=false;}
     if(fam==='brake'){const gr=Math.atan((values.grade||0)/100);world.rotation.x=lab==='slope'?gr:lab==='ghat'?-gr:0;world.updateMatrix();}
@@ -173,7 +174,7 @@ export async function mountLab(canvas,{lab='stopping',values={},onFrame}={}){
       const lb=label(`${P.h.toFixed(1)} m drop = ${fl.toFixed(1)} floors`,{w:360,h:64,fs:26,bg:'rgba(20,70,120,.88)'});lb.position.set(0,H+.9,0);pole.add(lb);pole.position.set(-5.8,0,-WALL+3);world.add(pole);
       return;
     }
-    if(fam==='corner'){const R=P.R=clamp(values.radius||60,18,140);P.v0=(values.speed||50)/3.6;P.mu=clamp((values.grip||.7)*(1-.4*(values.wear||0)/100),.15,1.1);P.bank=lab==='banking'?(values.bank??5)*Math.PI/180:0;P.wind=lab==='crosswind'?values.wind??50:0;if(lab==='rollover')P.R=clamp(120*(1-(values.turn||.5)),18,140);}
+    if(fam==='corner'){state.th=0;readCorner();}
     else if(fam!=='hero'&&fam!=='scene'){layoutBrake();if(hazard){hazard.rotation.set(0,0,0);hazard.children.forEach(c=>{if(c.userData.p0){c.position.copy(c.userData.p0);c.rotation.set(0,0,0);}else c.userData.p0=c.position.clone();});}}
     applySurface();
   }
@@ -229,9 +230,9 @@ export async function mountLab(canvas,{lab='stopping',values={},onFrame}={}){
   function stepScene(dt){state.t+=dt;const p=scn.step(dt);state.v=p.speed||0;state.dist=p.dist||0;if(p.shake&&scn._ls!==p.shake){state.shake=p.shake;scn._ls=p.shake;}
     if(p.done&&state.phase!=='done'){state.phase='done';state.doneAt=state.t;}state.info=p.info||p.hud||null;return p;}
   function stepCorner(dt){
-    state.t+=dt;const R=P.R,v0=P.v0,mu=P.mu;const tb=Math.tan(P.bank||0);const aw=P.wind?(.5*1.2*.9*2.2*Math.pow(P.wind/3.6,2)/1400):0;const alat=v0*v0/R,lim=Math.max(.5,G*(mu+tb)/(1-Math.min(.8,mu*tb))-aw);const slip=alat>lim;
+    state.t+=dt;const R0=P.R;readCorner();if(Math.abs(P.R-R0)>.5&&!state.rr){state.rr=true;setTimeout(()=>{state.rr=false;start();},150);}P.R=R0;const R=P.R,v0=P.v0,mu=P.mu;const tb=Math.tan(P.bank||0);const aw=P.wind?(.5*1.2*.9*2.2*Math.pow(P.wind/3.6,2)/1400):0;const alat=v0*v0/R,lim=Math.max(.5,G*(mu+tb)/(1-Math.min(.8,mu*tb))-aw);const slip=alat>lim;
     const Rf=slip?v0*v0/lim:R; // path radius actually achievable at the grip limit
-    const w=v0/Rf;const th=(state.t*w)%(Math.PI*2);const mid=R;
+    const w=v0/Rf;state.th=((state.th||0)+w*dt)%(Math.PI*2);const th=state.th;const mid=R;
     // car follows the circle at the ideal radius if it can, otherwise drifts outward along a wider arc
     const rad=slip?lerp(R,Rf,sm(clamp(state.t/3,0,1))):R;
     const x=Math.cos(th)*rad,z=Math.sin(th)*rad;rig.position.set(x,0,z);const hd=Math.atan2(-Math.sin(th),Math.cos(th));rig.rotation.y=-hd+Math.PI/2*0+Math.PI;rig.rotation.y=Math.atan2(-(-Math.sin(th)),-(Math.cos(th)))*0;
@@ -250,6 +251,12 @@ export async function mountLab(canvas,{lab='stopping',values={},onFrame}={}){
     const look=new THREE.Vector3(x+tx*4,.8,z+tz*4);return{follow,look,fov:40};
   }
   function stepHero(dt){state.t+=dt;rig.rotation.y=state.t*.22;const a=state.t*.1;car.body.rotation.x=0;return{follow:new THREE.Vector3(Math.sin(a)*7.5,1.7+Math.sin(a*1.3)*.25,Math.cos(a)*7.5),look:new THREE.Vector3(0,.7,0),fov:34};}
+  // rebuild the run with the new values, then fast-forward to the same moment so motion carries on seamlessly
+  function reseed(){const t0=state.t,ci=state.cam.init,was=state.phase;restartAt=0;start();
+    if(fam==='crash'||t0<.05)return;
+    const stepFn=fam==='scene'?stepScene:(fam==='brake'||fam==='travel')?stepBrake:null;if(!stepFn)return;
+    const dt=1/30,tgt=Math.min(t0,16);let n=0;try{while(state.t<tgt&&n++<520&&state.phase==='run')stepFn(dt);}catch(e){}
+    state.cam.init=ci;if(was==='done'&&state.phase==='run'){/* outcome changed: keep running */}}
   // ---------- loop ----------
   let alive=true,last=performance.now(),acc=0,restartAt=0,rt=0;
   const size={w:0,h:0};
@@ -272,7 +279,7 @@ export async function mountLab(canvas,{lab='stopping',values={},onFrame}={}){
   start();requestAnimationFrame(frame);
   return{
     run(v){Object.assign(values,v||{});restartAt=0;start();},
-    setValues(v){Object.assign(values,v||{});if((fam==='scene'&&!(scn&&scn.live))||fam==='crash'){clearTimeout(rt);rt=setTimeout(()=>{restartAt=0;start();},250);}applySurface();if(state.phase==='idle'||state.phase==='done'){if(fam==='brake'||fam==='travel'){layoutBrake();}}},
+    setValues(v){Object.assign(values,v||{});const live=fam==='scene'&&scn&&scn.live;const running=state.phase==='run'||state.phase==='done';if(running&&((fam==='scene'&&!live)||fam==='crash'||fam==='brake'||fam==='travel')){clearTimeout(rt);rt=setTimeout(()=>{reseed();},90);}applySurface();if(state.phase==='idle'||state.phase==='done'){if(fam==='brake'||fam==='travel'){layoutBrake();}}},
     destroy(){alive=false;clearTimeout(rt);try{scn&&scn.dispose&&scn.dispose();}catch(e){}try{renderer.dispose();scene.traverse(o=>{if(o.geometry)o.geometry.dispose();});}catch(e){}}
   };
 }
