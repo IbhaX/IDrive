@@ -135,17 +135,42 @@ async door(c){const {mkCar,world,fx,values,setText,label}=c;
   for(let i=0;i<8;i++){const z=PZ-45+i*13,g=new THREE.Group();const p=new THREE.Mesh(new THREE.CylinderGeometry(.06,.09,6,8),pm);p.position.y=3;g.add(p);const a=new THREE.Mesh(new THREE.BoxGeometry(1.4,.08,.08),pm);a.position.set(.7,6,0);g.add(a);const l=new THREE.Mesh(new THREE.BoxGeometry(.5,.1,.22),new THREE.MeshBasicMaterial({color:0xfff2c8}));l.position.set(1.35,5.95,0);g.add(l);g.position.set(-4.9,.24,z);sc.add(g);}
   const bcol=[0xc9c1b4,0xaab4c0,0xb8a79a,0x9aa5ad],wm=new THREE.MeshStandardMaterial({color:0x2a3946,roughness:.25,metalness:.5});
   for(let i=0;i<6;i++){const w=14,h=11+(i*5%4)*3,z=PZ-42+i*17;const b=bx(9,h,w,bcol[i%4],-14,h/2+.24,z);for(let f=1;f*3<h;f++){const wn=new THREE.Mesh(new THREE.BoxGeometry(.1,1.2,w*.8),wm);wn.position.set(4.52,f*3-h/2,0);b.add(wn);}}
-  // ---- the door: cut the real car's own door out of its body mesh and hinge it at the front edge
-  const DR={x0:.5,z0:-.5,z1:.66,y0:.3,y1:1.3},HX=.9,HZ=DR.z1;
+  // ---- the door: the car's own door skin is cut out with an exact door outline (straight seams), hinged at the front edge
+  const DP=[[-.56,.36],[.66,.36],[.64,.95],[.40,1.30],[-.38,1.30],[-.52,.95]]; // (z,y), counter-clockwise
+  const HX=.9,HZ=.64;
   const hin=new THREE.Group();hin.position.set(HX,0,HZ);pk.group.add(hin);
   {const grp=pk.group;grp.updateMatrixWorld(true);const inv=new THREE.Matrix4().copy(grp.matrixWorld).invert(),holder=new THREE.Group();holder.position.set(-HX,0,-HZ);hin.add(holder);
-    const a=new THREE.Vector3(),b=new THREE.Vector3(),cc=new THREE.Vector3(),meshes=[];grp.traverse(o=>{if(o.isMesh&&o.geometry&&o.geometry.attributes.position)meshes.push(o);});
-    for(const o of meshes){const g=o.geometry,pos=g.attributes.position,idx=g.index?g.index.array:null,n=idx?idx.length:pos.count,M=new THREE.Matrix4().multiplyMatrices(inv,o.matrixWorld),dI=[],bI=[];
-      for(let k=0;k<n;k+=3){const i0=idx?idx[k]:k,i1=idx?idx[k+1]:k+1,i2=idx?idx[k+2]:k+2;a.fromBufferAttribute(pos,i0).applyMatrix4(M);b.fromBufferAttribute(pos,i1).applyMatrix4(M);cc.fromBufferAttribute(pos,i2).applyMatrix4(M);
-        const x=(a.x+b.x+cc.x)/3,y=(a.y+b.y+cc.y)/3,z=(a.z+b.z+cc.z)/3;const inD=x>DR.x0&&z>DR.z0&&z<DR.z1&&y>DR.y0&&y<DR.y1;(inD?dI:bI).push(i0,i1,i2);}
-      if(!dI.length)continue;const bg=new THREE.BufferGeometry(),dg=new THREE.BufferGeometry();for(const k in g.attributes){bg.setAttribute(k,g.attributes[k]);dg.setAttribute(k,g.attributes[k]);}
-      bg.setIndex(bI);dg.setIndex(dI);o.geometry=bg;const dm=new THREE.Mesh(dg,o.material);dm.matrixAutoUpdate=false;dm.matrix.copy(M);dm.castShadow=true;holder.add(dm);}
-    const cab=new THREE.Mesh(new THREE.BoxGeometry(.05,DR.y1-DR.y0-.15,DR.z1-DR.z0),new THREE.MeshStandardMaterial({color:0x14171b,roughness:.9}));cab.position.set(DR.x0-.02,(DR.y0+DR.y1)/2,(DR.z0+DR.z1)/2);grp.add(cab);}
+    const meshes=[];grp.traverse(o=>{if(o.isMesh&&o.geometry&&o.geometry.attributes.position)meshes.push(o);});
+    const keys=g=>Object.keys(g.attributes).filter(k=>g.attributes[k].array&&g.attributes[k].array.constructor!==undefined);
+    const lerpV=(P,Q,t)=>{const a={};for(const k in P.a){a[k]=P.a[k].map((v,n)=>v+(Q.a[k][n]-v)*t);}return{g:P.g.clone().lerp(Q.g,t),a};};
+    const half=(poly,A,B,C)=>{const out=[];for(let i=0;i<poly.length;i++){const P=poly[i],Q=poly[(i+1)%poly.length],dp=A*P.g.z+B*P.g.y+C,dq=A*Q.g.z+B*Q.g.y+C;if(dp>=0)out.push(P);if((dp>=0)!==(dq>=0))out.push(lerpV(P,Q,dp/(dp-dq)));}return out;};
+    let minX=9;const tmp=new THREE.Vector3();
+    for(const o of meshes){const g=o.geometry,pos=g.attributes.position,ks=keys(g),idx=g.index?g.index.array:null,n=idx?idx.length:pos.count,M=new THREE.Matrix4().multiplyMatrices(inv,o.matrixWorld);
+      const gp=[];for(let v=0;v<pos.count;v++)gp.push(new THREE.Vector3().fromBufferAttribute(pos,v).applyMatrix4(M));
+      const mk=v=>{const a={};for(const k of ks){const at=g.attributes[k],arr=[];for(let c=0;c<at.itemSize;c++)arr.push(c===0?at.getX(v):c===1?at.getY(v):c===2?at.getZ(v):at.getW(v));a[k]=arr;}return{g:gp[v].clone(),a};};
+      const keepIdx=[],dOut={},bOut={};ks.forEach(k=>{dOut[k]=[];bOut[k]=[];});let dN=0,bN=0,touched=false;
+      const emit=(poly,out,isDoor)=>{for(let q=1;q<poly.length-1;q++)for(const V of[poly[0],poly[q],poly[q+1]]){for(const k of ks)out[k].push(...V.a[k]);if(isDoor){dN++;tmp.copy(V.g);if(tmp.x<minX)minX=tmp.x;}else bN++;}};
+      for(let k=0;k<n;k+=3){const i0=idx?idx[k]:k,i1=idx?idx[k+1]:k+1,i2=idx?idx[k+2]:k+2,A=gp[i0],B=gp[i1],C=gp[i2];
+        const far=A.x>.4&&B.x>.4&&C.x>.4,zmin=Math.min(A.z,B.z,C.z),zmax=Math.max(A.z,B.z,C.z),ymin=Math.min(A.y,B.y,C.y),ymax=Math.max(A.y,B.y,C.y);
+        if(!far||zmax<-.56||zmin>.66||ymax<.36||ymin>1.30){keepIdx.push(i0,i1,i2);continue;}
+        let ins=[mk(i0),mk(i1),mk(i2)];const outs=[];
+        for(let e=0;e<DP.length&&ins.length>=3;e++){const p=DP[e],q=DP[(e+1)%DP.length],dz=q[0]-p[0],dy=q[1]-p[1],a=-dy,b=dz,c=dy*p[0]-dz*p[1];const dr=half(ins,-a,-b,-c);if(dr.length>=3)outs.push(dr);ins=half(ins,a,b,c);}
+        if(ins.length<3){keepIdx.push(i0,i1,i2);continue;}
+        touched=true;outs.forEach(pl=>emit(pl,bOut,false));emit(ins,dOut,true);}
+      if(!touched||!dN)continue;
+      const bg=new THREE.BufferGeometry();
+      for(const k of ks){const at=g.attributes[k],sz=at.itemSize,base=new Float32Array(at.count*sz);for(let v=0;v<at.count;v++){base[v*sz]=at.getX(v);if(sz>1)base[v*sz+1]=at.getY(v);if(sz>2)base[v*sz+2]=at.getZ(v);if(sz>3)base[v*sz+3]=at.getW(v);}
+        const all=new Float32Array(base.length+bOut[k].length);all.set(base);all.set(bOut[k],base.length);bg.setAttribute(k,new THREE.BufferAttribute(all,sz));}
+      const ni=keepIdx.slice();for(let v=0;v<bN;v++)ni.push(pos.count+v);bg.setIndex(ni);o.geometry=bg;
+      const dg=new THREE.BufferGeometry();for(const k of ks)dg.setAttribute(k,new THREE.BufferAttribute(new Float32Array(dOut[k]),g.attributes[k].itemSize));
+      const dm=new THREE.Mesh(dg,(()=>{const m=o.material.clone();m.side=THREE.DoubleSide;return m;})());dm.matrixAutoUpdate=false;dm.matrix.copy(M);dm.castShadow=true;holder.add(dm);}
+    // inner door card (dark trim) just inside the skin, same outline, slightly smaller
+    const sh=new THREE.Shape();const cx0=DP.reduce((a,p)=>a+p[0],0)/DP.length,cy0=DP.reduce((a,p)=>a+p[1],0)/DP.length;DP.forEach((p,n)=>{const u=cx0+(p[0]-cx0)*.93,v=cy0+(p[1]-cy0)*.93;n?sh.lineTo(u,v):sh.moveTo(u,v);});sh.closePath();
+    const cg=new THREE.ExtrudeGeometry(sh,{depth:.035,bevelEnabled:false});cg.rotateY(-Math.PI/2);
+    const card=new THREE.Mesh(cg,new THREE.MeshStandardMaterial({color:0x2a2d33,roughness:.85}));card.position.set(minX-.012-HX,0,-HZ);hin.add(card);
+    // a seat and a floor so the open doorway shows a cabin
+    const dk=new THREE.MeshStandardMaterial({color:0x1b1d21,roughness:.95});const bx2=(w,h,d,x,y,z)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),dk);m.position.set(x,y,z);grp.add(m);};
+    bx2(.62,.08,1.2,.35,.42,.05);bx2(.5,.2,.5,.34,.58,.2);bx2(.46,.55,.14,.34,.98,-.12);bx2(.12,.1,1.2,.82,.38,.05);}
   const dz=slab(1.1,2.4,0xff3030,PX+1.5,PZ,.045,.3);world.add(dz);const gl=label('',{w:430,h:64,fs:25});world.add(gl);let S;
   return{start(){const gp=clamp(values.gap||1.5,.3,3);S={t:0,sp:clamp(values.speed||25,10,45)/3.6,gap:gp,s:0,opened:false,hit:false,done:false,fl:0,tO:0,hx:0,hz:0,sx:0,shake:0};hin.rotation.y=0;cg.rotation.set(0,0,0);cy.group.rotation.set(0,0,0);},
   step(dt){const s=S;s.t+=dt;const cx=CR+s.gap+.28+s.sx;if(!s.hit)s.s+=s.sp*dt;const ridePos=-s.s+8,gapZ=ridePos-PZ;let vx=0;
