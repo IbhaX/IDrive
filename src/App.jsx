@@ -73,7 +73,7 @@ const titles = {
   search:'Search iDrive',
   limits:'Speed limits in India | iDrive'
 };
-const GATED={vehicle:['Vehicle explorer','See how cars and bikes work, part by part'],hazard:['Hazard perception','Spot and react to hazards in realistic road scenarios'],science:['Driving science labs','Interactive simulations of braking, grip, turning and traffic flow']};
+const GATED={vehicle:['Vehicle explorer','See how cars and bikes work, part by part'],hazard:['Hazard perception','Spot and react to hazards in realistic road scenarios'],science:['Driving science labs','Interactive simulations of braking, grip, turning and traffic flow'],games:['Driving games','Play road-sense and sign games'],exam:['Mock tests','Practise with mock examinations and topic tests'],quiz:['Sign quiz','Test yourself on road signs'],cards:['Flashcards','Revise signs with flashcards'],instructor:['AI driving instructor','Ask questions and get explained answers'],progress:['Learning progress','Track your lessons, scores and streaks']};
 function AuthGate({route}) {
   const {signIn}=useApp();const [title,line]=GATED[route.name];
   return <div className="content-page"><div className="auth-gate" style={{maxWidth:520,margin:'8vh auto',textAlign:'center',display:'grid',gap:14,justifyItems:'center'}}>
