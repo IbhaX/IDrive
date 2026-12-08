@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import {lt as T} from '../lib/labtext';
-import {buildTruck,buildCycle,bikeFromGLB} from './vehicles';
+import {buildTruck,buildCycle,bikeFromGLB,loadProp} from './vehicles';
 import {bikeWithRider} from './labscenes3';
 const G=9.81,clamp=(x,a,b)=>Math.max(a,Math.min(b,x)),lerp=(a,b,k)=>a+(b-a)*k,sm=x=>x*x*(3-2*x);
 const V3=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z);
@@ -192,16 +192,78 @@ async door(c){const {mkCar,world,fx,values,setText,label}=c;
     else{follow=V3(bx0+1.3,2.1,Math.max(rp+6.5,PZ+3.5));look=V3(CR+.1,.9,Math.max(rp-7,PZ-4));fv=50;}
     return{follow,look,fov:fv,speed:s.hit?0:s.sp,dist:s.s,shake:s.shake,info:s.done?(s.hit?T('sc.2.77.1',[(sweep).toFixed(1),s.gap.toFixed(1)]):T('sc.2.77.2',[s.gap.toFixed(1)])):null,done:s.done};}};},
 // ---------------------------------------------------------------- off-tracking of a long vehicle
-async offtrack(c){const {world,values,setText,label}=c;const t=buildTruck('#c0392b');world.add(t.group);const trailF=new THREE.Group(),trailR=new THREE.Group();world.add(trailF,trailR);const gl=label('',{w:460,h:64,fs:25});world.add(gl);const dm=new THREE.SphereGeometry(.13,8,6),mf=new THREE.MeshBasicMaterial({color:0x4fb0ff}),mr=new THREE.MeshBasicMaterial({color:0xff5a3a});let S;
-  return{start(){[trailF,trailR].forEach(g=>{while(g.children.length)g.remove(g.children[0]);});const Lw=clamp(values.wheelbase||6,3,12),Ang=clamp(values.turn||90,20,180);S={t:0,L:Lw,turn:Ang*Math.PI/180,x:0,z:0,th:0,R:10,done:false,maxOff:0,u:0};},
-  step(dt){const s=S;s.t+=dt;const v=5,Rf=s.R,n=Math.ceil(dt/.02);for(let i=0;i<n;i++){const h=dt/n;if(s.t<3){s.z-=v*h;s.fz=s.z;}else if(s.th<s.turn){const dth=v/Rf*h*1;s.th+=dth;s.x+=Math.sin(s.th)*v*h*1;s.z-=Math.cos(s.th)*v*h;}else{s.x+=Math.sin(s.th)*v*h;s.z-=Math.cos(s.th)*v*h;}}
-    // s.x,s.z = front axle; rear axle trails at the wheelbase
-    t.group.position.set(s.x,0,s.z+s.L/2);t.group.rotation.y=-s.th;const fx=s.x,fz=s.z;
-    // rear axle via simple pursuit: keep a distance L behind the front, along its own path
-    s.path=s.path||[];s.path.push([fx,fz]);if(!s.rear)s.rear=[fx,fz+s.L];let rx=s.rear[0],rz=s.rear[1];const dx=fx-rx,dz=fz-rz,d=Math.hypot(dx,dz)||1;const mv=d-s.L;rx+=dx/d*mv;rz+=dz/d*mv;s.rear=[rx,rz];
-    const hx=(fx+rx)/2,hz=(fz+rz)/2,hd=Math.atan2(dx,-dz);t.group.position.set(hx,0,hz);t.group.rotation.y=-hd+0;
-    if(Math.floor(s.t*8)!==s.lastTick){s.lastTick=Math.floor(s.t*8);let m=new THREE.Mesh(dm,mf);m.position.set(fx,.06,fz);trailF.add(m);m=new THREE.Mesh(dm,mr);m.position.set(rx,.06,rz);trailR.add(m);}
-    const off=Math.hypot(fx-rx,fz-rz);const lat=s.L-Math.abs(fz-rz);s.maxOff=Math.max(s.maxOff,Math.abs(s.L*(1-Math.cos(s.th))));
-    gl.position.set(hx+2,3.2,hz);setText(gl,T('sc.2.89.1',[s.maxOff.toFixed(1)]),'rgba(10,14,22,.85)');if(s.th>=s.turn&&s.t>10)s.done=true;
-    return{follow:V3(hx+16,32,hz+8),look:V3(hx+4,0,hz-4),fov:46,speed:5,dist:-s.z,info:s.done?T('sc.2.90.1',[s.L.toFixed(0),(s.turn*57.3).toFixed(0),s.maxOff.toFixed(1)]):null,done:s.done};}};},
+async offtrack(c){const {world,values,setText,label,fx}=c;
+  const Lw=clamp(values.wheelbase||6,3,12),Ang=clamp(values.turn||90,30,180)*Math.PI/180,R=clamp(values.radius||10,6,22);
+  const vt=values.vtype||'auto',useBus=vt==='bus'||(vt==='auto'&&Lw>4.6),camMode=values.cam||'follow',Lv=Lw*1.95,fo=Lw*.27,ro=Lv-fo-Lw;
+  const prop=await loadProp(useBus?'/models/indian-bus.glb':'/models/cargo-lorry.glb',Lv,'z');
+  const bb=new THREE.Box3().setFromObject(prop).getSize(new THREE.Vector3());const W=clamp(bb.x,2.2,3);
+  const truck=new THREE.Group();const pv=new THREE.Group();pv.add(prop);pv.rotation.y=Math.PI;truck.add(pv);world.add(truck);
+  const ds=.06,Dstr=14,Dend=12,mgn=clamp(values.gap??.9,.3,2),Cx=R,Cz=-Dstr;
+  // ---- paths
+  const F=[],Rr=[];for(let s=0;s<=Dstr;s+=ds)F.push([0,-s]);const nStr=F.length;
+  for(let a=ds/R;a<=Ang;a+=ds/R)F.push([R*(1-Math.cos(a)),-Dstr-R*Math.sin(a)]);const nArc=F.length-nStr;
+  {const l=F[F.length-1];for(let s=ds;s<=Dend;s+=ds)F.push([l[0]+Math.sin(Ang)*s,l[1]-Math.cos(Ang)*s]);}
+  let rx=0,rz=Lw;F.forEach(p=>{const dx=p[0]-rx,dz=p[1]-rz,d=Math.hypot(dx,dz)||1,mv=d-Lw;rx+=dx/d*mv;rz+=dz/d*mv;Rr.push([rx,rz]);});
+  const pre=[];for(let s=45;s>ds;s-=ds)pre.push([0,s]);const Pf=pre.concat(F);
+  const off=(P,d)=>P.map((p,i)=>{const a=P[Math.max(0,i-1)],b=P[Math.min(P.length-1,i+1)];let tx=b[0]-a[0],tz=b[1]-a[1];const l=Math.hypot(tx,tz)||1;tx/=l;tz/=l;return[p[0]+(-tz)*d,p[1]+tx*d];});
+  const dm=(m)=>{m.side=2;m.polygonOffset=true;m.polygonOffsetFactor=-2;return m;};
+  const strip=(A,yA,B,yB,mat,keep)=>{const n=A.length,pos=new Float32Array(n*6),idx=[];for(let i=0;i<n;i++)pos.set([A[i][0],yA,A[i][1],B[i][0],yB,B[i][1]],i*6);for(let i=0;i<n-1;i++){if(keep&&!keep(i))continue;const a=i*2;idx.push(a,a+1,a+2,a+1,a+3,a+2);}const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(pos,3));g.setIndex(idx);g.computeVertexNormals();const m=new THREE.Mesh(g,mat);m.frustumCulled=false;m.receiveShadow=true;world.add(m);return m;};
+  // ---- ground: asphalt, pavement with kerb, lane marks
+  const road=new THREE.Mesh(new THREE.PlaneGeometry(260,260),new THREE.MeshStandardMaterial({color:0x2a2e35,roughness:.95}));road.rotation.x=-Math.PI/2;road.position.set(0,.012,-20);road.receiveShadow=true;world.add(road);
+  const K=off(Pf,W/2+mgn);
+  {const nrm=i=>{const a=Pf[Math.max(0,i-1)],b=Pf[Math.min(Pf.length-1,i+1)];let tx=b[0]-a[0],tz=b[1]-a[1];const l=Math.hypot(tx,tz)||1;return[-tz/l,tx/l];};
+   const sh=new THREE.Shape();K.forEach((p,i)=>{i?sh.lineTo(p[0],-p[1]):sh.moveTo(p[0],-p[1]);});
+   const nl=nrm(K.length-1),n0=nrm(0),kl=K[K.length-1],k0=K[0],D=60;
+   sh.lineTo(kl[0]+nl[0]*D,-(kl[1]+nl[1]*D));sh.lineTo(Cx+D*.5,-(Cz-D*.5+0));sh.lineTo(k0[0]+n0[0]*D,-(k0[1]+n0[1]*D));
+   const pv=new THREE.Mesh(new THREE.ShapeGeometry(sh),new THREE.MeshStandardMaterial({color:0x5d636c,roughness:.95,side:2}));pv.rotation.x=-Math.PI/2;pv.position.y=.14;pv.receiveShadow=true;world.add(pv);}
+
+  strip(K,.0,K,.14,new THREE.MeshStandardMaterial({color:0x8d939b,roughness:.8,side:2}));
+  strip(off(Pf,W/2+mgn-.12+.07),.02,off(Pf,W/2+mgn-.12-.07),.02,dm(new THREE.MeshBasicMaterial({color:0xf2f0e4})));
+  strip(off(Pf,-4.0+.07),.02,off(Pf,-4.0-.07),.02,dm(new THREE.MeshBasicMaterial({color:0xf2f0e4})),i=>Math.floor(i*ds/3)%2===0);
+  // ---- live path ribbons revealed as the vehicle moves
+  const frontR=strip(off(F,.12),.2,off(F,-.12),.2,dm(new THREE.MeshBasicMaterial({color:0x4fb0ff})));
+  const rearR=strip(off(Rr,.12),.2,off(Rr,-.12),.2,dm(new THREE.MeshBasicMaterial({color:0xff5a3a})));
+  const sweep=strip(off(F,-W/2),.17,off(Rr,W/2),.17,dm(new THREE.MeshBasicMaterial({color:0xffb02e,transparent:true,opacity:.32,depthWrite:false})));
+  const reveal=n=>{[frontR,rearR,sweep].forEach(m=>m.geometry.setDrawRange(0,Math.max(0,Math.min(n,F.length-1))*6));};reveal(0);
+  // ---- turning-radius geometry
+  const spokeM=(col)=>new THREE.LineBasicMaterial({color:col,depthTest:false,transparent:true,opacity:.9});
+  const mkSpoke=col=>{const g=new THREE.BufferGeometry().setFromPoints([V3(),V3()]);const l=new THREE.Line(g,spokeM(col));l.renderOrder=28;l.frustumCulled=false;world.add(l);return l;};
+  const spF=mkSpoke(0x4fb0ff),spR=mkSpoke(0xff5a3a);
+  const cdot=new THREE.Mesh(new THREE.CircleGeometry(.35,20),new THREE.MeshBasicMaterial({color:0xffd24a,depthTest:false}));cdot.rotation.x=-Math.PI/2;cdot.position.set(Cx,.3,Cz);cdot.renderOrder=29;world.add(cdot);
+  const lblF=label('',{w:300,h:56,fs:24}),lblR=label('',{w:300,h:56,fs:24}),lblC=label('',{w:260,h:56,fs:24});[lblF,lblR,lblC].forEach(l=>{l.scale.multiplyScalar(1.5);world.add(l);});lblC.position.set(Cx,2.4,Cz+2.5);setText(lblC,'turn centre','rgba(60,45,0,.9)');
+  // ---- obstacles on the pavement edge (where people wait)
+  const ob=[];const at=f=>{const i=pre.length+nStr+Math.round(f*(nArc-1));const a=Pf[Math.max(0,i-1)],b=Pf[Math.min(Pf.length-1,i+1)];let tx=b[0]-a[0],tz=b[1]-a[1];const l=Math.hypot(tx,tz)||1;tx/=l;tz/=l;return{k:K[i],tx,tz,nx:-tz,nz:tx};};
+  const place=async(name,f,inw,mk,r)=>{const q=at(f);const g=await mk();g.position.set(q.k[0]+q.nx*inw,.14,q.k[1]+q.nz*inw);world.add(g);ob.push({name,g,x:g.position.x,z:g.position.z,r,q});return g;};
+  const cyc=await bikeFromGLB('cyclist');
+  await place('cyclist',clamp(values.cyclist||42,15,85)/100,.6,async()=>{const g=cyc.group;g.rotation.y=-Math.atan2(-0,1)+Math.PI;return g;},.5);
+  const prp=(u,s,ax)=>async()=>loadProp(u,s,ax);
+  await place('bollard',.12,.5,prp('/models/steel-bollard.glb',1,'y'),.3);
+  await place('traffic cone',.68,.45,prp('/models/traffic-cone.glb',.7,'y'),.25);
+  await place('traffic cone',.71,.45,prp('/models/traffic-cone.glb',.7,'y'),.25);
+  await place('fire hydrant',.9,.5,prp('/models/fire-hydrant.glb',.95,'y'),.35);
+  await place('lamp post',.55,1.1,prp('/models/street-lamp.glb',6,'y'),.25);
+  ob.forEach(o=>{const a=Math.atan2(o.q.tx,-o.q.tz);if(o.name==='cyclist')o.g.rotation.y=-a+Math.PI;});
+  const gl=label('',{w:460,h:64,fs:25});gl.scale.multiplyScalar(2);world.add(gl);
+  let S;const V=clamp(values.speed||22,5,30)/3.6;
+  return{start(){S={t:0,i:0,hit:null,done:false,maxOff:0,hold:0};reveal(0);ob.forEach(o=>o.g.traverse(m=>{if(m.isMesh&&m.material&&m.material.emissive)m.material.emissive.setHex(0x000000);}));
+      let mo=0;for(let i=0;i<Rr.length;i+=8){let md=1e9;for(let j=0;j<Pf.length;j+=4){const d=Math.hypot(Rr[i][0]-Pf[j][0],Rr[i][1]-Pf[j][1]);if(d<md)md=d;}mo=Math.max(mo,md);}S.maxOffTotal=mo;},
+  step(dt){const s=S;s.t+=dt;if(!s.hit&&s.t>1&&s.i<F.length-1)s.i=Math.min(F.length-1,s.i+V*dt/ds);const i=Math.floor(s.i);const f=F[i],r=Rr[i];
+    const dx=f[0]-r[0],dz=f[1]-r[1],dl=Math.hypot(dx,dz)||1,ux=dx/dl,uz=dz/dl;
+    const bf=[f[0]+ux*fo,f[1]+uz*fo],br=[r[0]-ux*ro,r[1]-uz*ro];truck.position.set((bf[0]+br[0])/2,0,(bf[1]+br[1])/2);truck.rotation.y=-Math.atan2(ux,-uz);
+    reveal(i);
+    // inside-corner collision: body rectangle vs obstacle circles
+    if(!s.hit){for(const o of ob){const px=o.x-r[0],pz=o.z-r[1],fw=px*ux+pz*uz,lat=px*(-uz)+pz*ux;if(fw>-ro-o.r&&fw<Lw+fo+o.r&&Math.abs(lat)<W/2+o.r){s.hit=o;s.t0=s.t;break;}}}
+    if(s.hit){const o=s.hit;o.g.traverse(m=>{if(m.isMesh&&m.material&&m.material.emissive){m.material.emissive.setHex(0xff2a10);m.material.emissiveIntensity=.8+.6*Math.sin(s.t*14);}});if(Math.random()<dt*50)fx.puff(V3(o.x,.8,o.z),V3((Math.random()-.5)*3,2,(Math.random()-.5)*3),.5,1.1,0xd9d9d9,.55);}
+    fx.update&&fx.update(dt);
+    const cF=Math.hypot(f[0]-Cx,f[1]-Cz),cR=Math.hypot(r[0]-Cx,r[1]-Cz),inArc=f[1]<-Dstr+.5&&i<nStr+nArc;
+    const setSp=(sp,p)=>{const a=sp.geometry.attributes.position;a.setXYZ(0,Cx,.3,Cz);a.setXYZ(1,p[0],.3,p[1]);a.needsUpdate=true;sp.visible=inArc;};setSp(spF,f);setSp(spR,r);lblF.visible=lblR.visible=lblC.visible=inArc;
+    if(inArc){setText(lblF,`front wheels R = ${cF.toFixed(1)} m`,'rgba(10,50,90,.92)');lblF.position.set((Cx+f[0])/2,2.2,(Cz+f[1])/2);setText(lblR,`rear wheels r = ${cR.toFixed(1)} m`,'rgba(90,30,15,.92)');lblR.position.set((Cx+r[0])/2,3.4,(Cz+r[1])/2);}
+    let md=1e9;for(let j=0;j<Pf.length;j+=5){const d=Math.hypot(r[0]-Pf[j][0],r[1]-Pf[j][1]);if(d<md)md=d;}s.maxOff=Math.max(s.maxOff,md);
+    gl.position.set(truck.position.x+4,5.5,truck.position.z);setText(gl,s.hit?`HIT: ${s.hit.name}`:`rear wheels cut the corner by ${s.maxOff.toFixed(1)} m`,s.hit?'rgba(200,40,30,.95)':'rgba(10,14,22,.85)');
+    if(s.hit&&s.t-s.t0>3.5)s.done=true;if(!s.hit&&s.i>=F.length-1)s.hold=(s.hold||0)+dt;if(s.hold>1.5)s.done=true;
+    const cam=Math.max(17,R*1.5+Lw*1.2);let follow,look,fov=44;
+    if(camMode==='overview'){follow=V3(Cx*.8+cam*.12,cam*1.55,Cz+cam*.42);look=V3(Cx*.75,0,Cz-R*.05);}
+    else if(s.hit){const o=s.hit;follow=V3(o.x+8,9,o.z+8);look=V3(o.x-.5,.8,o.z-.5);fov=40;}
+    else{const k=clamp((i-nStr+60)/Math.max(nArc,1),0,1);const tc=V3(truck.position.x,0,truck.position.z),cc=V3(Cx*.85,0,Cz-R*.1);look=tc.clone().lerp(cc,k*.55);const h=(15+Lw*1)+k*(R*.7+Lw*.5),back=11+Lw*.8;follow=V3(look.x+back*.35,h,look.z+back*.85);if(s.i>=F.length-1){follow=V3(Cx*.8+cam*.12,cam*1.55,Cz+cam*.42);look=V3(Cx*.75,0,Cz-R*.05);}}
+    return{follow,look,fov,speed:s.hit?0:V,dist:i*ds,info:s.done?(s.hit?`The rear wheels cut ${s.maxOff.toFixed(1)} m inside the front wheels' path and hit the ${s.hit.name}. Never wait between the kerb and a turning heavy vehicle.`:T('sc.2.90.1',[Lw.toFixed(0),(Ang*57.3).toFixed(0),s.maxOff.toFixed(1)])):null,done:s.done};}};},
 };
