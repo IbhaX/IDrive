@@ -148,12 +148,13 @@ async door(c){const {mkCar,world,fx,values,setText,label}=c;
     const cab=new THREE.Mesh(new THREE.BoxGeometry(.05,DR.y1-DR.y0-.15,DR.z1-DR.z0),new THREE.MeshStandardMaterial({color:0x14171b,roughness:.9}));cab.position.set(DR.x0-.02,(DR.y0+DR.y1)/2,(DR.z0+DR.z1)/2);grp.add(cab);}
   const dz=slab(1.1,2.4,0xff3030,PX+1.5,PZ,.045,.3);world.add(dz);const gl=label('',{w:430,h:64,fs:25});world.add(gl);let S;
   return{start(){const gp=clamp(values.gap||1.5,.3,3);S={t:0,sp:clamp(values.speed||25,10,45)/3.6,gap:gp,s:0,opened:false,hit:false,done:false,fl:0,tO:0,hx:0,hz:0,sx:0,shake:0};hin.rotation.y=0;cg.rotation.set(0,0,0);cy.group.rotation.set(0,0,0);},
-  step(dt){const s=S;s.t+=dt;const cx=CR+s.gap+.28;if(!s.hit)s.s+=s.sp*dt;const ridePos=-s.s+8,gapZ=ridePos-PZ;
+  step(dt){const s=S;s.t+=dt;const cx=CR+s.gap+.28+s.sx;if(!s.hit)s.s+=s.sp*dt;const ridePos=-s.s+8,gapZ=ridePos-PZ;let vx=0;
     if(!s.opened&&gapZ<10){s.opened=true;s.tO=s.t;}
     const ang=s.opened?sm(clamp((s.t-s.tO)/.9,0,1))*1.3:0;hin.rotation.y=-(ang+(s.hit?Math.min(.2,s.fl*.1):0));
     const sweep=Math.sin(ang)*1.12;
-    if(!s.hit&&s.opened&&ang>.5&&Math.abs(gapZ-.2)<1.0&&s.gap<sweep+.25){s.hit=true;s.shake=.9;s.hv=s.sp;fx.burst(V3(cx,.9,PZ),0,.3,s.sp);}
-    if(!s.hit){cg.position.set(cx,0,ridePos);const rr=Math.sin(s.t*7)*.02;cg.rotation.z=rr;cg.rotation.x=Math.sin(s.t*3.5)*.012;
+    if(!s.hit&&s.opened&&s.t-s.tO>.7&&gapZ>-.8){const need=1.08+.25-s.gap-s.sx;if(need>0){vx=Math.min(1.0,need/dt);s.sx+=vx*dt;}s.sp=Math.max(s.sp*.55,s.sp-2.2*dt);}
+    if(!s.hit&&s.opened&&ang>.5&&Math.abs(gapZ-.2)<1.0&&s.gap+s.sx<sweep+.25){s.hit=true;s.shake=.9;s.hv=s.sp;fx.burst(V3(cx,.9,PZ),0,.3,s.sp);}
+    if(!s.hit){cg.position.set(cx,0,ridePos);const rr=Math.sin(s.t*7)*.02;cg.rotation.z=rr-vx*.12;cg.rotation.x=Math.sin(s.t*3.5)*.012;cg.rotation.y=-Math.atan2(vx,Math.max(2,s.sp));
       // swerve a little to dodge when there is room
     }else{s.fl+=dt;const u=s.fl,k=sm(clamp(u/.55,0,1)),sl=Math.max(0,s.hv-s.hv*.9*clamp(u/.9,0,1));s.hz-=sl*dt;
       cg.position.set(cx+1.0*k,Math.max(0,Math.sin(Math.min(u*3.6,3.14))*.5),ridePos+s.hz);cg.rotation.set(-.3*Math.sin(Math.min(u*3,3.14)),.5*k,-1.5*k);}
