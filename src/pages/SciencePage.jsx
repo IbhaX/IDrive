@@ -35,7 +35,7 @@ function calculate(id,v){
  else if(id==='bendsight'){const r=Math.max(15,v.radius||80),sight=2*r*Math.acos(1-Math.min(.99,4/r)),d=stoppingDistance(speed,grip,reaction).total;value=sight;unit='m';headline=lt('lab.c14.h',[sight.toFixed(1)]);detail=lt('lab.c14.d',[d.toFixed(1)]);}
  else if(id==='banking'){value=ms*ms/(Math.max(10,v.radius||60)*9.81)-Math.tan((v.bank||5)*Math.PI/180);unit='g';headline=lt('lab.c15.h',[Math.max(0,value).toFixed(2)]);detail=lt('lab.c15.d',[]);}
  else if(id==='speedbump'){value=Math.pow((v.speed||30)/30,2)*(v.bump||8);unit='impact index';headline=lt('lab.c16.h',[value.toFixed(1)]);detail=lt('lab.c16.d',[]);}
- else if(id==='hillstart'){value=9.81*(v.grade||12)/100*(v.hold||2);unit='m/s²';headline=lt('lab.c17.h',[value.toFixed(2)]);detail=lt('lab.c17.d',[]);}
+ else if(id==='hillstart'){{const th=Math.atan((v.grade||12)/100),aR=9.81*(Math.sin(th)-.015*Math.cos(th)),hold=v.hold??2;value=aR;unit='m/s²';headline=lt('lab.c17.h',[value.toFixed(2)]);detail=lt('lab.c17.d',[(.5*aR*hold*hold).toFixed(1),hold.toFixed(1)]);}}
  else if(id==='signal'){value=ms*(v.amber||3);unit='m';headline=lt('lab.c18.h',[value.toFixed(1)]);detail=lt('lab.c18.d',[stoppingDistance(speed,grip,reaction).total.toFixed(1)]);}
  else if(id==='crosswind'){value=.5*1.225*3.2*Math.pow((v.wind||50)/3.6,2);unit='N';headline=lt('lab.c19.h',[Math.round(value)]);detail=lt('lab.c19.d',[]);}
  else if(id==='bikebrake'){value=stoppingDistance(speed,grip,reaction).total;unit='m';headline=lt('lab.c20.h',[value.toFixed(1)]);detail=lt('lab.c20.d',[]);}

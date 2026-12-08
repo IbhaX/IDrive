@@ -83,14 +83,18 @@ async bump(c){const {world,rig,car,fx,values,setText,label}=c;const h=(values.bu
     if(s.s>95&&Math.abs(s.y)<.002)s.done=true;
     return{follow:V3(5.5,1.2,-Math.min(s.s,70)+7),look:V3(0,.5,-Math.min(s.s+4,72)),fov:42,speed:v,dist:s.s,info:s.done?T('sc.1.83.1',[s.sp.toFixed(0),(hh*100).toFixed(0),(s.peak*100).toFixed(1)]):null,done:s.done};}};},
 // ---------------------------------------------------------------- hill start / ghat climb
-async hill(c){const {world,rig,car,values,lab,fx,mkCar,setText,label}=c;let tail=null;if(lab==='hillstart'){tail=await mkCar('#2b6cb0','sedan');world.add(tail.group);}const gl=label('',{w:400,h:64,fs:26});world.add(gl);let S;
-  return{start(){const gr=clamp(values.grade||(lab==='ghat'?8:12),0,25),th=Math.atan(gr/100);S={t:0,gr,th,s:0,v:0,done:false,hold:clamp(values.hold||2,0,5),back:0,hit:false,sp:(values.speed||40)/3.6};world.rotation.x=th;rig.position.set(0,0,0);if(tail)tail.group.position.set(0,0,3.2+2.3);},
+async hill(c){const {world,rig,car,values,lab,fx,mkCar,setText,label}=c;let tail=null;if(lab==='hillstart'){tail=await mkCar('#2b6cb0','sedan');world.add(tail.group);}const gl=label('',{w:400,h:64,fs:26});world.add(gl);const GAP0=1.5;let S;
+  return{start(){const gr=clamp(values.grade||(lab==='ghat'?8:12),0,25),th=Math.atan(gr/100);S={t:0,gr,th,s:0,v:0,done:false,hold:clamp(values.hold||2,0,5),back:0,hit:false,sp:(values.speed||40)/3.6};world.rotation.x=th;rig.position.set(0,0,0);if(tail)tail.group.position.set(0,0,GAP0+4.45);S.vT=0;S.tz=0;},
   step(dt){const s=S;s.t+=dt;let info=null;const gs=G*Math.sin(s.th);
-   if(lab==='hillstart'){if(s.t<1){s.v=0;}else if(s.t<1+s.hold){s.v-=gs*dt*.9;}else{s.v=Math.min(s.v+2.4*dt,4);if(s.v<0)s.v+=3*dt;}
-     s.s+=s.v*dt;if(s.s<0){s.back=-s.s;}
-     const gap=3.2+2.3-4.6+0; if(s.back>3.2-.15&&!s.hit){s.hit=true;s.v=0;s.shake=.8;fx.burst(V3(0,.6,3.2),0,.3,3);}
+   if(lab==='hillstart'){const aR=G*(Math.sin(s.th)-.015*Math.cos(s.th));
+     if(!s.hit){if(s.t<1){s.v=0;}else if(s.t<1+s.hold){s.v-=aR*dt;}else{s.v+=(3.0-aR)*dt;s.v=Math.min(s.v,4);}
+       s.s+=s.v*dt;}
+     s.back=Math.max(0,-s.s);
+     // bumper-to-bumper gap to the car behind is GAP0; contact stops the roll and shunts the other car
+     if(s.back>=GAP0&&!s.hit){s.hit=true;s.impV=Math.abs(Math.min(0,s.v));s.s=-GAP0;s.v=0;s.shake=clamp(.4+s.impV*.3,.4,1);s.vT=s.impV*.55;fx.burst(V3(0,.6,GAP0+2.225),0,clamp(s.impV/4,.15,.6),s.impV*3.6);}
+     if(tail){s.tz+=s.vT*dt;s.vT=Math.max(0,s.vT-3*dt);tail.group.position.z=GAP0+4.45+s.tz;tail.brakeMat&&(tail.brakeMat.opacity=.9);}
      car.brakeMat&&(car.brakeMat.opacity=s.t<1+s.hold?.95:0);setText(gl,s.t<1?'handbrake holding':s.t<1+s.hold?T('sc.1.91.1',[s.back.toFixed(1)]):s.hit?'hit the car behind':'pulled away',s.hit?'rgba(200,40,30,.92)':'rgba(10,14,22,.85)');
-     if(s.t>1+s.hold+3.2)s.done=true;info=s.done?(s.hit?T('sc.1.92.1',[s.back.toFixed(1),s.gr,gs.toFixed(2)]):T('sc.1.92.2',[s.back.toFixed(1)])):null;}
+     if(s.t>1+s.hold+3.2||(s.hit&&s.t>3+s.hold+1))s.done=true;info=s.done?(s.hit?T('sc.1.92.1',[GAP0.toFixed(1),s.gr,(G*(Math.sin(s.th)-.015*Math.cos(s.th))).toFixed(2)]):T('sc.1.92.2',[s.back.toFixed(1)])):null;}
    else{s.v=s.sp;s.s+=s.v*dt;const P=1400*G*Math.sin(s.th)*s.v/1000;if(Math.random()<dt*14)fx.puff(V3(.5,.3,rig.position.z+2.3),V3(0,.5,1),.3,1.2,0x777777,.3);setText(gl,T('sc.1.93.1',[P.toFixed(1),(s.v*3.6).toFixed(0)]),'rgba(10,14,22,.85)');if(s.t>8){s.done=true;info=T('sc.1.93.2',[s.gr,(s.sp*3.6).toFixed(0),P.toFixed(1)]);}}
    rig.position.set(0,0,-s.s);gl.position.set(1.8,2.6,-s.s);fx.update(dt);
    return{follow:V3(6.5,2,-s.s+6),look:V3(0,.8,-s.s-2),fov:40,speed:Math.abs(s.v),dist:Math.abs(s.s),info,done:s.done,shake:s.shake,restore:()=>{world.rotation.x=0;}};},
