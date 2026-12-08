@@ -209,3 +209,11 @@ html,body{overflow-x:clip}
 .phys-stop{margin:12px 16px 0;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:var(--panel-2,transparent);color:var(--muted);font-size:12px;line-height:1.5}.phys-stop b{color:var(--text)}
 
 .health-dummy{width:30px!important;height:auto;flex:none;filter:drop-shadow(0 1px 3px rgba(0,0,0,.4))}
+
+.lab-stage{position:relative;width:100%;aspect-ratio:16/9;border-radius:14px;overflow:hidden;border:1px solid var(--line);background:#0a0d13;box-shadow:0 18px 50px rgba(0,0,0,.35)}
+.lab-stage canvas{width:100%;height:100%;display:block}
+.lab-stage-loading{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;gap:10px;color:#cfd8e6;font-size:13px;background:#0a0d13}
+.lab-stage-hud{position:absolute;left:12px;bottom:12px;display:flex;gap:8px}
+.lab-stage-hud>div{padding:7px 12px;border-radius:10px;background:rgba(8,11,18,.66);backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,.12);color:#eaf0fa;display:flex;align-items:baseline;gap:5px}
+.lab-stage-hud b{font-size:20px;font-variant-numeric:tabular-nums}.lab-stage-hud small{font-size:11px;opacity:.7}
+.lab-stage-banner{position:absolute;left:50%;top:12px;transform:translateX(-50%);padding:8px 16px;border-radius:999px;background:rgba(8,11,18,.74);backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,.14);color:#fff;font-weight:700;font-size:13px;white-space:nowrap;max-width:92%;overflow:hidden;text-overflow:ellipsis}
