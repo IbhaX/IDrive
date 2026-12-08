@@ -8,7 +8,8 @@ import {SCENE_LABS,STUDIO_SCENES,makers} from './labscenes';
 import {makers2} from './labscenes2';
 import {makers3,bikeWithRider} from './labscenes3';
 import {makers4} from './labscenes4';
-const MAKERS={...makers,...makers2,...makers3,...makers4};
+import {makers5} from './labscenes5';
+const MAKERS={...makers,...makers2,...makers3,...makers4,...makers5};
 const FAM={stopping:'brake',abs:'brake',slope:'brake',ghat:'brake',signal:'brake',bikebrake:'brake',reaction:'travel',eyesoff:'travel',microsleep:'travel',cornering:'corner',banking:'corner',rollover:'corner',weighttransfer:'corner',crosswind:'corner',energy:'crash',seatbelt:'crash',airbag:'crash',helmet:'crash'};
 const G=9.81,clamp=(x,a,b)=>Math.max(a,Math.min(b,x)),lerp=(a,b,k)=>a+(b-a)*k,sm=x=>x*x*(3-2*x);
 function label(text,{w=256,h=64,fg='#fff',bg='rgba(10,14,22,.78)',fs=30}={}){
@@ -23,7 +24,8 @@ export async function mountLab(canvas,{lab='stopping',values={},onFrame}={}){
   const scene=new THREE.Scene();const camera=new THREE.PerspectiveCamera(38,16/9,.1,4000);
   const studio=fam==='hero'||(fam==='scene'&&STUDIO_SCENES.has(kind));let nightFlag=false,hdrTex=null;
   scene.background=new THREE.Color(studio?0x1b2433:0x9db4cc);scene.fog=studio?new THREE.Fog(0x1b2433,30,90):new THREE.Fog(0xb4c4d4,70,420);
-  new RGBELoader().load('/hdri/day.hdr',t=>{t.mapping=THREE.EquirectangularReflectionMapping;const p=new THREE.PMREMGenerator(renderer);const env=p.fromEquirectangular(t).texture;hdrTex=t;scene.environment=env;if(!studio&&!nightFlag){scene.background=t;scene.backgroundBlurriness=.02;scene.fog=new THREE.Fog(0xa9bccd,120,520);}scene.environmentIntensity=studio?1.1:1;p.dispose();});
+  let fogLocked=false;
+  new RGBELoader().load('/hdri/day.hdr',t=>{t.mapping=THREE.EquirectangularReflectionMapping;const p=new THREE.PMREMGenerator(renderer);const env=p.fromEquirectangular(t).texture;hdrTex=t;scene.environment=env;if(!studio&&!nightFlag&&!fogLocked){scene.background=t;scene.backgroundBlurriness=.02;scene.fog=new THREE.Fog(0xa9bccd,120,520);}scene.environmentIntensity=studio?1.1:1;p.dispose();});
   const sun=new THREE.DirectionalLight(0xfff1dd,studio?2.4:3.1);sun.position.set(-18,28,16);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);const sc=sun.shadow.camera;sc.left=-30;sc.right=30;sc.top=30;sc.bottom=-30;sc.near=1;sc.far=120;sun.shadow.bias=-.0002;sun.shadow.normalBias=.04;scene.add(sun,sun.target);
   const rim=new THREE.DirectionalLight(0x8fb4ff,studio?1.6:.4);rim.position.set(20,10,-18);scene.add(rim);
   const hemi=new THREE.HemisphereLight(0xdfe9ff,0x40372b,.35);scene.add(hemi);
@@ -89,7 +91,7 @@ export async function mountLab(canvas,{lab='stopping',values={},onFrame}={}){
     const setText=(sp,text,bg='rgba(10,14,22,.82)')=>{text=String(text).split('\n')[0];const d=sp.userData.dim||{w:256,h:64,fs:26,fg:'#fff'};const key=text+'|'+bg;if(sp.userData.k===key)return;sp.userData.k=key;const cv=sp.material.map.image,x=cv.getContext('2d');x.clearRect(0,0,cv.width,cv.height);x.fillStyle=bg;x.beginPath();x.roundRect(2,2,cv.width-4,cv.height-4,14);x.fill();let fs=d.fs;x.font=`700 ${fs}px sans-serif`;while(x.measureText(text).width>cv.width-24&&fs>10){fs-=1;x.font=`700 ${fs}px sans-serif`;}x.fillStyle=d.fg||'#fff';x.textAlign='center';x.textBaseline='middle';x.fillText(text,cv.width/2,cv.height/2);sp.material.map.needsUpdate=true;};
     const gc=document.createElement('canvas');gc.width=gc.height=128;const gx=gc.getContext('2d'),gg=gx.createRadialGradient(64,64,0,64,64,64);gg.addColorStop(0,'rgba(255,255,255,1)');gg.addColorStop(.25,'rgba(255,246,220,.6)');gg.addColorStop(1,'rgba(255,240,200,0)');gx.fillStyle=gg;gx.fillRect(0,0,128,128);const glowTex=new THREE.CanvasTexture(gc);
     const night=(on,vis)=>{nightFlag=on;if(on){scene.background=new THREE.Color(0x03050a);scene.fog=new THREE.Fog(0x04060b,10,Math.max(120,(vis||50)*3.5));sun.intensity=.03;rim.intensity=.03;hemi.intensity=.05;scene.environmentIntensity=.03;}else{if(hdrTex&&!studio)scene.background=hdrTex;sun.intensity=studio?2.4:3.1;rim.intensity=studio?1.6:.4;hemi.intensity=.35;scene.environmentIntensity=studio?1.1:1;scene.fog=studio?new THREE.Fog(0x1b2433,30,90):new THREE.Fog(0xa9bccd,120,520);}};
-    const setFog=(col,near,far)=>{scene.fog=new THREE.Fog(col,near,far);scene.background=new THREE.Color(col);};
+    const setFog=(col,near,far)=>{fogLocked=true;scene.fog=new THREE.Fog(col,near,far);scene.background=new THREE.Color(col);};
     const mkCar=async(color,spec)=>{try{return await carFromGLB(spec||'sedan',color);}catch(e){return buildCarFallback(color);}};
     fx2=makeDebris(world);
     scn=await MAKERS[kind]({THREE,world,scene,camera,renderer,car,rig,lab,values,label,setText,fx:fx2,mkCar,night,setFog,glowTex,sun});
@@ -138,6 +140,7 @@ export async function mountLab(canvas,{lab='stopping',values={},onFrame}={}){
     pebbles.instanceMatrix.needsUpdate=true;pebbles.instanceColor.needsUpdate=true;pebbles.receiveShadow=true;world.add(pebbles);
   }
   function applySurface(){
+    if(!(fam==='brake'||fam==='corner'||fam==='travel'))return;
     const usable=fam==='brake'||fam==='corner'||fam==='travel';
     const k=usable?kindOf(values.grip):'dry';
     const cfg={dry:{rc:0xb8b8b8,rr:.95,gc:0xa9cf93,sun:1,fog:null},wet:{rc:0x4d5258,rr:.07,gc:0x7fa06c,sun:.55,fog:[0x93a0ad,60,340]},gravel:{rc:0xb39f80,rr:1,gc:0xa9cf93,sun:1,fog:null},snow:{rc:0xdbe4ee,rr:.65,gc:0xf1f6fb,sun:.8,fog:[0xdfe6ee,30,230]}}[k];
