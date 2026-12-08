@@ -38,7 +38,7 @@ export async function mountLab(canvas,{lab='stopping',values={},onFrame}={}){
   let roadZ0=0,roadLen=360,skidInst=null,zones=null,marks=null,hazard=null,ring=null,P={};
   function buildBrake(){
     addMesh(new THREE.PlaneGeometry(9.4,roadLen),asphalt(2.4,roadLen/3.2),0,0,-roadLen/2+40);
-    const gm=new THREE.MeshStandardMaterial({map:tex('leafy_grass_diff',260,260,true),normalMap:tex('leafy_grass_nor_gl',260,260),roughnessMap:tex('leafy_grass_rough',260,260),color:0xe6ffd0,roughness:1,envMapIntensity:.08});
+    const gm=new THREE.MeshStandardMaterial({map:tex('leafy_grass_diff',260,260,true),normalMap:tex('leafy_grass_nor_gl',260,260),roughnessMap:tex('leafy_grass_rough',260,260),color:0xe6ffd0,roughness:1,envMapIntensity:0});
     addMesh(new THREE.PlaneGeometry(1400,1400),gm,0,-.02,-roadLen/2+40);
     const kb=new THREE.MeshStandardMaterial({map:tex('concrete_pavement_02_diff',1,roadLen/3,true),normalMap:tex('concrete_pavement_02_nor_gl',1,roadLen/3),roughness:.9,color:0xd0d0d0});
     for(const sx of[-1,1]){const k=new THREE.Mesh(new THREE.BoxGeometry(.5,.16,roadLen),kb);k.position.set(sx*4.95,.08,-roadLen/2+40);k.receiveShadow=true;k.castShadow=true;world.add(k);}
@@ -59,7 +59,7 @@ export async function mountLab(canvas,{lab='stopping',values={},onFrame}={}){
   }
   function buildCorner(){
     const R=clamp(values.radius||60,18,140);P.R=R;
-    addMesh(new THREE.PlaneGeometry(500,500),new THREE.MeshStandardMaterial({map:tex('leafy_grass_diff',90,90,true),normalMap:tex('leafy_grass_nor_gl',90,90),roughnessMap:tex('leafy_grass_rough',90,90),color:0xe6ffd0,roughness:1,envMapIntensity:.08}),0,-.02,0);
+    addMesh(new THREE.PlaneGeometry(500,500),new THREE.MeshStandardMaterial({map:tex('leafy_grass_diff',90,90,true),normalMap:tex('leafy_grass_nor_gl',90,90),roughnessMap:tex('leafy_grass_rough',90,90),color:0xe6ffd0,roughness:1,envMapIntensity:0}),0,-.02,0);
     const am=asphalt(R/2,1.2);[am.map,am.normalMap,am.roughnessMap].forEach(t=>t&&t.repeat.set(1,1));am.normalMap=null;am.roughnessMap=null;am.roughness=.95;am.metalness=0;const rg=new THREE.Mesh(new THREE.RingGeometry(R-4.6,R+4.6,160,1),am);rg.rotation.x=-Math.PI/2;rg.position.y=0;rg.receiveShadow=true;
     // remap ring UVs to run around the circumference
     const uv=rg.geometry.attributes.uv,pos=rg.geometry.attributes.position;for(let i=0;i<uv.count;i++){const a=Math.atan2(pos.getY(i),pos.getX(i));const r=Math.hypot(pos.getX(i),pos.getY(i));uv.setXY(i,(a+Math.PI)/(2*Math.PI)*(R/1.2),(r-(R-4.6))/9.2*2.4);}world.add(rg);
