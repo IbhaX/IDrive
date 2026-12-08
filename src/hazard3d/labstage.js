@@ -96,6 +96,7 @@ export async function mountLab(canvas,{lab='stopping',values={},onFrame}={}){
     fx2=makeDebris(world);
     scn=await MAKERS[kind]({THREE,world,scene,camera,renderer,car,rig,lab,values,label,setText,fx:fx2,mkCar,night,setFog,glowTex,sun});
     if(['wave','truck','offtrack','door','rev'].includes(kind))rig.visible=false;
+    if(kind==='bend'&&marks)marks.visible=false;
   }
   let defo=null,fx=null;if(fam==='crash'||((fam==='brake'||fam==='travel')&&lab!=='bikebrake')){defo=makeDeformer(car);fx=makeDebris(world);}
   const V3b=(x,y,z)=>new THREE.Vector3(x,y,z);

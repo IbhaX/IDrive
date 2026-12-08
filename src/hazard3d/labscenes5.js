@@ -179,13 +179,17 @@ async bend(c){
     // trees behind the hedge
     const trm=std(0x4a3320,1,0),lvm=std(0x2a6a30,1,0);const tn=Math.floor(Phi*R/14);
     for(let i=0;i<tn;i++){const f=(i+.3)/tn*Phi,r=R-MS-HW-4;const g=new THREE.Group();const t=new THREE.Mesh(new THREE.CylinderGeometry(.25,.35,4,8),trm);t.position.y=2;const l=new THREE.Mesh(new THREE.IcosahedronGeometry(2.4,1),lvm);l.position.y=5.2;g.add(t,l);g.position.set(R-r*Math.cos(f),0,-r*Math.sin(f));t.castShadow=l.castShadow=true;root.add(g);}
+    // distance markers that follow the road: metres still to go to the stopped car, on the outside edge
+    for(let d=10;d<=PRE+geo.uo*.0+120;d+=10){const u=geo.uo-d;if(u<-PRE*.9)break;const pp=pathAt(u),cs=Math.cos(pp.yaw),sn=Math.sin(pp.yaw);const g=new THREE.Group();g.position.set(pp.x,0,pp.z);g.rotation.y=pp.yaw;
+      const tk=new THREE.Mesh(new THREE.PlaneGeometry(1.1,.14),new THREE.MeshBasicMaterial({color:0xf4f0dc,transparent:true,opacity:.85,depthWrite:false}));tk.rotation.x=-Math.PI/2;tk.position.set(-(half-.55),.03,0);g.add(tk);
+      const lb=label(d+' m',{w:150,h:52,fs:26});lb.position.set(-(half+1.7),.6,0);g.add(lb);root.add(g);}
     // chevron sign at the outside of the bend
     const sg=new THREE.Group();const post=new THREE.Mesh(new THREE.CylinderGeometry(.04,.04,1.8,8),std(0x888888,.5,.5));post.position.y=.9;const pl=new THREE.Mesh(new THREE.BoxGeometry(1.1,.7,.05),new THREE.MeshStandardMaterial({color:0xffd400,roughness:.5}));pl.position.y=1.9;sg.add(post,pl);const f0=Math.min(Phi*.3,.5);sg.position.set(R-(R+half+.8)*Math.cos(f0),0,-(R+half+.8)*Math.sin(f0));sg.rotation.y=f0+Math.PI/2*0;root.add(sg);
   }
   return{
     start(){
       const R=clamp(values.radius||80,18,140);const S0=2*R*Math.acos(1-MS/R);              // geometric sight distance round the hedge
-      const uo=S0+35;geo={R,Phi:Math.min(Math.PI*1.4,(uo+60)/R),S0};
+      const uo=S0+35;geo={R,Phi:Math.min(Math.PI*1.4,(uo+60)/R),S0,uo};
       build();
       const sp=clamp(values.speed||60,20,130);
       const nightOn=values.night!=null?values.night!==0:false;
