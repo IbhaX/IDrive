@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import {Sky} from 'three/addons/objects/Sky.js';
+import {RGBELoader} from 'three/addons/loaders/RGBELoader.js';
 import {EffectComposer} from 'three/addons/postprocessing/EffectComposer.js';
 import {RenderPass} from 'three/addons/postprocessing/RenderPass.js';
 import {UnrealBloomPass} from 'three/addons/postprocessing/UnrealBloomPass.js';
@@ -28,6 +29,10 @@ const MOODS={
 const FOOT={car:[2.2,.92],bus:[5.3,1.28],truck:[4.1,1.24],auto:[1.4,.7],bike:[1.0,.38],cycle:[.92,.3],ped:[.22,.24],cow:[1.0,.36],dog:[.45,.16],ball:[.11,.11],ego:[2.2,.92]};
 const MASS={car:1400,ego:1500,bus:11000,truck:9000,auto:450,bike:260,cycle:100,ped:70,cow:420,dog:20,ball:.4};
 const CLEAR=.03;
+/* Rapier rigid-body solver (lazy; engine falls back to the scripted impulse model until it is ready) */
+let RP=null;
+import('@dimforge/rapier3d-compat').then(async m=>{const R=m.default||m;await R.init();RP=R;}).catch(()=>{});
+const qy=a=>({x:0,y:Math.sin(-a/2),z:0,w:Math.cos(a/2)});
 const obb=o=>{const f=FOOT[o.kind]||FOOT.car,s=o.sc||1;return{x:o.X,z:o.Z,y:o.Y,hl:f[0]*s*(o.ls||1)+CLEAR,hw:f[1]*s+CLEAR};};
 function overlap(a,b){
   const ax=[[Math.sin(a.y),-Math.cos(a.y)],[Math.cos(a.y),Math.sin(a.y)]],bx=[[Math.sin(b.y),-Math.cos(b.y)],[Math.cos(b.y),Math.sin(b.y)]];
@@ -89,6 +94,9 @@ export async function mount(canvas,scen,state,opts={}){
   const envScene=new THREE.Scene();const sky2=new Sky();sky2.scale.setScalar(4500);Object.keys(su).forEach(k=>{if(sky2.material.uniforms[k]&&su[k].value!==undefined){const v=su[k].value;sky2.material.uniforms[k].value=v.clone?v.clone():v;}});envScene.add(sky2);
   const envRT=pmrem.fromScene(envScene,.02);scene.environment=envRT.texture;scene.environmentIntensity=mood.env;
   sky2.geometry.dispose();sky2.material.dispose();
+  // real HDRI image-based lighting (Poly Haven CC0) replaces the procedural env once loaded
+  let hdrRT=null,hdrDead=false;
+  new RGBELoader().load(night?'/hdri/night.hdr':(moodKey==='rain'||moodKey==='fog')?'/hdri/overcast.hdr':'/hdri/day.hdr',tx=>{if(hdrDead){tx.dispose();return;}tx.mapping=THREE.EquirectangularReflectionMapping;hdrRT=pmrem.fromEquirectangular(tx);tx.dispose();scene.environment=hdrRT.texture;},undefined,()=>{});
   // stars at night
   let stars=null;if(night){const g=new THREE.BufferGeometry();const n=900,p=new Float32Array(n*3);for(let i=0;i<n;i++){const a=Math.random()*Math.PI*2,e=Math.random()*1.2+.15,r=2000;p[i*3]=Math.cos(a)*Math.cos(e)*r;p[i*3+1]=Math.sin(e)*r;p[i*3+2]=Math.sin(a)*Math.cos(e)*r;}g.setAttribute('position',new THREE.BufferAttribute(p,3));stars=new THREE.Points(g,new THREE.PointsMaterial({color:0xdde6ff,size:2.2,sizeAttenuation:false,fog:false,transparent:true,opacity:.8}));scene.add(stars);}
 
@@ -225,6 +233,34 @@ export async function mount(canvas,scen,state,opts={}){
 
   /* ---------- crash handling ---------- */
   function worldVel(o){return{x:o.vx||0,z:o.vz||0};}
+  /* ---- Rapier: bodies are created when two things first touch; the solver then owns their motion ---- */
+  let pw=null;const pb=new Map();
+  function rpBody(o){
+    let r=pb.get(o.id);if(r)return r;
+    const f=FOOT[o.kind]||FOOT.car,s=o.sc||1,hl=f[0]*s*(o.ls||1),hw=f[1]*s;
+    const hh=o.kind==='ped'?.85:(o.kind==='bus'||o.kind==='truck')?1.4:(o.kind==='cow')?.7:(o.kind==='dog')?.3:.7;
+    const body=pw.createRigidBody(RP.RigidBodyDesc.kinematicPositionBased().setTranslation(o.X,hh,o.Z).setRotation(qy(o.Y||0)).setAngularDamping(.9).setCanSleep(false));
+    pw.createCollider(RP.ColliderDesc.cuboid(hw,hh,hl).setMass(MASS[o.kind]||1000).setFriction(.55).setRestitution(o.kind==='ped'||o.kind==='cow'?.05:.22),body);
+    r={body,dyn:false,px:o.X,pz:o.Z,hh};pb.set(o.id,r);return r;
+  }
+  function rpConvert(o,dt){
+    if(!pw)return;const r=rpBody(o);if(r.dyn)return;
+    if(!o.free&&Math.hypot(o.vx||0,o.vz||0)<.05){o.vx=(o.X-r.px)/Math.max(dt,1e-3);o.vz=(o.Z-r.pz)/Math.max(dt,1e-3);}
+    r.body.setBodyType(RP.RigidBodyType.Dynamic,true);
+    r.body.setEnabledTranslations(true,false,true,true);r.body.setEnabledRotations(false,true,false,true);
+    r.body.setTranslation({x:o.X,y:r.hh,z:o.Z},true);r.body.setRotation(qy(o.Y||0),true);
+    r.body.setLinvel({x:o.vx||0,y:0,z:o.vz||0},true);r.body.setAngvel({x:0,y:-(o.w||0),z:0},true);r.dyn=true;
+  }
+  function rpStep(dt,all){
+    if(!pw)return;
+    for(const [id,r] of pb){const o=all.find(a=>a.id===id);if(!o)continue;
+      if(r.dyn){const v=r.body.linvel();const sp=Math.hypot(v.x,v.z);if(sp>1e-4){const ns=Math.max(0,sp-(o.rag?3:o.fall?4:7)*dt);r.body.setLinvel({x:v.x*ns/sp,y:0,z:v.z*ns/sp},true);}}
+      else{r.px=o.X;r.pz=o.Z;r.body.setNextKinematicTranslation({x:o.X,y:r.hh,z:o.Z});r.body.setNextKinematicRotation(qy(o.Y||0));}}
+    pw.timestep=Math.min(dt,1/30);pw.step();
+    for(const [id,r] of pb){if(!r.dyn)continue;const o=all.find(a=>a.id===id);if(!o)continue;
+      const t=r.body.translation(),q=r.body.rotation(),v=r.body.linvel(),w=r.body.angvel();
+      o.X=t.x;o.Z=t.z;o.Y=-2*Math.atan2(q.y,q.w);o.vx=v.x;o.vz=v.z;o.w=-w.y;}
+  }
   function startCrash(power=1){
     if(crash.active||crash.done)return;
     const hz=hazardActor();crash.power=clamp(power,.6,1.6);
@@ -240,6 +276,7 @@ export async function mount(canvas,scen,state,opts={}){
       const beh=actors.filter(o=>o.Z>ego.Z)[0]||hz;crash.target=beh;crash.rearEnd=true;crash.decel=3;if(beh)dyn.set(beh.id,{vx:0,vz:-14,w:0,vy:0,hard:true});
     }
     ego.free=true;ego.vz=crash.rearEnd?-3:-v0;ego.vx=0;
+    if(RP&&!pw){try{pw=new RP.World({x:0,y:0,z:0});}catch(err){pw=null;}}
     spdTo=0;spd=0;           // world scroll stops: the ego car now really moves through the scene
     setShot(crash.rearEnd?'rear':'hood',.9);
     sound.horn();sound.skid(true);
@@ -263,12 +300,12 @@ export async function mount(canvas,scen,state,opts={}){
     const va={x:A.vx||0,z:A.vz||0},vb={x:B.vx||0,z:B.vz||0};
     const vrel=(va.x-vb.x)*n.x+(va.z-vb.z)*n.z;if(vrel<=.2)return false;
     const j=(1+e)*vrel/(1/ma+1/mb);
-    A.vx=va.x-(j/ma)*n.x;A.vz=va.z-(j/ma)*n.z;B.vx=vb.x+(j/mb)*n.x;B.vz=vb.z+(j/mb)*n.z;
+    if(!pw){A.vx=va.x-(j/ma)*n.x;A.vz=va.z-(j/ma)*n.z;B.vx=vb.x+(j/mb)*n.x;B.vz=vb.z+(j/mb)*n.z;}
     // spin from the lever arm (off-centre hits yaw the vehicles)
     const rA={x:P.x-A.X,z:P.z-A.Z},rB={x:P.x-B.X,z:P.z-B.Z};
     const IA=ma*((FOOT[A.kind]?FOOT[A.kind][0]*2:2)**2+(FOOT[A.kind]?FOOT[A.kind][1]*2:1)**2)/12,IB=mb*((FOOT[B.kind]?FOOT[B.kind][0]*2:2)**2+(FOOT[B.kind]?FOOT[B.kind][1]*2:1)**2)/12;
-    A.w=(A.w||0)-((rA.x*(-j*n.z)-rA.z*(-j*n.x))/IA)*.8;B.w=(B.w||0)+((rB.x*(j*n.z)-rB.z*(j*n.x))/IB)*.8;
-    A.w=clamp(A.w,-2.6,2.6);B.w=clamp(B.w,-3.5,3.5);
+    if(!pw){A.w=(A.w||0)-((rA.x*(-j*n.z)-rA.z*(-j*n.x))/IA)*.8;B.w=(B.w||0)+((rB.x*(j*n.z)-rB.z*(j*n.x))/IB)*.8;
+    A.w=clamp(A.w,-2.6,2.6);B.w=clamp(B.w,-3.5,3.5);}
     A.free=B.free=true;
     const severity=clamp(rel/12,.2,1.6)*power;
     // deformation on vehicles
@@ -315,6 +352,7 @@ export async function mount(canvas,scen,state,opts={}){
       const P={x:(A.X+B.X)/2,z:(A.Z+B.Z)/2};
       // contact point: on A's boundary nearest B
       const fA=FOOT[A.kind]||FOOT.car;const sa=A.sc||1;P.x=A.X+n.x*Math.min(fA[0]*sa,L*.55);P.z=A.Z+n.z*Math.min(fA[0]*sa,L*.55);
+      if(pw){try{rpConvert(A,dt);rpConvert(B,dt);}catch(err){console.warn('rapier convert failed',err);pw=null;}}
       const rel=Math.hypot((A.vx||0)-(B.vx||0),(A.vz||0)-(B.vz||0));
       impact(A,B,rel,P,n);
     }
@@ -329,6 +367,7 @@ export async function mount(canvas,scen,state,opts={}){
       if(o===ego&&crash.hit)o.pitch=lerp(o.pitch,.0,Math.min(1,dt*3));
       if(o.rag){const dd=dyn.get(o.id);if(dd){dd.t+=dt;dd.vy-=9.8*dt;dd.y=Math.max(0,(dd.y||0)+dd.vy*dt);if(dd.y<=0&&dd.vy<0){dd.vy=Math.abs(dd.vy)>2?-dd.vy*.25:0;dd.y=0;}o.ragY=dd.y;o.ragT=dd.t;o.ragSpin=dd.spin;}}
     }
+    try{rpStep(dt,[ego,...actors]);}catch(err){console.warn('rapier step failed, scripted fallback',err);try{pw.free();}catch(x){}pw=null;}
     for(const [k,d] of dyn){if(!k.endsWith('_rider'))continue;d.t+=dt;d.vy-=9.8*dt;d.y=Math.max(0,(d.y||0)+d.vy*dt);if(d.y<=0&&d.vy<0)d.vy=0;d.x=(d.x||0)+d.vx*dt;d.z=(d.z||0)+d.vz*dt;const dec=Math.pow(.2,dt);d.vx*=dec;d.vz*=dec;}
     // post-crash: steam, hazard lights, camera crane, settle
     if(crash.hit){
@@ -561,10 +600,10 @@ export async function mount(canvas,scen,state,opts={}){
     quality(q){if(TIERS[q]){tier=q;T={...TIERS[q]};renderer.shadowMap.enabled=T.shadow>0;sun.castShadow=T.shadow>0;size.w=0;resize();buildComposer();}},
     get tier(){return tier;},
     get crashed(){return crash.hit;},
-    destroy(){
+    destroy(){try{pw&&pw.free();}catch(err){}pw=null;
       if(!alive)return;alive=false;cancelAnimationFrame(raf);ro.disconnect();sound.dispose();
       scene.traverse(o=>{if(o.geometry)o.geometry.dispose();const ms=o.material?(Array.isArray(o.material)?o.material:[o.material]):[];ms.forEach(m=>{['map','bumpMap','roughnessMap','emissiveMap'].forEach(k=>m[k]&&m[k].dispose&&m[k].dispose());m.dispose&&m.dispose();});});
-      world.dispose();smoke.dispose();glow.dispose();glassFx.dispose();debrisFx.dispose();envRT.dispose();pmrem.dispose();mirrorRT&&mirrorRT.dispose();composer&&composer.dispose();
+      world.dispose();smoke.dispose();glow.dispose();glassFx.dispose();debrisFx.dispose();hdrDead=true;hdrRT&&hdrRT.dispose();envRT.dispose();pmrem.dispose();mirrorRT&&mirrorRT.dispose();composer&&composer.dispose();
       renderer.dispose();const lc=renderer.getContext().getExtension('WEBGL_lose_context');if(lc)lc.loseContext();
     },
   };

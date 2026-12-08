@@ -19,3 +19,7 @@ The source model is static and does not include a rig or separate wheel meshes. 
 - Geometry: 19,608 triangles; one mesh; one material; three embedded textures
 - License: CC0 1.0 Universal (public domain dedication)
 - Use: optional SUV model in iDrive interactive vehicle explorer
+
+## Poly Haven (CC0 1.0) — https://polyhaven.com
+- public/hdri/day.hdr (kloofendal_48d_partly_cloudy_puresky), overcast.hdr (kloofendal_overcast_puresky), night.hdr (qwantani_night_puresky) — Greg Zaal et al.
+- public/tex/asphalt_02_*, concrete_pavement_02_*, aerial_grass_rock_* (PBR 1k) — Poly Haven contributors.

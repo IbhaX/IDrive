@@ -20,6 +20,8 @@ function bake(group){
   return out;
 }
 
+const TL=new THREE.TextureLoader();
+function pbr(name,rx,ry,{srgb=false}={}){const t=TL.load(`/tex/${name}.jpg`);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(rx,ry);t.anisotropy=8;if(srgb)t.colorSpace=THREE.SRGBColorSpace;return t;}
 export function buildWorld(scen,{tier='high',mood='day',maxAniso=8}={}){
   const R0=mulberry(hashStr(scen.id)+7);
   const theme=THEME[scen.cat]||'suburb',layout=scen.layout||'straight';
@@ -46,7 +48,7 @@ export function buildWorld(scen,{tier='high',mood='day',maxAniso=8}={}){
   /* ---- ground ---- */
   const FAR=-340,NEAR=70;
   const gGeo=new THREE.PlaneGeometry(900,(NEAR-FAR)+200);const gm=new THREE.MeshStandardMaterial({map:grassT.map,bumpMap:grassT.bump,bumpScale:1.2,roughness:1,color:0xffffff});
-  grassT.map.repeat.set(220,110);grassT.bump.repeat.set(220,110);
+  {const gd=pbr('aerial_grass_rock_diff',150,75,{srgb:true}),gn=pbr('aerial_grass_rock_nor_gl',150,75),gr=pbr('aerial_grass_rock_rough',150,75);gm.map=gd;gm.normalMap=gn;gm.roughnessMap=gr;gm.bumpMap=null;gm.color=new THREE.Color(theme==='rural'?0xc8d8a8:0xb8c898);gm.needsUpdate=true;}
   const ground=new THREE.Mesh(gGeo,gm);ground.rotation.x=-Math.PI/2;ground.position.set(0,-.03,(NEAR+FAR)/2);ground.receiveShadow=true;root.add(ground);track(gGeo);track(gm);
 
   /* ---- carriageway ---- */
@@ -54,16 +56,19 @@ export function buildWorld(scen,{tier='high',mood='day',maxAniso=8}={}){
   const rGeo=new THREE.PlaneGeometry(7,LEN);const road=new THREE.Mesh(rGeo,roadMat);road.rotation.x=-Math.PI/2;road.position.set(0,0,(NEAR+FAR)/2);road.receiveShadow=true;root.add(road);
   roadMat.map.repeat.set(1,LEN/9);roadMat.bumpMap.repeat.set(1,LEN/9);if(roadMat.roughnessMap)roadMat.roughnessMap.repeat.set(1,LEN/9);
   const med0=ROAD+.07,med1=ROAD+.7;
-  const scrollers=[roadMat.map,roadMat.bumpMap,roadMat.roughnessMap].filter(Boolean);
+  const detail=[];
+  {const nr=pbr('asphalt_02_nor_gl',2.4,LEN/3);roadMat.normalMap=nr;roadMat.normalScale=new THREE.Vector2(1.1,1.1);roadMat.bumpMap=null;detail.push(nr);
+   if(!wet){const rr=pbr('asphalt_02_rough',2.4,LEN/3);roadMat.roughnessMap=rr;detail.push(rr);}roadMat.needsUpdate=true;}
+  const scrollers=[roadMat.map].filter(Boolean);
   if(dual){
-    const r2=new THREE.Mesh(rGeo,roadMat2);r2.rotation.x=-Math.PI/2;r2.position.set(med1+3.5,0,(NEAR+FAR)/2);r2.receiveShadow=true;root.add(r2);roadMat2.map.repeat.set(1,LEN/9);scrollers.push(roadMat2.map);
+    const r2=new THREE.Mesh(rGeo,roadMat2);r2.rotation.x=-Math.PI/2;r2.position.set(med1+3.5,0,(NEAR+FAR)/2);r2.receiveShadow=true;root.add(r2);roadMat2.map.repeat.set(1,LEN/9);scrollers.push(roadMat2.map);roadMat2.normalMap=roadMat.normalMap;roadMat2.roughnessMap=roadMat.roughnessMap;roadMat2.bumpMap=null;roadMat2.needsUpdate=true;
     const median=new THREE.Mesh(new THREE.BoxGeometry(med1-med0,.25,LEN),mat(0xa8a69f,.9));median.position.set((med0+med1)/2,.125,(NEAR+FAR)/2);median.castShadow=median.receiveShadow=true;root.add(median);
     const soil=new THREE.Mesh(new THREE.PlaneGeometry(med1-med0-.1,LEN),new THREE.MeshStandardMaterial({color:0x5b7a35,roughness:1}));soil.rotation.x=-Math.PI/2;soil.position.set((med0+med1)/2,.252,(NEAR+FAR)/2);root.add(soil);
   }
   /* ---- footpaths and kerbs ---- */
   const paveMat=new THREE.MeshStandardMaterial({map:pave.map,bumpMap:pave.bump,bumpScale:1.5,roughness:.88,envMapIntensity:.6});
   const kerbMat=new THREE.MeshStandardMaterial({map:conc.map,roughness:.85});
-  const walkSeg=(x0,x1,z0,z1)=>{const w=Math.abs(x1-x0),l=z1-z0;const m=paveMat.clone();m.map=pave.map.clone();m.map.repeat.set(w/1.2,l/1.2);m.map.needsUpdate=true;m.bumpMap=pave.bump.clone();m.bumpMap.repeat.set(w/1.2,l/1.2);const b=new THREE.Mesh(new THREE.BoxGeometry(w,.15,l),m);b.position.set((x0+x1)/2,.075,(z0+z1)/2);b.receiveShadow=true;b.castShadow=true;root.add(b);
+  const walkSeg=(x0,x1,z0,z1)=>{const w=Math.abs(x1-x0),l=z1-z0;const m=paveMat.clone();m.map=pbr('concrete_pavement_02_diff',w/2.2,l/2.2,{srgb:true});m.normalMap=pbr('concrete_pavement_02_nor_gl',w/2.2,l/2.2);m.roughnessMap=pbr('concrete_pavement_02_rough',w/2.2,l/2.2);m.bumpMap=null;m.needsUpdate=true;const b=new THREE.Mesh(new THREE.BoxGeometry(w,.15,l),m);b.position.set((x0+x1)/2,.075,(z0+z1)/2);b.receiveShadow=true;b.castShadow=true;root.add(b);
     const kerbX=Math.abs(x0)<Math.abs(x1)?x0:x1;const k=new THREE.Mesh(new THREE.BoxGeometry(.2,.17,l),kerbMat);k.position.set(kerbX,.085,(z0+z1)/2);k.receiveShadow=true;root.add(k);};
   const jz0=WZ(196),jz1=WZ(260);
   if(junction){walkSeg(-WALK,-ROAD,FAR,jz0);walkSeg(-WALK,-ROAD,jz1,NEAR);}else walkSeg(-WALK,-ROAD,FAR,NEAR);
@@ -197,7 +202,7 @@ export function buildWorld(scen,{tier='high',mood='day',maxAniso=8}={}){
   const update=(scroll)=>{
     const o=((scroll%SPAN)+SPAN)%SPAN;chunkA.position.z=o;chunkB.position.z=o-SPAN;
     keep.forEach(i=>{let zz=((i.z-Z0+scroll)%SPAN+SPAN)%SPAN+Z0;i.g.position.z=zz;i.g.visible=!(zz>jz0-6&&zz<jz1+6);});
-    const off=scroll/9;scrollers.forEach(t=>{t.offset.y=off;});
+    const off=scroll/9;scrollers.forEach(t=>{t.offset.y=off;});detail.forEach(t=>{t.offset.y=scroll/3;});
   };
   update(0);
   root.traverse(o=>{if(o.isMesh){o.receiveShadow=true;}});
