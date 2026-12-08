@@ -163,6 +163,7 @@ export async function mountLab(canvas,{lab='stopping',values={},onFrame}={}){
   function start(){
     if(defo&&fam!=='crash'){defo.reset();fx.clear();state.fin=false;}
     if(fam==='brake'){const gr=Math.atan((values.grade||0)/100);world.rotation.x=lab==='slope'?gr:lab==='ghat'?-gr:0;world.updateMatrix();}
+    if(state.rd){const r=car.rider,sv=state.rd.sv,g=r.group,rg=r.rig;g.removeFromParent();car.group.add(g);g.position.copy(sv.pos);g.rotation.copy(sv.rot);rg.hips.position.y=sv.hy;rg.body.rotation.x=sv.bx;rg.legs.forEach((l,i)=>{l.th.rotation.x=sv.l[i][0];l.kn.rotation.x=sv.l[i][1];});rg.arms.forEach((q,i)=>{q.sh.rotation.x=sv.a[i][0];q.el.rotation.x=sv.a[i][1];});car.body.rotation.set(0,car.body.rotation.y,0);state.rd=null;}
     state.t=0;state.phase='run';state.hit=false;state.shake=0;state.skid=0;state.dist=0;state.info=null;state.v=0;if(skidInst)skidInst.count=0;state.cam.init=false;
     if(fam==='scene'){if(!studio){rig.position.set(0,0,0);rig.rotation.set(0,0,0);car.body.position.set(0,0,0);(car.body.rotation.x=0,car.body.rotation.z=0);car.brakeMat&&(car.brakeMat.opacity=0);}fx2&&fx2.clear();scn&&(scn._ls=null);scn.start();return;}
     if(fam==='crash'){
@@ -182,6 +183,20 @@ export async function mountLab(canvas,{lab='stopping',values={},onFrame}={}){
   }
   // ---------- per-frame ----------
   const tmp=new THREE.Vector3();
+  function bikeCrash(dt,u,sx){
+    const r=car.rider,g=r.group,rg=r.rig;
+    if(!state.rd){const sv={pos:g.position.clone(),rot:g.rotation.clone(),hy:rg.hips.position.y,bx:rg.body.rotation.x,l:rg.legs.map(l=>[l.th.rotation.x,l.kn.rotation.x]),a:rg.arms.map(q=>[q.sh.rotation.x,q.el.rotation.x])};
+      world.attach(g);const vi=state.vimp,vy=2.4+vi*.12,h0=g.position.y+.9,tf=(vy+Math.sqrt(vy*vy+2*G*h0))/G;
+      state.rd={sv,vy,tf,x0:g.position.x,y0:g.position.y,z0:g.position.z,vs:vi*.85,vz:-vi*.85,dir:Math.random()<.5?-1:1,landed:false,lastU:0};}
+    const d=state.rd,vi=state.vimp;
+    if(u<d.tf){const y=Math.max(0,d.y0+d.vy*u-.5*G*u*u);g.position.set(d.x0+d.dir*.25*u,y,d.z0+d.vz*u);g.rotation.set(-1.5*Math.PI*clamp(u/d.tf,0,1),d.dir*.3*u,d.dir*.5*clamp(u/d.tf,0,1));d.zl=g.position.z;d.xl=g.position.x;
+      rg.legs.forEach((l,i)=>{l.th.rotation.x=.4+Math.sin(u*11+i*2.1)*.9;l.kn.rotation.x=-.6-Math.abs(Math.sin(u*9+i))*.8;});rg.arms.forEach((q,i)=>{q.sh.rotation.x=-1.1+Math.sin(u*10+i*1.7)*.7;q.el.rotation.x=-.4;});}
+    else{d.landed=true;d.vs=Math.max(0,d.vs-6.9*dt);d.zl-=d.vs*dt;g.position.set(d.xl+d.dir*.35*Math.min(1,(u-d.tf)),0,d.zl);g.rotation.y+=d.dir*dt*d.vs*.12;g.rotation.z=d.dir*.5;
+      rg.legs.forEach(l=>{l.th.rotation.x+=(.15-l.th.rotation.x)*Math.min(1,dt*4);l.kn.rotation.x+=(-.25-l.kn.rotation.x)*Math.min(1,dt*4);});rg.arms.forEach(q=>{q.sh.rotation.x+=(.3-q.sh.rotation.x)*Math.min(1,dt*4);});}
+    const b=car.body,k1=sm(clamp(u/.3,0,1)),k2=sm(clamp((u-.4)/.4,0,1)),k3=sm(clamp((u-.5)/.5,0,1));
+    b.rotation.x=-.95*k1*(1-k2);b.rotation.z=1.5*d.dir*k3;
+    rig.position.z=-(sx+Math.min(1.6,vi*.14*(1-Math.exp(-u*3))));rig.position.x+=d.dir*.25*k3;
+  }
   function stepBrake(dt){
     const p=plan0;state.t+=dt;const t=state.t;const tr=p.react;let s,v,braking=false,dec=0;
     if(t<tr){s=p.v0*t;v=p.v0;}
@@ -191,16 +206,18 @@ export async function mountLab(canvas,{lab='stopping',values={},onFrame}={}){
     if(state.hit){s=state.sHit;v=Math.max(0,v*(1-clamp((t-state.hitAt)*6,0,1)));braking=true;{const u=t-state.hitAt,T=state.crushT,x=u<T?state.vimp*u-.5*(state.vimp/T)*u*u:state.dmax;if(defo)defo.apply(x,u>=T&&!state.fin);if(u>=T)state.fin=true;if(fx&&x<state.dmax*.98)fx.steam(V3b((Math.random()-.5)*.5,.9,-p.H-FRONT+1.4),dt);}
       const hz=hazard;const k=clamp((t-state.hitAt)/1.4,0,1);hz.position.z=-(p.H+FRONT)-k*state.vimp*.09;hz.rotation.y=k*.35*(state.vimp/10);hz.children.forEach((c,i)=>{if(i>=3&&i<=6){c.position.x=c.userData.p0.x+Math.sign(c.userData.p0.x)*k*state.vimp*.25;c.position.z=c.userData.p0.z-k*state.vimp*.35;c.rotation.z=k*(i%2?1:-1)*1.2;}});}
     {const tb=Math.max(0,t-tr);const wob=(!p.absOn&&braking&&!state.hit)?Math.sin(tb*2.3)*.28*Math.min(1,tb*1.5)*Math.min(1,v/Math.max(3,p.v0*.5)):0;rig.position.set(wob,0,-s);rig.rotation.y=wob*-.12;}state.dist=s;state.v=v;if(fx&&fam!=='crash')fx.update(dt);
+    if(lab==='bikebrake'&&state.hit&&car.rider&&(state.vimp>3||state.rd))bikeCrash(dt,t-state.hitAt,s);
     // body pitch, brake lights, skids
-    const pitch=braking?-clamp(dec/G*.09,0,.07):0;car.body.rotation.x+=(pitch-car.body.rotation.x)*Math.min(1,dt*7);
+    const pitch=braking?-clamp(dec/G*.09,0,.07):0;if(!state.rd)car.body.rotation.x+=(pitch-car.body.rotation.x)*Math.min(1,dt*7);
     if(car.brakeMat)car.brakeMat.opacity=braking?.95:0;
     if(braking&&v>.5&&!p.absOn&&skidInst&&skidInst.count<880&&s-state.skid>.55){state.skid=s;const m=new THREE.Matrix4();for(const sx of[-.7,.7]){m.compose(new THREE.Vector3(sx,.016,-s+FRONT*.5),new THREE.Quaternion().setFromEuler(new THREE.Euler(-Math.PI/2,0,0)),new THREE.Vector3(1,1,1));skidInst.setMatrixAt(skidInst.count++,m);}skidInst.instanceMatrix.needsUpdate=true;}
-    const done=v<=.02&&t>tr+.2;
+    const done=v<=.02&&t>tr+.2&&(!state.rd||(t-state.hitAt)>state.rd.tf+(state.rd.vs<=0?1:9));
     if(done&&!state.info){state.info=state.hit?T('sc.st.151.1',[(state.vimp*3.6).toFixed(0)]):T('sc.st.151.2',[s.toFixed(1),(p.H-s).toFixed(1)]);state.phase='done';state.doneAt=t;}
     // camera
     const Tk=state.phase==='done'?clamp((t-state.doneAt)/2.2,0,1):0;const ck=sm(Tk);
     const follow=new THREE.Vector3(5.8-ck*8,lerp(1.5,10+p.tot*.07,ck),-s+5.2+Math.sin(t*.2)*.6+ck*Math.min(24,p.tot*.45));
     const look=new THREE.Vector3(0,lerp(.7,0,ck),-s-lerp(2.2,Math.min(p.tot*.5,40),ck));
+    if(state.rd){const gz=car.rider.group.position.z;look.z=(-s+gz)/2-.5;look.y=.7;follow.z=Math.max(follow.z,(-s+gz)/2+7);}
     return{follow,look,fov:lerp(38,46,ck)};
   }
   function stepCrash(dt){
