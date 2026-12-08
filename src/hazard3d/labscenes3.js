@@ -121,5 +121,5 @@ async gears(c){const {world,setText,label,values,glowTex}=c;
     s.cx+=(q.x-s.cx)*Math.min(1,dt*7);collar.position.x=s.cx;collar.rotation.x=thSel;GLOW.position.set(s.cx,Y_MAIN+.35,.4);GLOW.material.opacity=.45+.15*Math.sin(s.t*5);
     const torque=ratio*3.9;setText(gl,T('sc.3.37.1',[s.gear,ratio.toFixed(2),erpm.toFixed(0),torque.toFixed(1)]),erpm>6200?'rgba(200,40,30,.92)':'rgba(10,14,22,.85)');
     const a=s.t*.1,span=(items.xEnd-items.x0)+6;
-    return{follow:V3(Math.sin(a)*2.2+.6,3.6,Math.max(7,span*.56)),look:V3(.6,1.4,0),fov:46,speed:s.sp/3.6,dist:0,info:T('sc.3.38.1',[s.gear,ratio.toFixed(2)]),done:false};}};},
+    return{follow:V3(Math.sin(a)*2.2+.6,3.6,Math.max(9.5,span*.74)),look:V3(.6,2.1,0),fov:48,speed:s.sp/3.6,dist:0,info:T('sc.3.38.1',[s.gear,ratio.toFixed(2)]),done:false};}};},
 };
