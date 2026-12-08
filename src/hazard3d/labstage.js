@@ -28,7 +28,7 @@ export async function mountLab(canvas,{lab='stopping',values={},onFrame}={}){
   const rim=new THREE.DirectionalLight(0x8fb4ff,studio?1.6:.4);rim.position.set(20,10,-18);scene.add(rim);
   const hemi=new THREE.HemisphereLight(0xdfe9ff,0x40372b,.35);scene.add(hemi);
   const TL=new THREE.TextureLoader();const tex=(n,rx,ry,srgb)=>{const t=TL.load('/tex/'+n+'.jpg');t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(rx,ry);t.anisotropy=8;if(srgb)t.colorSpace=THREE.SRGBColorSpace;return t;};
-  const asphalt=(rx,ry)=>new THREE.MeshStandardMaterial({map:tex('asphalt_02_diff',rx,ry,true),normalMap:tex('asphalt_02_nor_gl',rx,ry),roughnessMap:tex('asphalt_02_rough',rx,ry),color:0xb8b8b8,roughness:1,envMapIntensity:.5});
+  const asphalt=(rx,ry)=>new THREE.MeshStandardMaterial({map:tex('asphalt_02_diff',rx,ry,true),normalMap:tex('asphalt_02_nor_gl',rx,ry),roughnessMap:tex('asphalt_02_rough',rx,ry),color:0xb8b8b8,roughness:1,envMapIntensity:.2});
   const world=new THREE.Group();scene.add(world);
   const addMesh=(g,m,x,y,z,rx=-Math.PI/2)=>{const o=new THREE.Mesh(g,m);o.position.set(x,y,z);o.rotation.x=rx;o.receiveShadow=true;world.add(o);return o;};
   let car;if(lab==='bikebrake'){car=bikeWithRider('#b91c1c');}else{try{car=await carFromGLB('suv','#b3121b');}catch(e){car=buildCarFallback('#b3121b');}}
@@ -38,7 +38,7 @@ export async function mountLab(canvas,{lab='stopping',values={},onFrame}={}){
   let roadZ0=0,roadLen=360,skidInst=null,zones=null,marks=null,hazard=null,ring=null,P={};
   function buildBrake(){
     addMesh(new THREE.PlaneGeometry(9.4,roadLen),asphalt(2.4,roadLen/3.2),0,0,-roadLen/2+40);
-    const gm=new THREE.MeshStandardMaterial({map:tex('leafy_grass_diff',260,260,true),normalMap:tex('leafy_grass_nor_gl',260,260),roughnessMap:tex('leafy_grass_rough',260,260),color:0xe6ffd0,roughness:1,envMapIntensity:.6});
+    const gm=new THREE.MeshStandardMaterial({map:tex('leafy_grass_diff',260,260,true),normalMap:tex('leafy_grass_nor_gl',260,260),roughnessMap:tex('leafy_grass_rough',260,260),color:0xe6ffd0,roughness:1,envMapIntensity:.08});
     addMesh(new THREE.PlaneGeometry(1400,1400),gm,0,-.02,-roadLen/2+40);
     const kb=new THREE.MeshStandardMaterial({map:tex('concrete_pavement_02_diff',1,roadLen/3,true),normalMap:tex('concrete_pavement_02_nor_gl',1,roadLen/3),roughness:.9,color:0xd0d0d0});
     for(const sx of[-1,1]){const k=new THREE.Mesh(new THREE.BoxGeometry(.5,.16,roadLen),kb);k.position.set(sx*4.95,.08,-roadLen/2+40);k.receiveShadow=true;k.castShadow=true;world.add(k);}
@@ -59,8 +59,8 @@ export async function mountLab(canvas,{lab='stopping',values={},onFrame}={}){
   }
   function buildCorner(){
     const R=clamp(values.radius||60,18,140);P.R=R;
-    addMesh(new THREE.PlaneGeometry(500,500),new THREE.MeshStandardMaterial({map:tex('leafy_grass_diff',90,90,true),normalMap:tex('leafy_grass_nor_gl',90,90),roughnessMap:tex('leafy_grass_rough',90,90),color:0xe6ffd0,roughness:1,envMapIntensity:.6}),0,-.02,0);
-    const am=asphalt(R/2,1.2);am.map.repeat.set(R/2,1.2);const rg=new THREE.Mesh(new THREE.RingGeometry(R-4.6,R+4.6,160,1),am);rg.rotation.x=-Math.PI/2;rg.position.y=0;rg.receiveShadow=true;
+    addMesh(new THREE.PlaneGeometry(500,500),new THREE.MeshStandardMaterial({map:tex('leafy_grass_diff',90,90,true),normalMap:tex('leafy_grass_nor_gl',90,90),roughnessMap:tex('leafy_grass_rough',90,90),color:0xe6ffd0,roughness:1,envMapIntensity:.08}),0,-.02,0);
+    const am=asphalt(R/2,1.2);[am.map,am.normalMap,am.roughnessMap].forEach(t=>t&&t.repeat.set(1,1));am.normalMap=null;am.roughnessMap=null;am.roughness=.95;am.metalness=0;const rg=new THREE.Mesh(new THREE.RingGeometry(R-4.6,R+4.6,160,1),am);rg.rotation.x=-Math.PI/2;rg.position.y=0;rg.receiveShadow=true;
     // remap ring UVs to run around the circumference
     const uv=rg.geometry.attributes.uv,pos=rg.geometry.attributes.position;for(let i=0;i<uv.count;i++){const a=Math.atan2(pos.getY(i),pos.getX(i));const r=Math.hypot(pos.getX(i),pos.getY(i));uv.setXY(i,(a+Math.PI)/(2*Math.PI)*(R/1.2),(r-(R-4.6))/9.2*2.4);}world.add(rg);
     const ln=new THREE.Mesh(new THREE.RingGeometry(R-.07,R+.07,160,1),new THREE.MeshBasicMaterial({color:0xf4f0dc,transparent:true,opacity:.85,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1}));ln.rotation.x=-Math.PI/2;ln.position.y=.012;world.add(ln);
