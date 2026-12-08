@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import {lt as T} from '../lib/labtext';
-import {buildBike,bikeFromGLB} from './vehicles';
+import {buildBike,bikeFromGLB,loadProp} from './vehicles';
 import {buildPerson} from './life';
 export function bikeWithRider(color='#b91c1c'){const v=buildBike(color);const r=buildPerson({id:'rd',kind:'adult',color});const rg=r.rig,g=r.group;g.position.set(0,.38,.32);g.rotation.y=0;rg.hips.position.y=rg.hipY*.62;rg.body.rotation.x=-.18;rg.legs.forEach((l,i)=>{l.th.rotation.x=1.15;l.kn.rotation.x=-1.2;l.th.position.x=(i?1:-1)*.12;});rg.arms.forEach(a=>{a.sh.rotation.x=1.05;a.el.rotation.x=-.2;});v.group.add(g);v.rider=r;v.length=2.0;v.body=v.group;const tl=v.brake&&v.brake[0];if(tl&&tl.emissive){v.brakeMat={set opacity(x){tl.emissiveIntensity=x*3.2;},get opacity(){return 0;}};}return v;}
 const G=9.81,clamp=(x,a,b)=>Math.max(a,Math.min(b,x)),lerp=(a,b,k)=>a+(b-a)*k,sm=x=>x*x*(3-2*x);
@@ -62,12 +62,64 @@ async engine(c){const {world,setText,label,values}=c;const g=new THREE.Group();w
       const stroke=((a%(Math.PI*4))+Math.PI*4)%(Math.PI*4);const pw=Math.max(0,Math.sin((a%(Math.PI*2))));glows[i].material.opacity=(Math.cos(a)>.85?1:Math.max(0,Math.cos(a)))*.9*(.25+s.load/100*.75)*(Math.sin(a*.5+i)>0?1:.3);glows[i].scale.setScalar(.7+s.load/100*.6);}
     const P=(s.rpm*(s.load/100)*.04);setText(gl,`${s.rpm.toFixed(0)} rpm · load ${s.load.toFixed(0)}% · ≈${P.toFixed(0)} kW (slowed 45×)`,'rgba(10,14,22,.85)');const a2=s.t*.12;
     return{follow:V3(Math.sin(a2)*7.2,3.4,Math.cos(a2)*7.2),look:V3(0,1.9,0),fov:40,speed:0,dist:0,info:T('sc.3.30.1',[s.rpm.toFixed(0),(s.rpm/60).toFixed(0)]),done:false};}};},
-async gears(c){const {world,setText,label,values}=c;const g=new THREE.Group();world.add(g);const mkGear=(r,n,col)=>{const gr=new THREE.Group();const d=new THREE.Mesh(new THREE.CylinderGeometry(r,r,.38,48),std(col,.3,.9));d.rotation.x=Math.PI/2;gr.add(d);for(let i=0;i<n;i++){const a=i/n*Math.PI*2;const t=new THREE.Mesh(new THREE.BoxGeometry(Math.PI*2*r/n*.45,.2,.38),std(col,.3,.9));t.position.set(Math.cos(a)*(r+.09),Math.sin(a)*(r+.09),0);t.rotation.z=a+Math.PI/2;gr.add(t);}gr.traverse(o=>o.castShadow=true);return gr;};
-  const RAT=[0,3.6,2.2,1.5,1.1,.85,.7],gl=label('',{w:520,h:64,fs:24});gl.position.set(0,3.4,0);world.add(gl);const tire=new THREE.Mesh(new THREE.TorusGeometry(.7,.28,18,40),std(0x1a1a1d,.9,0));const rim=new THREE.Mesh(new THREE.CylinderGeometry(.62,.62,.3,6),std(0xb0b8c0,.3,.9));rim.rotation.x=Math.PI/2;const wheel=new THREE.Group();wheel.add(tire,rim);wheel.position.set(4.4,.8,0);g.add(wheel);let gIn,gOut,S,r2=1;
-  function rebuild(gear){if(gIn)g.remove(gIn);if(gOut)g.remove(gOut);const ratio=RAT[gear]||1;r2=ratio;gIn=mkGear(.9,18,0xc9a14a);gIn.position.set(-1.2,1.1,0);const n2=Math.round(18*ratio);gOut=mkGear(.9*ratio,n2,0x8aa0b8);gOut.position.set(-1.2+.9+.9*ratio+.1,1.1,0);g.add(gIn,gOut);S.n2=n2;wheel.position.x=gOut.position.x+2.6;const ax=new THREE.Mesh(new THREE.CylinderGeometry(.07,.07,2.6,12),std(0x666b72,.4,.9));ax.rotation.z=Math.PI/2;ax.position.set(gOut.position.x+1.3,1.1,0);g.add(ax);}
-  return{start(){S={t:0,ph:0,gear:clamp(Math.round(values.gear||3),1,6),sp:clamp(values.speed||50,5,160)};rebuild(S.gear);},
-  step(dt){const s=S;s.t+=dt;if(Math.round(values.gear||3)!==s.gear||(values.speed||50)!==s.sp){s.gear=clamp(Math.round(values.gear||3),1,6);s.sp=clamp(values.speed||50,5,160);rebuild(s.gear);}
-    const ratio=RAT[s.gear],wr=s.sp/3.6/.31/(Math.PI*2)*60,erpm=wr*ratio*3.9;const spin=(erpm/60)/40*Math.PI*2;s.ph+=spin*dt;gIn.rotation.z=s.ph;gOut.rotation.z=-s.ph/ratio+Math.PI/18;wheel.rotation.z=-s.ph/ratio*.7;
-    const torque=ratio*3.9;setText(gl,T('sc.3.37.1',[s.gear,ratio,erpm.toFixed(0),torque.toFixed(1)]),erpm>6200?'rgba(200,40,30,.92)':'rgba(10,14,22,.85)');const a=s.t*.1;
-    return{follow:V3(1.6+Math.sin(a)*1.5,3.2,8.5),look:V3(1.8,1.2,0),fov:44,speed:s.sp/3.6,dist:0,info:T('sc.3.38.1',[s.gear,ratio]),done:false};}};},
+async gears(c){const {world,setText,label,values,glowTex}=c;
+  const RATIOS={3:[2.84,1.68,1],4:[3.5,2.1,1.4,1],5:[3.62,2.19,1.41,1,.83],6:[3.82,2.26,1.64,1.29,1,.76],7:[4.2,2.9,2,1.45,1.1,.85,.69]};
+  const steel=new THREE.MeshPhysicalMaterial({color:0x9ba4ae,metalness:1,roughness:.26,clearcoat:.35,clearcoatRoughness:.3,envMapIntensity:1.3});
+  const hotM=new THREE.MeshPhysicalMaterial({color:0xd9a441,metalness:1,roughness:.22,clearcoat:.5,emissive:0x3a1c00,emissiveIntensity:.6,envMapIntensity:1.4});
+  const dark=new THREE.MeshPhysicalMaterial({color:0x4a5058,metalness:.9,roughness:.4,envMapIntensity:1});
+  const brass=new THREE.MeshPhysicalMaterial({color:0xc89a3c,metalness:1,roughness:.2,clearcoat:.6,envMapIntensity:1.5});
+  const gl=label('',{w:520,h:64,fs:24});gl.position.set(0,4.4,0);world.add(gl);
+  const root=new THREE.Group();root.position.y=.35;world.add(root);
+  // ---- real CC0 parts: flywheel/clutch (steel-gear-wheel) and differential (car-differential-gear) ----
+  const fly=await loadProp('/models/steel-gear-wheel.glb',2.1,'x');const flyP=new THREE.Group();flyP.rotation.y=Math.PI/2;flyP.add(fly);
+  const diff=await loadProp('/models/car-differential-gear.glb',1.7,'x');const diffP=new THREE.Group();diffP.rotation.z=Math.PI/2;diffP.add(diff);
+  [fly,diff].forEach(o=>o.traverse(m=>{if(m.isMesh){m.material=m.material.clone();m.material.envMapIntensity=1.3;}}));
+  // centre the models on their own axes so they spin in place
+  const ctr=o=>{const b=new THREE.Box3().setFromObject(o),cc=b.getCenter(new THREE.Vector3());o.position.sub(cc);};ctr(fly);ctr(diff);
+  const tire=new THREE.Mesh(new THREE.TorusGeometry(.78,.3,22,48),new THREE.MeshStandardMaterial({color:0x151518,roughness:.92}));const rim=new THREE.Mesh(new THREE.CylinderGeometry(.66,.66,.34,40),new THREE.MeshPhysicalMaterial({color:0xc4cad2,metalness:1,roughness:.2}));rim.rotation.x=Math.PI/2;
+  const spokes=new THREE.Group();for(let i=0;i<5;i++){const sp=new THREE.Mesh(new THREE.BoxGeometry(.12,.62,.3),dark);sp.position.y=.3;const q=new THREE.Group();q.rotation.z=i*Math.PI*2/5;q.add(sp);spokes.add(q);}
+  const wheelIn=new THREE.Group();wheelIn.add(tire,rim,spokes);const wheelP=new THREE.Group();wheelP.rotation.y=Math.PI/2;wheelP.add(wheelIn);
+  const Y_MAIN=1.75,Y_CNT=0,CD=Y_MAIN-Y_CNT;
+  const mkGear=(Z,m,w,mat,hub=.15)=>{const Rp=Z*m/2,Ro=Rp+m*1.0,Rr=Rp-m*1.25,p=Math.PI*2/Z;const sh=new THREE.Shape();let first=true;const pt=(a,r)=>{const x=Math.cos(a)*r,y=Math.sin(a)*r;if(first){sh.moveTo(x,y);first=false;}else sh.lineTo(x,y);};
+    for(let k=0;k<Z;k++){const a=k*p;pt(a-.5*p,Rr);pt(a-.3*p,Rr);pt(a-.15*p,Ro);pt(a+.15*p,Ro);pt(a+.3*p,Rr);}
+    sh.closePath();const h=new THREE.Path();h.absarc(0,0,hub,0,Math.PI*2,true);sh.holes.push(h);
+    if(Rr>.75){const n=6,rr=(Rr+hub+.1)/2,r2=(Rr-hub-.2)/2.6;for(let i=0;i<n;i++){const a=i/n*Math.PI*2,hp=new THREE.Path();hp.absarc(Math.cos(a)*rr,Math.sin(a)*rr,r2,0,Math.PI*2,true);sh.holes.push(hp);}}
+    const geo=new THREE.ExtrudeGeometry(sh,{depth:w,bevelEnabled:true,bevelThickness:.018,bevelSize:.014,bevelSegments:2,curveSegments:10});geo.translate(0,0,-w/2);
+    const mesh=new THREE.Mesh(geo,mat);mesh.castShadow=true;mesh.receiveShadow=true;const g=new THREE.Group();g.rotation.y=Math.PI/2;g.add(mesh);return{g,mesh,R:Ro};};
+  const shaft=(len,r,y,x0,mat=dark)=>{const m=new THREE.Mesh(new THREE.CylinderGeometry(r,r,len,32),mat);m.rotation.z=Math.PI/2;m.position.set(x0+len/2,y,0);m.castShadow=true;return m;};
+  let gearsG=null,S,n=0,items=[],collar,sel=1;
+  const ZT=46,PITCH=.6,GW=.28;
+  function build(num){if(gearsG)root.remove(gearsG);gearsG=new THREE.Group();root.add(gearsG);n=num;items=[];const rat=RATIOS[n];const m=2*CD/ZT;
+    const x0=-(n)*PITCH/2-.1;                              // input pair first, then gears 1..n
+    // input (constant-mesh) pair
+    const Zin=23,inMain=mkGear(Zin,m,GW,steel),inCnt=mkGear(Zin,m,GW,steel);inMain.g.position.set(x0,Y_MAIN,0);inCnt.g.position.set(x0,Y_CNT,0);gearsG.add(inMain.g,inCnt.g);
+    const rows=[];for(let i=0;i<n;i++){const zc=clamp(Math.round(ZT/(1+rat[i])),9,34),zm=ZT-zc;const gm=mkGear(zm,m,GW,steel,.15),gc=mkGear(zc,m,GW,steel,.15),x=x0+(i+1)*PITCH;gm.g.position.set(x,Y_MAIN,0);gc.g.position.set(x,Y_CNT,0);gearsG.add(gm.g,gc.g);rows.push({gm,gc,zm,zc,x,r:zm/zc});}
+    const xEnd=x0+(n+1)*PITCH;
+    gearsG.add(shaft(xEnd-x0+1.8,.13,Y_MAIN,x0-.9,new THREE.MeshPhysicalMaterial({color:0xaab2bb,metalness:1,roughness:.18,envMapIntensity:1.4})));
+    gearsG.add(shaft(xEnd-x0+.2,.15,Y_CNT,x0-.3,new THREE.MeshPhysicalMaterial({color:0xaab2bb,metalness:1,roughness:.18,envMapIntensity:1.4})));
+    // bearings + end plates
+    for(const [x,y] of [[x0-.25,Y_MAIN],[xEnd+.2,Y_MAIN],[x0-.25,Y_CNT],[xEnd+.1,Y_CNT]]){const b=new THREE.Mesh(new THREE.CylinderGeometry(.3,.3,.16,32),dark);b.rotation.z=Math.PI/2;b.position.set(x,y,0);gearsG.add(b);}
+    for(const x of [x0-.45,xEnd+.35]){const pl=new THREE.Mesh(new THREE.BoxGeometry(.1,3.4,2.6),new THREE.MeshPhysicalMaterial({color:0x3a4048,metalness:.8,roughness:.5,transparent:true,opacity:.35}));pl.position.set(x,Y_MAIN/2,0);gearsG.add(pl);}
+    // sliding engagement collar (synchro sleeve)
+    collar=new THREE.Mesh(new THREE.CylinderGeometry(.3,.3,.3,40),brass);collar.rotation.z=Math.PI/2;collar.position.set(rows[0].x,Y_MAIN,0);collar.castShadow=true;gearsG.add(collar);
+    // clutch + engine side, differential + wheel on the output side
+    flyP.position.set(x0-1.5,Y_MAIN,0);gearsG.add(flyP);gearsG.add(shaft(1.1,.13,Y_MAIN,x0-1.5));
+    diffP.position.set(xEnd+1.7,Y_MAIN,0);gearsG.add(diffP);wheelP.position.set(xEnd+3.4,Y_MAIN-.15,0);gearsG.add(wheelP);gearsG.add(shaft(3.4,.1,Y_MAIN,xEnd+.2));
+    // gear labels
+    rows.forEach((q,i)=>{const lb=label(String(i+1),{w:56,h:56,fs:30});lb.position.set(q.x,Y_MAIN+q.gm.R+.4,0);lb.scale.multiplyScalar(.55);gearsG.add(lb);q.lb=lb;});
+    items={inMain,inCnt,Zin,m,rows,x0,xEnd};}
+  const cfn=(ZA,ZB)=>((ZB-ZA)/4+.5)*Math.PI*2/ZB;     // phase so teeth of A fit the gaps of B
+  const GLOW=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,color:0xffb040,blending:THREE.AdditiveBlending,depthWrite:false,transparent:true,opacity:.55}));GLOW.scale.set(1.6,1.6,1);world.add(GLOW);
+  return{start(){const nn=clamp(Math.round(values.speeds||5),3,7);S={t:0,ph:0,n:nn,gear:clamp(Math.round(values.gear||3),1,nn),sp:clamp(values.speed||50,5,160),cx:0};build(nn);sel=S.gear;S.cx=items.rows[sel-1].x;},
+  step(dt){const s=S;s.t+=dt;const nn=clamp(Math.round(values.speeds||5),3,7);if(nn!==s.n){s.n=nn;build(nn);}s.gear=clamp(Math.round(values.gear||3),1,s.n);s.sp=clamp(values.speed||50,5,160);
+    const q=items.rows[s.gear-1],ratio=q.r,wr=s.sp/3.6/.31/(Math.PI*2)*60,erpm=wr*ratio*3.9;s.ph+=(erpm/60)/40*Math.PI*2*dt;
+    const thIn=s.ph,Zc=items.Zin,thC=-thIn*items.Zin/Zc+cfn(items.Zin,Zc);
+    items.inMain.g.children[0].rotation.z=thIn;items.inCnt.g.children[0].rotation.z=thC;
+    items.rows.forEach((r,i)=>{r.gc.g.children[0].rotation.z=thC;const thM=-(thC-cfn(r.zm,r.zc))*r.zc/r.zm;r.gm.g.children[0].rotation.z=thM;const on=i===s.gear-1;r.gm.mesh.material=on?hotM:steel;r.gc.mesh.material=on?hotM:steel;r.lb.material.opacity=on?1:.55;});
+    const thSel=-(thC-cfn(q.zm,q.zc))*q.zc/q.zm;
+    fly.parent.rotation.z=thIn;diff.rotation.y=thSel/3.9*1.5;wheelIn.rotation.z=thSel/3.9;
+    s.cx+=(q.x-s.cx)*Math.min(1,dt*7);collar.position.x=s.cx;collar.rotation.x=thSel;GLOW.position.set(s.cx,Y_MAIN+.35,.4);GLOW.material.opacity=.45+.15*Math.sin(s.t*5);
+    const torque=ratio*3.9;setText(gl,T('sc.3.37.1',[s.gear,ratio.toFixed(2),erpm.toFixed(0),torque.toFixed(1)]),erpm>6200?'rgba(200,40,30,.92)':'rgba(10,14,22,.85)');
+    const a=s.t*.1,span=(items.xEnd-items.x0)+6;
+    return{follow:V3(Math.sin(a)*2.2+.6,3.6,Math.max(7,span*.56)),look:V3(.6,1.4,0),fov:46,speed:s.sp/3.6,dist:0,info:T('sc.3.38.1',[s.gear,ratio.toFixed(2)]),done:false};}};},
 };

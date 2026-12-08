@@ -40,3 +40,6 @@ shrub_02, shrub_03, shrub_04 (Poly Haven, CC0)
 
 ## Helmet lab (mint.gg, CC0)
 - black-motorcycle-helmet.glb - https://mint.gg/free-3d-models/black-motorcycle-helmet (CC0). Also uses sportbike.glb, crash-test-dummy.glb and the Poly Haven concrete_road_barrier above.
+
+## Gears lab (mint.gg, CC0)
+- steel-gear-wheel.glb (flywheel/clutch), car-differential-gear.glb (differential) - https://mint.gg/free-3d-models (CC0). Gears, shafts, collar and tyre are procedural.
