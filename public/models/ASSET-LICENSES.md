@@ -43,3 +43,4 @@ shrub_02, shrub_03, shrub_04 (Poly Haven, CC0)
 
 ## Gears lab (mint.gg, CC0)
 - steel-gear-wheel.glb (flywheel/clutch), car-differential-gear.glb (differential) - https://mint.gg/free-3d-models (CC0). Gears, shafts, collar and tyre are procedural.
+- car-wheel-and-tire.glb (wheel-size and tyre-pressure labs) - https://mint.gg/free-3d-models/car-wheel-and-tire (CC0)
