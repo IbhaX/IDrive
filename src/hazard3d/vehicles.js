@@ -103,6 +103,19 @@ export async function carFromGLB(spec,color,{emergency=false}={}){
   return v;
 }
 
+const BIKE_SPECS={sport:{url:'/models/sportbike.glb',length:2.05},commuter:{url:'/models/commuter.glb',length:1.95},taxi:{url:'/models/taxi.glb',length:1.95}};
+export async function bikeFromGLB(spec='sport',{flip=false}={}){
+  const s=BIKE_SPECS[spec]||BIKE_SPECS.sport;const gltf=await loadGLB(s.url);
+  const v=shell();const model=gltf.scene.clone(true);
+  const box0=new THREE.Box3().setFromObject(model);const size=box0.getSize(new THREE.Vector3());const scale=s.length/size.z;
+  model.scale.setScalar(scale);const b=new THREE.Box3().setFromObject(model);model.position.set(-(b.min.x+b.max.x)/2,-b.min.y,-(b.min.z+b.max.z)/2);
+  const pivot=new THREE.Group();pivot.add(model);if(flip)pivot.rotation.y=Math.PI;
+  model.traverse(o=>{if(!o.isMesh)return;o.castShadow=true;o.receiveShadow=true;const m=o.material;if(m){m.envMapIntensity=.9;if('roughness' in m)m.roughness=Math.min(m.roughness??.5,.55);}});
+  v.group.add(pivot);v.body=pivot;v.length=s.length;v.width=size.x*scale;v.height=size.y*scale;v.glb=true;v.spec=spec;
+  const bm=new THREE.MeshBasicMaterial({color:0xff1208,transparent:true,opacity:0,blending:THREE.AdditiveBlending,depthWrite:false});v.brakeMat=bm;
+  const q=new THREE.Mesh(new THREE.PlaneGeometry(.2,.1),bm);q.position.set(0,v.height*.62,s.length/2-.05);v.group.add(q);
+  return v;
+}
 /* ---------- procedural vehicles ---------- */
 export function buildBus(color='#c0392b'){
   const v=shell();v.length=10.2;v.width=2.5;v.height=3.2;const g=v.group;

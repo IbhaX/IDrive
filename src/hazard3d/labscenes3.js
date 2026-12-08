@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import {lt as T} from '../lib/labtext';
-import {buildBike} from './vehicles';
+import {buildBike,bikeFromGLB} from './vehicles';
 import {buildPerson} from './life';
 export function bikeWithRider(color='#b91c1c'){const v=buildBike(color);const r=buildPerson({id:'rd',kind:'adult',color});const rg=r.rig,g=r.group;g.position.set(0,.38,.32);g.rotation.y=0;rg.hips.position.y=rg.hipY*.62;rg.body.rotation.x=-.18;rg.legs.forEach((l,i)=>{l.th.rotation.x=1.15;l.kn.rotation.x=-1.2;l.th.position.x=(i?1:-1)*.12;});rg.arms.forEach(a=>{a.sh.rotation.x=1.05;a.el.rotation.x=-.2;});v.group.add(g);v.rider=r;v.length=2.0;v.body=v.group;const tl=v.brake&&v.brake[0];if(tl&&tl.emissive){v.brakeMat={set opacity(x){tl.emissiveIntensity=x*3.2;},get opacity(){return 0;}};}return v;}
 const G=9.81,clamp=(x,a,b)=>Math.max(a,Math.min(b,x)),lerp=(a,b,k)=>a+(b-a)*k,sm=x=>x*x*(3-2*x);
@@ -11,11 +11,11 @@ function dummy(col=0xe8b04a,sc=1){const g=new THREE.Group();const m=std(col,.6,.
   g.traverse(o=>{if(o.isMesh)o.castShadow=true;});g.userData={torso,head};g.scale.setScalar(sc);return g;}
 function textPanel(w=300,h=360){const c=document.createElement('canvas');c.width=w;c.height=h;const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;const s=new THREE.Sprite(new THREE.SpriteMaterial({map:t,transparent:true,depthTest:false}));s.renderOrder=30;s.userData={c,t};return s;}
 export const makers3={
-async lean(c){const {world,setText,label,values}=c;const b=bikeWithRider('#b91c1c');const lean=new THREE.Group(),yaw=new THREE.Group();lean.add(b.group);yaw.add(lean);world.add(yaw);const gl=label('',{w:430,h:64,fs:26});world.add(gl);let S;
+async lean(c){const {world,setText,label,values}=c;let b;try{b=await bikeFromGLB('taxi');}catch(e){b=bikeWithRider('#b91c1c');}const lean=new THREE.Group(),yaw=new THREE.Group();lean.add(b.group);yaw.add(lean);world.add(yaw);const gl=label('',{w:430,h:64,fs:26});world.add(gl);let S;
   return{start(){const sp=clamp(values.speed||50,10,120)/3.6,R=clamp(values.radius||35,12,38);S={t:0,v:sp,R,th:0,a:Math.atan(sp*sp/(G*R)),la:0};},
   step(dt){const s=S;s.t+=dt;s.th+=s.v/s.R*dt;const x=Math.cos(s.th)*s.R,z=Math.sin(s.th)*s.R,tx=-Math.sin(s.th),tz=Math.cos(s.th);yaw.position.set(x,0,z);yaw.rotation.y=Math.atan2(-tx,-tz);const k=sm(clamp(s.t/1.5,0,1));s.la=s.a*k;lean.rotation.z=-s.la*Math.sign(1);
-    gl.position.set(x*.55,2.6,z*.55);setText(gl,`lean ${(s.la*57.3).toFixed(0)}° · ${(Math.tan(s.la)).toFixed(2)} g sideways`,'rgba(10,14,22,.85)');const done=s.t>14;
-    return{follow:V3(x*1.28+tx*-4,1.4,z*1.28+tz*-4),look:V3(x,.8,z),fov:46,speed:s.v,dist:s.th*s.R,info:done?T('sc.3.17.1',[(s.v*3.6).toFixed(0),s.R.toFixed(0),(s.a*57.3).toFixed(0)]):null,done};}};},
+    gl.position.set(x,2.5,z);setText(gl,`lean ${(s.la*57.3).toFixed(0)}° · ${(Math.tan(s.la)).toFixed(2)} g sideways`,'rgba(10,14,22,.85)');const done=s.t>14;
+    const ca=.2+.6*(.5+.5*Math.sin(s.t*.35)),cd=4.6,ox=Math.cos(s.th),oz=Math.sin(s.th);return{follow:V3(x+ox*cd*Math.cos(ca)-tx*cd*Math.sin(ca),1.15+.35*Math.sin(s.t*.35+1),z+oz*cd*Math.cos(ca)-tz*cd*Math.sin(ca)),look:V3(x+tx*.8,.85,z+tz*.8),fov:40,speed:s.v,dist:s.th*s.R,info:done?T('sc.3.17.1',[(s.v*3.6).toFixed(0),s.R.toFixed(0),(s.a*57.3).toFixed(0)]):null,done};}};},
 async engine(c){const {world,setText,label,values}=c;const g=new THREE.Group();world.add(g);const metal=std(0x8a929c,.3,.9),gold=std(0xc9a14a,.35,.9),glass=new THREE.MeshPhysicalMaterial({color:0xbad4e8,transparent:true,opacity:.18,roughness:.05,metalness:0,side:2,depthWrite:false});const pist=[],rods=[],glows=[];
   const crank=new THREE.Group();crank.position.y=.9;g.add(crank);const shaft=new THREE.Mesh(new THREE.CylinderGeometry(.09,.09,3.6,24),metal);shaft.rotation.z=Math.PI/2;crank.add(shaft);
   const fly=new THREE.Mesh(new THREE.CylinderGeometry(.7,.7,.14,48),std(0x383d45,.4,.9));fly.rotation.z=Math.PI/2;fly.position.x=2;crank.add(fly);for(let i=0;i<24;i++){const t=new THREE.Mesh(new THREE.BoxGeometry(.16,.06,.05),metal);const a=i/24*Math.PI*2;t.position.set(2,Math.cos(a)*.72,Math.sin(a)*.72);t.rotation.x=a;crank.add(t);}
