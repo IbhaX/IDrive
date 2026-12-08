@@ -236,18 +236,23 @@ async fourstroke(c){const {world,scene,label,setText,values}=c;
     pos(pI,uI,jI,inC,liftI);pos(pE,uE,jE,exC,liftE);
     setText(nameL,NAMES[stroke],stroke===2?'rgba(190,70,20,.92)':'rgba(10,14,22,.88)');setText(sub,DESC[stroke],'rgba(10,14,22,.82)');
     const a2=Math.sin(s.t*.18)*.55;return{follow:V3(Math.sin(a2)*7.6,3.2+Math.sin(s.t*.12)*.3,Math.cos(a2)*7.6),look:V3(0,2.5,0),fov:38,speed:0,dist:0,info:null,done:false};}};},
-async tyre(c){const {world,label,setText,values,lab}=c;const gl=label('',{w:540,h:64,fs:24});world.add(gl);
+async tyre(c){const {world,label,setText,values,lab,car}=c;if(car&&car.group)car.group.visible=false;const gl=label('',{w:540,h:64,fs:24});world.add(gl);
   const wheelProp=await loadProp('/models/car-wheel-and-tire.glb',.68,'y');wheelProp.position.y=-.34;wheelProp.traverse(o=>{if(o.isMesh&&o.material){o.material=o.material.clone();o.material.envMapIntensity=2.4;if('roughness' in o.material)o.material.roughness=.55;}});const wheelPivot=new THREE.Group();wheelPivot.rotation.y=Math.PI/2;wheelPivot.add(wheelProp);
   const mkT=(r,wd,col)=>{const g=new THREE.Group();const w=wheelPivot.clone(true);w.scale.setScalar(r/.34);g.add(w);g.userData={tire:w};return g;};
   const A=mkT(.34,.3,0xc0c5cc),B=mkT(.34,.3,0xc0c5cc);const wA=new THREE.Group(),wB=new THREE.Group();wA.add(A);wB.add(B);world.add(wA,wB);
+  const dimG=new THREE.Group();world.add(dimG);const dimMat=new THREE.MeshBasicMaterial({color:0xffd24a,depthTest:false,transparent:true,opacity:.95});
+  const bar=(w,h)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,.01),dimMat);m.renderOrder=29;dimG.add(m);return m;};
+  const mkDim=()=>{const lb=label('',{w:210,h:56,fs:26});lb.scale.multiplyScalar(.5);dimG.add(lb);return{v:bar(.018,1),t:bar(.16,.018),b:bar(.16,.018),lb};};
+  const dA=mkDim(),dB=mkDim(),refL=bar(1,.01);refL.material=dimMat.clone();refL.material.opacity=.5;
+  const placeDim=(d,x,r,txt)=>{d.v.position.set(x,r,.2);d.v.scale.y=2*r;d.t.position.set(x,2*r,.2);d.b.position.set(x,0,.2);d.lb.position.set(x,2*r+.17,.2);setText(d.lb,txt,'rgba(60,45,0,.92)');};
   const patch=new THREE.Mesh(new THREE.PlaneGeometry(1,1),new THREE.MeshBasicMaterial({color:0x2ee59d,transparent:true,opacity:.8}));patch.rotation.x=-Math.PI/2;patch.position.y=.012;world.add(patch);
   const mk=(n)=>{const m=new THREE.Group();const f=new THREE.Mesh(new THREE.BoxGeometry(.04,.02,.3),std(0xf4f0dc));f.position.y=.01;m.add(f);return m;};let S;
   return{start(){S={t:0,ph:0,done:false};},
   step(dt){const s=S;s.t+=dt;let txt='',info=null;const sp=2.4;
-    if(lab==='tyrepressure'){const p=clamp(values.pressure||30,18,42),ld=clamp(values.load||100,25,200)/100,F=1400*G/4*ld,area=F/(p*6895)*1e4,sq=clamp(1-(p-18)/24,0,1)*.9+.1;wB.visible=false;wA.position.set(0,.34-sq*.04,0);A.scale.set(1,1-sq*.1,1);s.ph+=sp/.34*dt;A.rotation.z=-s.ph;const len=Math.sqrt(area*1.6),wid=area/len;patch.visible=true;patch.scale.set(.3,clamp(len/100,.06,.4),1);patch.position.set(0,.012,0);patch.material.color.set(p<24?0xff5a3a:p>37?0xffc02e:0x2ee59d);
+    if(lab==='tyrepressure'){dimG.visible=false;const p=clamp(values.pressure||30,18,42),ld=clamp(values.load||100,25,200)/100,F=1400*G/4*ld,area=F/(p*6895)*1e4,sq=clamp(1-(p-18)/24,0,1)*.9+.1;wB.visible=false;wA.position.set(0,.34-sq*.04,0);A.scale.set(1,1-sq*.1,1);s.ph+=sp/.34*dt;A.rotation.z=-s.ph;const len=Math.sqrt(area*1.6),wid=area/len;patch.visible=true;patch.scale.set(.3,clamp(len/100,.06,.4),1);patch.position.set(0,.012,0);patch.material.color.set(p<24?0xff5a3a:p>37?0xffc02e:0x2ee59d);
       txt=T('sc.4.142.1',[p,area.toFixed(0),len.toFixed(0),wid.toFixed(0)]);if(s.t>9){s.done=true;info=p<26?T('sc.4.142.2'):p>37?T('sc.4.142.3'):T('sc.4.142.4');}
       return{follow:V3(2.2,.6,2.6),look:V3(0,.3,0),fov:34,speed:0,dist:0,info,done:s.done,hud:txt};}
-    const ch=clamp(values.change||5,-10,15)/100;wA.visible=wB.visible=true;patch.visible=false;const rA=.34,rB=.34*(1+ch);A.scale.setScalar(1);B.scale.setScalar(1+ch);wA.position.set(-.9,rA,0);wB.position.set(.9,rB,0);s.ph+=7*dt;A.rotation.z=-s.ph;B.rotation.z=-s.ph;
+    const ch=clamp(values.change||5,-10,15)/100;wA.visible=wB.visible=true;patch.visible=false;const mmA=clamp(values.diameter||600,300,900),rA=mmA/2000,rB=rA*(1+ch);A.scale.setScalar(rA/.34);B.scale.setScalar(rB/.34);wA.position.set(-.62,rA,0);wB.position.set(.62,rB,0);dimG.visible=true;placeDim(dA,-.62-rA-.12,rA,'Ø '+mmA.toFixed(0)+' mm');placeDim(dB,.62+rB+.12,rB,'Ø '+(mmA*(1+ch)).toFixed(0)+' mm');refL.position.set(0,2*rA,.2);refL.scale.x=1.6+rA+rB;s.ph+=7*dt;A.rotation.z=-s.ph;B.rotation.z=-s.ph;
     txt=`speedo 100 km/h · actual ${(100*(1+ch)).toFixed(1)} km/h · after 8 s B is ${(s.ph*(rB-rA)).toFixed(1)} m ahead`;if(s.t>9){s.done=true;info=T('sc.4.145.1',[(ch*100).toFixed(0),(ch*100).toFixed(0)]);}
-    return{follow:V3(1.1,.75,3.1),look:V3(0,.42,0),fov:34,speed:0,dist:0,info,done:s.done,hud:txt};}};},
+    return{follow:V3(.12,.5,3.5),look:V3(0,.36,0),fov:36,speed:0,dist:0,info,done:s.done,hud:txt};}};},
 };
