@@ -118,11 +118,11 @@ export async function mountLab(canvas,{lab='stopping',values={},onFrame}={}){
     if(defo&&fam!=='crash'){defo.reset();fx.clear();state.fin=false;}
     if(fam==='brake'){const gr=Math.atan((values.grade||0)/100);world.rotation.x=lab==='slope'?gr:lab==='ghat'?-gr:0;world.updateMatrix();}
     state.t=0;state.phase='run';state.hit=false;state.shake=0;state.skid=0;state.dist=0;state.info=null;state.v=0;if(skidInst)skidInst.count=0;state.cam.init=false;
-    if(fam==='scene'){if(!studio){rig.position.set(0,0,0);rig.rotation.set(0,0,0);car.body.position.set(0,0,0);car.body.rotation.set(0,0,0);car.brakeMat&&(car.brakeMat.opacity=0);}fx2&&fx2.clear();scn&&(scn._ls=null);scn.start();return;}
+    if(fam==='scene'){if(!studio){rig.position.set(0,0,0);rig.rotation.set(0,0,0);car.body.position.set(0,0,0);(car.body.rotation.x=0,car.body.rotation.z=0);car.brakeMat&&(car.brakeMat.opacity=0);}fx2&&fx2.clear();scn&&(scn._ls=null);scn.start();return;}
     if(fam==='crash'){
       const v0=P.v0=clamp((values.speed||50),10,140)/3.6,m=P.m=clamp(values.mass||1400,500,4000);
       P.KE=.5*m*v0*v0;P.h=v0*v0/(2*G);P.d=clamp(P.KE/190000,.12,1.6);P.a=v0*v0/(2*P.d);P.s0=WALL-(car.length||4.4)/2;P.burst=false;P.s=P.s0-26;P.contact=-1;P.us=0;P.fin=false;
-      car.body.rotation.set(0,0,0);rig.position.set(0,0,-P.s);if(defo)defo.reset();if(fx)fx.clear();
+      (car.body.rotation.x=0,car.body.rotation.z=0);rig.position.set(0,0,-P.s);if(defo)defo.reset();if(fx)fx.clear();
       if(P.debris){P.debris.geometry.dispose();P.debris.geometry=new THREE.BufferGeometry();P.dv=null;}
       if(pole){world.remove(pole);pole.traverse(o=>{if(o.material?.map)o.material.map.dispose();});pole=null;}
       const fl=P.h/3;pole=new THREE.Group();const H=Math.min(P.h,36);const pm=new THREE.Mesh(new THREE.BoxGeometry(.14,H,.14),new THREE.MeshStandardMaterial({color:0x4fb0ff,emissive:0x1a5fa0,emissiveIntensity:.6}));pm.position.set(0,H/2,0);pole.add(pm);

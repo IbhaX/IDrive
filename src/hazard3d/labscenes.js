@@ -21,8 +21,7 @@ async follow(c){const {mkCar,world,rig,car,label,setText,fx,values,lab}=c;const 
     const gap=Math.max(0,s.sL-s.sE-4.6);gl.position.set(1.4,2.2,-(s.sE+s.sL)/2);setText(gl,s.hit?'COLLISION':`gap ${gap.toFixed(0)} m · ${s.vE>.3?(gap/Math.max(s.vE,.1)).toFixed(1)+' s':'stopped'}`,s.hit?'rgba(200,40,30,.92)':gap<8?'rgba(210,120,20,.9)':'rgba(10,14,22,.82)');
     const mid=(s.sE+s.sL)/2,span=Math.max(10,s.sL-s.sE);
     const info=s.done?(s.hit?T('sc.1.22.1',[(s.impV*3.6).toFixed(0),s.R.toFixed(1)]):T('sc.1.22.2',[s.min.toFixed(1),(s.min/s.v0).toFixed(1)])):null;
-    const dcam=Math.max(9,span*1.15+7);
-    return{follow:V3(dcam*.85,3+span*.2,-mid+dcam*.45),look:V3(0,.9,-mid),fov:46,speed:s.vE,dist:s.sE,info,done:s.done,shake:s.shake};}};},
+    return{follow:V3(2.6,2.4+span*.06,-s.sE+7.5),look:V3(-.2,.9,-s.sE-Math.max(8,span*.72)),fov:48,speed:s.vE,dist:s.sE,info,done:s.done,shake:s.shake};}};},
 // ---------------------------------------------------------------- overtaking
 async overtake(c){const {mkCar,world,rig,car,fx,values,setText,label}=c;const lead=await mkCar('#d9a21b','sedan'),onc=await mkCar('#2e3a8c','sedan');onc.group.rotation.y=Math.PI;world.add(lead.group,onc.group);const gl=label('',{w:360,h:64,fs:26});world.add(gl);let S;
   return{start(){const v0=clamp(values.speed||60,30,120)/3.6;S={t:0,v0,vL:Math.min(v0-3,v0*.62),sE:0,sL:26,sO:300,vO:clamp(values.oncoming||70,30,120)/3.6,x:-2.2,phase:0,gapM:Math.max(5,values.gap||5),hit:false,done:false};rig.position.set(-2.2,0,0);},
