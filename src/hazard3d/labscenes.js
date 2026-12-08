@@ -75,6 +75,19 @@ async wave(c){const {mkCar,world,values,label,setText}=c;
   try{const lamp=await loadProp('/models/street-lamp.glb',6.5,'y');for(let x=-216;x<=216;x+=36){const g=lamp.clone(true);g.position.set(x,.12,0);g.rotation.y=Math.PI/2;world.add(g);}
     const palm=await loadProp('/models/palm-tree.glb',7,'y');for(let x=-198;x<=198;x+=36){const g=palm.clone(true);g.position.set(x,.1,(x/36)%2?.35:-.35);g.rotation.y=x;world.add(g);}
     if(trig==='bus'||trig==='cow'){const sh=await loadProp('/models/bus-shelter.glb',3.4,'y');sh.position.set(2,.14,11.6);sh.rotation.y=Math.PI;world.add(sh);const ts=await loadProp('/models/tea-stall.glb',3.2,'y');ts.position.set(-14,.14,12.1);ts.rotation.y=Math.PI;world.add(ts);}}catch(e){}
+  // ---- small buildings along the far (top) side, bushes along the near (bottom) side
+  {let sd=7;const rnd=()=>(sd=(sd*16807)%2147483647)/2147483647;
+   const cv=document.createElement('canvas');cv.width=cv.height=128;const cx=cv.getContext('2d');cx.fillStyle='#fff';cx.fillRect(0,0,128,128);
+   for(let y=10;y<120;y+=32)for(let x=8;x<120;x+=32){cx.fillStyle='#4a5b70';cx.fillRect(x,y,16,18);cx.fillStyle='#2b3644';cx.fillRect(x,y+16,16,3);}
+   const wt=new THREE.CanvasTexture(cv);wt.wrapS=wt.wrapT=THREE.RepeatWrapping;wt.colorSpace=THREE.SRGBColorSpace;
+   const bc=[0xe8d9b5,0xd98c6b,0xc9d6df,0xf0c987,0xb7c9a8,0xe3b7b0,0xd8d2c4];
+   for(let x=-220;x<220;){const w=7+rnd()*7,fl=1+Math.floor(rnd()*3),h=fl*3.2,d=7+rnd()*3;
+     const m=new THREE.MeshStandardMaterial({color:bc[Math.floor(rnd()*bc.length)],roughness:.9,map:wt.clone()});m.map.needsUpdate=true;m.map.repeat.set(Math.max(1,Math.round(w/3.5))/2,fl/2);
+     const b=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);b.position.set(x+w/2,h/2+.1,-17.5-d/2+3.5);b.castShadow=b.receiveShadow=true;world.add(b);
+     const rf=new THREE.Mesh(new THREE.BoxGeometry(w+.4,.3,d+.4),mat(0x6d6a66));rf.position.set(x+w/2,h+.25,b.position.z);world.add(rf);
+     x+=w+1.5+rnd()*3;}
+   const bg=new THREE.IcosahedronGeometry(1,1),bm=[0x2f7d32,0x3d8b3a,0x24692a].map(c=>new THREE.MeshStandardMaterial({color:c,roughness:1,flatShading:true}));
+   for(let x=-220;x<220;x+=2.2+rnd()*2.5){const k=Math.floor(rnd()*3),sc=.5+rnd()*.7,bu=new THREE.Mesh(bg,bm[k]);bu.scale.set(sc*1.3,sc*.9,sc*1.1);bu.position.set(x,sc*.8,12.6+rnd()*1.1);bu.castShadow=true;world.add(bu);}}
   // ---- cow (only for that trigger)
   let cow=null;const XC=-5;if(trig==='cow'){cow=await prop('/models/cow.glb',2.1);cow.rotation.y=0;cow.position.set(XC,.14,10.4);world.add(cow);}
   const gl=label('',{w:520,h:64,fs:26});gl.scale.multiplyScalar(2.2);gl.position.set(0,13,0);world.add(gl);
