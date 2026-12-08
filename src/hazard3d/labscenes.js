@@ -38,28 +38,32 @@ async overtake(c){const {mkCar,world,rig,car,fx,values,setText,label}=c;const le
    return{follow:V3(s.x*.5+4.5,3.4,-s.sE+11),look:V3(s.x*.5,1,-s.sE-18),fov:44,speed:s.hit?0:s.v0,dist:s.sE,info,done:s.done,shake:s.hit?1:0};}};},
 // ---------------------------------------------------------------- stop-and-go wave
 async wave(c){const {mkCar,world,values,label,setText}=c;
-  const LN=clamp(Math.round(values.lanes||3),2,4),NL=clamp(Math.round(values.cars||8),4,10),NO=Math.max(3,Math.round(NL*.6)),v0=clamp(values.speed||50,25,90)/3.6,tg=clamp(values.gap||1,.5,2.5),trig=values.trigger||'cut',rt=clamp(values.reaction||.6,.2,1.5),BR=clamp(values.brake||5.5,2,8),HV=clamp(values.heavy??25,0,60)/100,view=values.view||'jam';
-  const LW=3.6,MH=1.8,E=MH+LN*LW,pitch=7+3+tg*v0,LR=Math.max(NL*pitch,220);
-  const zOf=(l)=>{const side=l<LN?1:-1,j=l%LN;return side*(MH+(j+.5)*LW);};
-  const ZL=[];for(let l=0;l<2*LN;l++)ZL.push(zOf(l));
+  const WN=clamp(Math.round(values.lanes||3),2,6),NB=clamp(Math.round(values.narrow??1),0,2),NL=Math.min(clamp(Math.round(values.cars||8),4,10),Math.max(4,Math.floor(48/WN))),NO=Math.max(3,Math.round(NL*.6)),v0=clamp(values.speed||50,25,90)/3.6,tg=clamp(values.gap||1,.5,2.5),trig=values.trigger||'cut',rt=clamp(values.reaction||.6,.2,1.5),BR=clamp(values.brake||5.5,2,8),HV=clamp(values.heavy??25,0,60)/100,view=values.view||'jam';
+  const spec=[];for(let k=0;k<WN;k++){spec.push(0);if((NB>=1&&k===0)||(NB>=2&&k===1))spec.push(1);}
+  const M=spec.length,MH=1.8,LWs=spec.map(n=>n?1.9:3.6),CUM=[0];LWs.forEach((w2,k)=>CUM.push(CUM[k]+w2));
+  const WL=[],widx=[];spec.forEach((n,k)=>{if(!n){widx[k]=WL.length;WL.push(k);}else widx[k]=-1;});
+  const E=MH+CUM[M],pitch=7+3+tg*v0,LR=Math.max(NL*pitch,220);
+  const zOf=(l)=>{const side=l<M?1:-1,j=l%M;return side*(MH+CUM[j]+LWs[j]/2);};
+  const ZL=[];for(let l=0;l<2*M;l++)ZL.push(zOf(l));
   const wrap=u=>((u+LR/2)%LR+LR)%LR-LR/2;
-  const LEN={sedan:4.5,suv:4.75,taxi:4.2,rick:2.7,truck:7.8,bus:10.5};
+  const LEN={sedan:4.5,suv:4.75,taxi:4.2,rick:2.7,truck:7.8,bus:10.5,bike:2.0,sport:2.0,cyclist:1.8};
   const V=[];
-  for(let l=0;l<2*LN;l++){const mine=l<LN,j=l%LN,n=mine?NL:NO;
+  for(let l=0;l<2*M;l++){const mine=l<M,j=l%M,n=mine?NL:NO,wj=widx[j];
     for(let i=0;i<n;i++){const r=((i*7+j*13+l*3)%10)/10;let kind;
-      if(j>0&&r<HV)kind=(i+j)%2?'truck':'bus';else if(j>0&&r<HV+.3)kind='rick';else kind=['sedan','suv','taxi','sedan','sedan','suv'][(i+l*2)%6];
-      V.push({l,lane:l,kind,len:LEN[kind],u:wrap(-LR/2+i*(LR/n)+j*(LR/n)/LN),v:v0,hist:[],z:ZL[l],lc:0,minV:v0,tapUntil:0});}}
+      if(spec[j])kind=['bike','sport','cyclist','bike'][(i+l)%4];
+      else if(wj>0&&r<HV)kind=(i+j)%2?'truck':'bus';else if(wj>0&&r<HV+.3)kind='rick';else kind=['sedan','suv','taxi','sedan','sedan','suv'][(i+l*2)%6];
+      V.push({l,lane:l,kind,len:LEN[kind],u:wrap(-LR/2+i*(LR/n)+j*(LR/n)/M*1.3),v:v0,hist:[],z:ZL[l],lc:0,minV:v0,tapUntil:0});}}
   const near=(l,x)=>{let b=null;V.forEach(o=>{if(o.l===l&&(!b||Math.abs(wrap(o.u-x))<Math.abs(wrap(b.u-x))))b=o;});return b;};
   let actor=null,tgt=null;
   if(trig==='brake'){actor=near(0,0);}
-  else if(trig==='bus'){actor=near(LN-1,-8);actor.kind='bus';actor.len=10.5;}
-  else if(trig==='cut'){tgt=near(0,-6);actor=near(1,tgt.u+10);actor.kind='rick';actor.len=2.7;actor.u=wrap(tgt.u+9);}
+  else if(trig==='bus'){actor=near(WL[WL.length-1],-8);actor.kind='bus';actor.len=10.5;}
+  else if(trig==='cut'){tgt=near(0,-6);actor=near(WL[1],tgt.u+10);actor.kind='rick';actor.len=2.7;actor.u=wrap(tgt.u+9);}
   const brakeMat=()=>new THREE.MeshBasicMaterial({color:0xff1208,transparent:true,opacity:0,blending:THREE.AdditiveBlending,depthWrite:false});
   const prop=async(url,len)=>{const p=await loadProp(url,len,'z');const pv=new THREE.Group();pv.add(p);pv.rotation.y=Math.PI;const g=new THREE.Group();g.add(pv);return g;};
   const cols=['#b3121b','#2b6cb0','#e5e7eb','#222831','#d9a21b','#2e7d32','#7a4fb5','#d35400'];
   for(let k=0;k<V.length;k++){const o=V[k];let g,bw=1.4,by=.85,bz=o.len/2;
     if(o.kind==='sedan'||o.kind==='suv'){const car=await mkCar(cols[k%cols.length],o.kind);g=car.group;o.bm=car.brakeMat;}
-    else{if(o.kind==='taxi'){const t=await bikeFromGLB('taxi');g=t.group;bw=1.3;}else if(o.kind==='rick'){g=await prop('/models/auto-rickshaw.glb',2.7);bw=.9;by=.7;}
+    else{if(o.kind==='bike'||o.kind==='sport'||o.kind==='cyclist'){const t=await bikeFromGLB(o.kind==='bike'?'commuter':o.kind);g=t.group;bw=.45;by=.7;}else if(o.kind==='taxi'){const t=await bikeFromGLB('taxi');g=t.group;bw=1.3;}else if(o.kind==='rick'){g=await prop('/models/auto-rickshaw.glb',2.7);bw=.9;by=.7;}
       else if(o.kind==='bus'){g=await prop('/models/indian-bus.glb',10.5);bw=2;by=1.1;}else{g=await prop('/models/indian-truck.glb',7.8);bw=1.8;by=1.0;}
       const q=new THREE.Mesh(new THREE.PlaneGeometry(bw,.22),brakeMat());q.position.set(0,by,bz+.02);g.add(q);o.bm=q.material;}
     o.g=g;world.add(g);}
@@ -72,8 +76,8 @@ async wave(c){const {mkCar,world,values,label,setText}=c;
   for(const s of[-1,1]){slab(3.2,RL,0x8b9199,0,s*(E+1.8),.12,.9);slab(.3,RL,0xcfd2d7,0,s*(E+.3),.14,.8);}
   const lineMat=new THREE.MeshBasicMaterial({color:0xf2f0e4});
   const ln=(z)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(RL,.01,.14),lineMat);m.position.set(0,.04,z);world.add(m);};ln(E-.1);ln(-(E-.1));ln(MH-.1);ln(-(MH-.1));
-  const dN=Math.round(RL/6),nd=2*(LN-1),dash=new THREE.InstancedMesh(new THREE.BoxGeometry(2.4,.01,.14),lineMat,Math.max(1,dN*nd)),dm=new THREE.Object3D();let di=0;
-  for(let i=0;i<dN;i++)for(let j=1;j<LN;j++)for(const sg of[-1,1]){dm.position.set(-RL/2+i*6,.045,sg*(MH+j*LW));dm.updateMatrix();dash.setMatrixAt(di++,dm.matrix);}world.add(dash);
+  const dN=Math.round(RL/6),nd=2*(M-1),dash=new THREE.InstancedMesh(new THREE.BoxGeometry(2.4,.01,.14),lineMat,Math.max(1,dN*nd)),dm=new THREE.Object3D();let di=0;
+  for(let i=0;i<dN;i++)for(let j=1;j<M;j++)for(const sg of[-1,1]){dm.position.set(-RL/2+i*6,.045,sg*(MH+CUM[j]));dm.updateMatrix();dash.setMatrixAt(di++,dm.matrix);}world.add(dash);
   try{const lamp=await loadProp('/models/street-lamp.glb',6.5,'y');for(let x=-216;x<=216;x+=36){const g=lamp.clone(true);g.position.set(x,.12,0);g.rotation.y=Math.PI/2;world.add(g);}
     const palm=await loadProp('/models/palm-tree.glb',7,'y');for(let x=-198;x<=198;x+=36){const g=palm.clone(true);g.position.set(x,.1,(x/36)%2?.35:-.35);g.rotation.y=x;world.add(g);}
     if(trig==='bus'||trig==='cow'){const sh=await loadProp('/models/bus-shelter.glb',3.4,'y');sh.position.set(2,.14,E+2.6);sh.rotation.y=Math.PI;world.add(sh);const ts=await loadProp('/models/tea-stall.glb',3.2,'y');ts.position.set(-14,.14,E+3.1);ts.rotation.y=Math.PI;world.add(ts);}}catch(e){}
@@ -105,7 +109,7 @@ async wave(c){const {mkCar,world,values,label,setText}=c;
     for(let k=0;k<n;k++){const t=s.t;const czv=cow?zc(t):99;
       for(const o of V){const L=o.lane;let bestD=1e9,vl=v0,ll=0;
         for(const p of V){if(p===o||p.lane!==L)continue;const d=((p.u-o.u)%LR+LR)%LR;if(d>0&&d<bestD){bestD=d;vl=p.v;ll=p.len;}}
-        if(cow&&o.l<LN&&Math.abs(czv-ZL[L])<2.1&&t>2){const d=((XC-o.u)%LR+LR)%LR;if(d>0&&d<bestD){bestD=d;vl=0;ll=1.8;}}
+        if(cow&&o.l<M&&Math.abs(czv-ZL[L])<LWs[L%M]/2+.5&&t>2){const d=((XC-o.u)%LR+LR)%LR;if(d>0&&d<bestD){bestD=d;vl=0;ll=1.8;}}
         if(o===actor&&trig==='bus'&&t>2&&t<15){const d=((16-o.u)%LR+LR)%LR;if(d>0&&d<bestD){bestD=d;vl=0;ll=2;}}
         const gap=bestD-(o.len+ll)/2;let a;const forced=o.tapUntil>t||(o===actor&&trig==='brake'&&t>2.5&&t<4.8);
         if(forced)a=-BR;
@@ -114,13 +118,13 @@ async wave(c){const {mkCar,world,values,label,setText}=c;
         const ad=forced?a:(o.hist[Math.max(0,o.hist.length-dly)]);
         o.a=a;o.v=clamp(o.v+ad*h,0,v0*1.1);if(gap<.5)o.v=Math.min(o.v,vl*.85);o.u=wrap(o.u+o.v*h);o.minV=Math.min(o.minV,o.v);
         if(o.lc>0)o.lc-=h;
-        const sideBase=o.l<LN?0:LN,jj=o.lane-sideBase;
-        if(o===actor&&trig==='cut'&&t>3&&t<3.1&&jj===1){o.lane=sideBase;o.lc=99;}
-        else if(jj>0&&o.lc<=0&&o!==actor&&gap<22&&vl<4&&t>3){let ok=true;for(const p of V)if(p.lane===o.lane-1){const d=Math.abs(wrap(p.u-o.u));if(d<(o.len+p.len)/2+7){ok=false;break;}}if(ok){o.lane-=1;o.lc=6;}}}}
-    const mine=V.filter(o=>o.l<LN),jam=mine.filter(o=>o.v<v0*.5).length;let cxs=0,cn=0;
-    for(const o of V){const tz=ZL[o.lane],dz=tz-o.z;o.z+=dz*Math.min(1,dt*2.2);const phi=Math.atan2(dz*2.2,Math.max(o.v,2));const dir=o.l<LN?1:-1;
+        const sideBase=o.l<M?0:M,jj=o.lane-sideBase;
+        if(o===actor&&trig==='cut'&&t>3&&t<3.1&&jj===WL[1]){o.lane=sideBase+WL[0];o.lc=99;}
+        else if(widx[jj]>0&&o.lc<=0&&o!==actor&&gap<22&&vl<4&&t>3){const tl=sideBase+WL[widx[jj]-1];let ok=true;for(const p of V)if(p.lane===tl){const d=Math.abs(wrap(p.u-o.u));if(d<(o.len+p.len)/2+7){ok=false;break;}}if(ok){o.lane=tl;o.lc=6;}}}}
+    const mine=V.filter(o=>o.l<M),jam=mine.filter(o=>o.v<v0*.5).length;let cxs=0,cn=0;
+    for(const o of V){const tz=ZL[o.lane],dz=tz-o.z;o.z+=dz*Math.min(1,dt*2.2);const phi=Math.atan2(dz*2.2,Math.max(o.v,2));const dir=o.l<M?1:-1;
       o.g.position.set(dir>0?o.u:-o.u,0,o.z);o.g.rotation.y=dir>0?-Math.PI/2-phi:Math.PI/2+phi;o.bm&&(o.bm.opacity=o.a<-1?.95:0);
-      if(o.l<LN&&o.v<v0*.5){cxs+=o.u;cn++;}}
+      if(o.l<M&&o.v<v0*.5){cxs+=o.u;cn++;}}
     if(cow)cow.position.z=zc(s.t);
     s.cx+=((cn?cxs/cn:0)-s.cx)*Math.min(1,dt*.8);const cam=clamp(s.cx,-LR/2+55,LR/2-55);
     setText(gl,jam?`${TN} - ${jam} vehicles crawling`:`${TN} - tap a vehicle to brake it`,jam>2?'rgba(200,40,30,.92)':'rgba(10,14,22,.88)');
