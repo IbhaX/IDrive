@@ -1,4 +1,5 @@
 import { lazy,Suspense,useEffect,useState } from 'react';
+import { LockKeyhole } from 'lucide-react';
 import Topbar from './components/Topbar';
 import BottomNav from './components/BottomNav';
 import HomePage from './pages/HomePage';
@@ -72,7 +73,16 @@ const titles = {
   search:'Search iDrive',
   limits:'Speed limits in India | iDrive'
 };
+const GATED={vehicle:['Vehicle explorer','See how cars and bikes work, part by part'],hazard:['Hazard perception','Spot and react to hazards in realistic road scenarios'],science:['Driving science labs','Interactive simulations of braking, grip, turning and traffic flow']};
+function AuthGate({route}) {
+  const {signIn}=useApp();const [title,line]=GATED[route.name];
+  return <div className="content-page"><div className="auth-gate" style={{maxWidth:520,margin:'8vh auto',textAlign:'center',display:'grid',gap:14,justifyItems:'center'}}>
+    <LockKeyhole size={34}/><h1 style={{margin:0}}>{title}</h1><p style={{margin:0,opacity:.8}}>{line}. Sign in to your IbhaX account to open this section.</p>
+    <button className="button-primary" onClick={signIn}>Sign in to continue</button></div></div>;
+}
 function Page({route}) {
+  const {state}=useApp();
+  if(GATED[route.name]&&!state.user)return <AuthGate route={route}/>;
   switch(route.name) {
     case 'home': return <HomePage/>;
     case 'course': return <CurriculumPage/>;
