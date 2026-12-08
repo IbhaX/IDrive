@@ -168,7 +168,7 @@ export async function mountLab(canvas,{lab='stopping',values={},onFrame}={}){
     if(fam==='scene'){if(!studio){rig.position.set(0,0,0);rig.rotation.set(0,0,0);car.body.position.set(0,0,0);(car.body.rotation.x=0,car.body.rotation.z=0);car.brakeMat&&(car.brakeMat.opacity=0);}fx2&&fx2.clear();scn&&(scn._ls=null);scn.start();return;}
     if(fam==='crash'){
       const v0=P.v0=clamp((values.speed||50),10,140)/3.6,m=P.m=clamp(values.mass||1400,500,4000);
-      P.KE=.5*m*v0*v0;P.h=v0*v0/(2*G);P.d=clamp(P.KE/190000,.12,2.1);P.a=v0*v0/(2*P.d);P.s0=WALL-(car.length||4.4)/2;P.burst=false;P.s=P.s0-26;P.contact=-1;P.us=0;P.fin=false;
+      P.KE=.5*m*v0*v0;P.h=v0*v0/(2*G);P.d=clamp(P.KE/190000*clamp(values.crumple==null?100:values.crumple,0,800)/100,.02,2.6);P.a=v0*v0/(2*P.d);P.s0=WALL-(car.length||4.4)/2;P.burst=false;P.s=P.s0-26;P.contact=-1;P.us=0;P.fin=false;
       (car.body.rotation.x=0,car.body.rotation.z=0);rig.position.set(0,0,-P.s);if(defo)defo.reset();if(fx)fx.clear();
       if(P.debris){P.debris.geometry.dispose();P.debris.geometry=new THREE.BufferGeometry();P.dv=null;}
       if(pole){world.remove(pole);pole.traverse(o=>{if(o.material?.map)o.material.map.dispose();});pole=null;}
