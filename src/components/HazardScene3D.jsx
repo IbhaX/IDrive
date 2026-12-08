@@ -1,7 +1,9 @@
 import {useEffect,useRef,useState} from 'react';
-import {Camera,CarFront,Eye} from 'lucide-react';
+import {Camera,Eye,Volume2,VolumeX,Film} from 'lucide-react';
 
 let enginePromise;
+let cinemaPromise;
+function loadCinema(){return cinemaPromise||(cinemaPromise=import('../hazard3d/engine'));}
 function loadEngine(){
  if(window.Hz3D)return Promise.resolve(window.Hz3D);
  if(!enginePromise)enginePromise=new Promise((resolve,reject)=>{
@@ -17,7 +19,7 @@ function loadEngine(){
 
 export default function HazardScene3D({scenario,phase,onPhaseChange,onHazard,choice}){
  const canvasRef=useRef(null),engineRef=useRef(null),stateRef=useRef(null),phaseRef=useRef(phase),callbackRef=useRef({onPhaseChange,onHazard});
- const [ready,setReady]=useState(false),[error,setError]=useState(''),[view,setView]=useState('drive'),[speed,setSpeed]=useState(0);
+ const [ready,setReady]=useState(false),[error,setError]=useState(''),[view,setView]=useState('drive'),[speed,setSpeed]=useState(0),[nonce,setNonce]=useState(0),[sound,setSound]=useState(()=>{try{return localStorage.getItem('idrive-hz-sound')!=='off';}catch(e){return true;}}),[engineName,setEngineName]=useState('cinema'),[crashed,setCrashed]=useState(false);
  const brief=Array.isArray(scenario.brief)?scenario.brief[0]:(scenario.brief||'');const baseSpeed=Number(brief.match(/[0-9]+/)?.[0]||40);
  callbackRef.current={onPhaseChange,onHazard};phaseRef.current=phase;
  useEffect(()=>{
@@ -25,18 +27,28 @@ export default function HazardScene3D({scenario,phase,onPhaseChange,onHazard,cho
   const state={pos:{},walk:{},brake:{},ego:{y:0},hazard:null,pickHint:false,egoBrake:false,ring:true};
   scenario.actors.forEach(a=>{state.pos[a.id]=[a.x,a.y,a.rot||0];});
   stateRef.current=state;
-  loadEngine().then(H=>{
+  const useLegacy=()=>loadEngine().then(H=>{
    if(cancelled)return;
    if(!H?.supported?.())throw new Error('WebGL2 is not available on this device');
    api=H.mount(canvasRef.current,scenario,state,{view:'drive',onSpeed:v=>setSpeed(Math.round(v*baseSpeed))});
    if(!api)throw new Error('Unable to initialise the 3D hazard scene');
    if(cancelled){api.destroy();return;}
-   engineRef.current=api;setReady(true);
-  }).catch(e=>{if(!cancelled)setError(e.message||'3D scene unavailable');});
+   engineRef.current=api;setEngineName('legacy');setReady(true);
+  });
+  loadCinema().then(async H=>{
+   if(cancelled)return;
+   if(!H.supported())throw new Error('WebGL2 is not available on this device');
+   const a=await H.mount(canvasRef.current,scenario,state,{view:'drive',baseKmh:baseSpeed,audio:sound,onSpeed:v=>setSpeed(Math.round(v*baseSpeed)),onImpact:()=>setCrashed(true)});
+   if(cancelled){a?.destroy();return;}
+   if(!a)throw new Error('Cinematic engine unavailable');
+   api=a;engineRef.current=a;setEngineName('cinema');setReady(true);
+  }).catch(e=>{console.warn('hazard3d',e);if(cancelled)return;api?.destroy();api=null;return useLegacy();}).catch(e=>{if(!cancelled)setError(e.message||'3D scene unavailable');});
   return()=>{cancelled=true;cancelAnimationFrame(animation);api?.destroy();engineRef.current=null;stateRef.current=null;};
- },[scenario.id]);
+ },[scenario.id,nonce]);
  useEffect(()=>{
   let animation=0;const api=engineRef.current,state=stateRef.current;if(!api||!state)return;
+  if(phase==='intro'&&api.crashed){setCrashed(false);setNonce(n=>n+1);return;}
+  api.phase?.(phase);
   if(phase==='intro'){scenario.actors.forEach(a=>{state.pos[a.id]=[a.x,a.y,a.rot||0];state.walk[a.id]=false;state.brake[a.id]=false;});state.hazard=null;state.pickHint=false;state.egoBrake=false;api.speed(0,0);}
   if(phase==='watch'){
    const start=performance.now(),duration=Math.max(1,scenario.duration)*1000;api.speed(1,.5);
@@ -58,13 +70,14 @@ export default function HazardScene3D({scenario,phase,onPhaseChange,onHazard,cho
   }
  },[phase,scenario,choice,ready]);
  const chooseView=k=>{engineRef.current?.view(k);setView(k);};
+ const toggleSound=()=>{const v=!sound;setSound(v);engineRef.current?.audio?.(v);try{localStorage.setItem('idrive-hz-sound',v?'on':'off');}catch(e){}};
  const pick=e=>{if(phaseRef.current!=='spot')return;const id=engineRef.current?.pick(e.clientX,e.clientY);if(id)callbackRef.current.onHazard?.(id);};
  return <div className="hazard-3d-wrap">
   <div className="hazard-3d-stage"><canvas ref={canvasRef} onClick={pick} aria-label="Interactive 3D road hazard scene"/>
-   {!ready&&!error&&<div className="hazard-3d-overlay"><span className="three-spinner"/><b>Loading original 3D hazard scene…</b></div>}
+   {!ready&&!error&&<div className="hazard-3d-overlay"><span className="three-spinner"/><b>Rendering cinematic 3D scene…</b></div>}
    {error&&<div className="hazard-3d-fallback"><svg viewBox="0 0 400 560" role="img" aria-label="2D road hazard scene"><rect width="400" height="560" fill={scenario.cat==='rural'?'#456b3d':'#253b35'}/><rect x="74" width="252" height="560" fill="#343b42"/><path d="M200 0V560" stroke="#e9ddad" strokeWidth="4" strokeDasharray="32 23"/>{scenario.layout==='crossing'&&Array.from({length:8},(_,i)=><rect key={i} x={88+i*28} y="220" width="18" height="32" fill="#eee"/>)}{scenario.actors.map(a=>{const p=stateRef.current?.pos?.[a.id]||[phase==='intro'?a.x:a.tx,phase==='intro'?a.y:a.ty,a.rot||0];return <g key={a.id} transform={`translate(${p[0]},${p[1]}) rotate(${p[2]||0})`} onClick={()=>phase==='spot'&&onHazard?.(a.id)}><rect x="-13" y="-24" width="26" height="48" rx="7" fill={a.color||'#b7c6d7'} stroke="#101820" strokeWidth="2"/><rect x="-9" y="-15" width="18" height="12" rx="3" fill="#172a38"/><rect x="-9" y="7" width="18" height="9" rx="2" fill="#172a38"/><text y="39" textAnchor="middle" fill="#fff" fontSize="9">{a.kind}</text></g>})}<g transform="translate(200 490)"><rect x="-18" y="-35" width="36" height="58" rx="10" fill="#7da7d0" stroke="#d5e5f4" strokeWidth="2"/><rect x="-13" y="-25" width="26" height="13" rx="3" fill="#25465d"/></g></svg><div className="hazard-3d-fallback-note"><b>2D fallback</b><small>{error}</small></div></div>}
-   {ready&&<><div className="hazard-3d-camera"><button className={view==='drive'?'selected':''} onClick={()=>chooseView('drive')}><Eye size={13}/> Driver</button><button className={view==='top'?'selected':''} onClick={()=>chooseView('top')}><Camera size={13}/> Top view</button></div><div className="hazard-3d-speed"><b>{speed}</b><small>km/h</small></div>{phase==='spot'&&<div className="hazard-3d-hint">Tap the developing hazard</div>}</>}
+   {ready&&<><div className="hazard-3d-camera"><button className={view==='drive'?'selected':''} onClick={()=>chooseView('drive')}><Eye size={13}/> Driver</button><button className={view==='top'?'selected':''} onClick={()=>chooseView('top')}><Camera size={13}/> Top view</button>{engineName==='cinema'&&<button onClick={toggleSound} aria-label={sound?'Mute sound':'Unmute sound'} aria-pressed={!sound}>{sound?<Volume2 size={13}/>:<VolumeX size={13}/>}</button>}</div><div className="hazard-3d-speed"><b>{speed}</b><small>km/h</small></div>{phase==='spot'&&<div className="hazard-3d-hint">Tap the developing hazard</div>}</>}
   </div>
-  <div className="hazard-3d-caption"><span>Original iDrive 3D engine · {scenario.mood||'day'} scene · {scenario.layout||'road'} layout</span><span>{ready?'Interactive WebGL2':'Preparing scene'}</span></div>
+  <div className="hazard-3d-caption"><span><Film size={12}/> {engineName==='cinema'?'Cinematic 3D engine · physically based lighting':'Original iDrive 3D engine'} · {scenario.mood||'day'} scene · {scenario.layout||'road'} layout</span><span>{ready?(engineName==='cinema'?'Interactive WebGL2 · '+(engineRef.current?.tier||'auto')+' quality':'Interactive WebGL2'):'Preparing scene'}</span></div>
  </div>;
 }
