@@ -27,7 +27,7 @@ const MOODS={
   fog:{el:22,az:150,turb:20,ray:.25,mie:.08,g:.6,sunI:.7,sun:0xe4e6e6,hemi:[0xc8cdd0,0x7d8278,1.0],fog:0xc3c9cd,den:.030,exp:.62,bloom:.15,env:.7},
 };
 const FOOT={car:[2.2,.92],bus:[5.3,1.28],truck:[4.1,1.24],auto:[1.4,.7],bike:[1.0,.38],cycle:[.92,.3],ped:[.22,.24],cow:[1.0,.36],dog:[.45,.16],ball:[.11,.11],ego:[2.2,.92]};
-const VUL={ped:[46,9],cow:[62,11],dog:[44,9],bike:[58,10],cycle:[54,10]};
+const VUL={ped:[32,8],cow:[50,9],dog:[30,8],bike:[44,9],cycle:[40,9]};
 const NAME={ped:'Pedestrian',cow:'Cow',dog:'Dog',bike:'Motorcyclist',cycle:'Cyclist',car:'Car driver',bus:'Bus driver',truck:'Truck driver',auto:'Auto driver'};
 const PH0={speed:0,grip:1,brake:1,mass:1500,react:0,steer:1};const PH={...PH0};
 const MASS={car:1400,ego:1500,bus:11000,truck:9000,auto:450,bike:260,cycle:100,ped:70,cow:420,dog:20,ball:.4};
