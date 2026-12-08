@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import {lt as T} from '../lib/labtext';
-import {buildTruck,buildCycle} from './vehicles';
+import {buildTruck,buildCycle,bikeFromGLB} from './vehicles';
 import {bikeWithRider} from './labscenes3';
 const G=9.81,clamp=(x,a,b)=>Math.max(a,Math.min(b,x)),lerp=(a,b,k)=>a+(b-a)*k,sm=x=>x*x*(3-2*x);
 const V3=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z);
@@ -118,19 +118,52 @@ async truck(c){const {mkCar,world,values,setText,label}=c;const t=buildTruck('#2
     else{const u=sm((Tt-13)/4);cf=V3(lerp(-8,8,u),lerp(4.2,5.5,u),zc2+lerp(6,10,u));lk=V3(0,.9,zc2-2);}
     return{follow:cf,look:lk,fov:fv,speed:v,dist:s.sT,info:s.done?T('sc.2.63.1',[rear.toFixed(0)]):null,done:s.done};}};},
 // ---------------------------------------------------------------- door zone
-async door(c){const {mkCar,world,fx,values,setText,label}=c;const pk=await mkCar('#2e7d32','sedan');pk.group.position.set(-3.3,0,-44);world.add(pk.group);const cy=buildCycle('#e0a010');world.add(cy.group);
-  const hin=new THREE.Group();hin.position.set(-3.3+.92,.55,-44+.2);const dm=new THREE.Mesh(new THREE.BoxGeometry(.06,.9,1.1),new THREE.MeshPhysicalMaterial({color:'#2e7d32',roughness:.3,metalness:.4,clearcoat:.8}));dm.position.set(.03,.0,-.55);dm.castShadow=true;hin.add(dm);world.add(hin);
-  const dz=slab(1.1,2.4,0xff3030,-3.3+1.5,-44,.045,.3);world.add(dz);const gl=label('',{w:430,h:64,fs:25});world.add(gl);let S;
-  return{start(){const gp=clamp(values.gap||1.5,.3,3);S={t:0,sp:clamp(values.speed||25,10,45)/3.6,gap:gp,s:0,opened:false,hit:false,done:false,vy:0,fl:0,tO:0};hin.rotation.y=0;cy.group.rotation.set(0,0,0);},
-  step(dt){const s=S;s.t+=dt;const cx=-3.3+.92+s.gap+.28;if(!s.hit)s.s+=s.sp*dt;const cz=8-s.s-0;const dist=cz-(-44);const czw=-s.s+ -0;if(!s.hit)cy.group.position.set(cx,0,-s.s+8);
-    // door opens when the rider is 9 m away
-    const ridePos=-s.s+8,gapZ=ridePos-(-44);if(!s.opened&&gapZ<10){s.opened=true;s.tO=s.t;}
-    const ang=s.opened?sm(clamp((s.t-s.tO)/.9,0,1))*1.35:0;hin.rotation.y=-ang;
-    const sweep=Math.sin(ang)*1.1;if(!s.hit&&s.opened&&ang>.6&&Math.abs(gapZ)<1.1&&s.gap<sweep+.25){s.hit=true;s.shake=.8;fx.burst(V3(cx,.8,-44),0,.35,s.sp);s.fl=0;cy.group.rotation.z=1.3;}
-    if(s.hit){s.fl+=dt*3;cy.group.position.x=cx+s.fl*.5;cy.group.position.z=-44-.2-s.fl*.2;cy.group.position.y=Math.max(0,Math.sin(Math.min(s.fl*.9,3.1))*.6);}
-    fx.update(dt);gl.position.set(-1.2,2.6,hin.position.z);setText(gl,s.hit?'DOORED':T('sc.2.75.1',[(sweep+.2).toFixed(1),s.gap.toFixed(1)]),s.hit?'rgba(200,40,30,.92)':s.opened&&s.gap<sweep+.25?'rgba(210,120,20,.9)':'rgba(10,14,22,.85)');
-    if(!s.hit&&ridePos<-52)s.done=true;if(s.hit&&s.fl>3)s.done=true;
-    return{follow:V3(-.5,3.6,-44+9),look:V3(-2.2,.6,-44),fov:46,speed:s.hit?0:s.sp,dist:s.s,shake:s.shake,info:s.done?(s.hit?T('sc.2.77.1',[(sweep).toFixed(1),s.gap.toFixed(1)]):T('sc.2.77.2',[s.gap.toFixed(1)])):null,done:s.done};}};},
+async door(c){const {mkCar,world,fx,values,setText,label}=c;
+  const PX=-3.3,PZ=-44,CR=PX+.92,body='#2e7d32';
+  const pk=await mkCar(body,'sedan');pk.group.position.set(PX,0,PZ);world.add(pk.group);
+  let cy;try{cy=await bikeFromGLB('cyclist',{flip:true});}catch(e){cy=buildCycle('#e0a010');}
+  const cg=new THREE.Group();cg.add(cy.group);world.add(cg);
+  // ---- street furniture: kerb, pavement, neighbours, trees, lamps, buildings
+  const sc=new THREE.Group();world.add(sc);
+  const bx=(w,h,d,col,x,y,z,rough=.9)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),new THREE.MeshStandardMaterial({color:col,roughness:rough}));m.position.set(x,y,z);m.castShadow=m.receiveShadow=true;sc.add(m);return m;};
+  bx(5.5,.16,120,0x9a9ca1,-7.2,.08,PZ);bx(.28,.2,120,0xc2c4c8,-4.45,.1,PZ);
+  const nb=[['#9aa3ad',-52.5,'suv'],['#b4232a',-36.2,'sedan'],['#1d3557',-58.5,'sedan']];
+  for(const [col,z,kind] of nb){try{const k=await mkCar(col,kind);k.group.position.set(PX,0,z);sc.add(k.group);}catch(e){}}
+  const trunk=new THREE.MeshStandardMaterial({color:0x5a4030,roughness:1}),leaf=[0x2f6b34,0x3d7d3a,0x24592b].map(c=>new THREE.MeshStandardMaterial({color:c,roughness:.9}));
+  for(let i=0;i<9;i++){const z=PZ-48+i*12,h=5+(i*3%4)*.6;const g=new THREE.Group();const t=new THREE.Mesh(new THREE.CylinderGeometry(.14,.22,h*.45,8),trunk);t.position.y=h*.22;t.castShadow=true;g.add(t);for(let k=0;k<3;k++){const l=new THREE.Mesh(new THREE.IcosahedronGeometry(h*(.34-k*.06),1),leaf[(i+k)%3]);l.position.set((k-1)*.25,h*(.55+k*.2),(k%2-.5)*.3);l.castShadow=true;g.add(l);}g.position.set(-5.6,.16,z+3);sc.add(g);}
+  const pm=new THREE.MeshStandardMaterial({color:0x3a3f45,metalness:.6,roughness:.5});
+  for(let i=0;i<8;i++){const z=PZ-45+i*13,g=new THREE.Group();const p=new THREE.Mesh(new THREE.CylinderGeometry(.06,.09,6,8),pm);p.position.y=3;g.add(p);const a=new THREE.Mesh(new THREE.BoxGeometry(1.4,.08,.08),pm);a.position.set(.7,6,0);g.add(a);const l=new THREE.Mesh(new THREE.BoxGeometry(.5,.1,.22),new THREE.MeshBasicMaterial({color:0xfff2c8}));l.position.set(1.35,5.95,0);g.add(l);g.position.set(-4.9,.16,z);sc.add(g);}
+  const bcol=[0xc9c1b4,0xaab4c0,0xb8a79a,0x9aa5ad],wm=new THREE.MeshStandardMaterial({color:0x2a3946,roughness:.25,metalness:.5});
+  for(let i=0;i<6;i++){const w=14,h=11+(i*5%4)*3,z=PZ-42+i*17;const b=bx(9,h,w,bcol[i%4],-14,h/2+.16,z);for(let f=1;f*3<h;f++){const wn=new THREE.Mesh(new THREE.BoxGeometry(.1,1.2,w*.8),wm);wn.position.set(4.52,f*3-h/2,0);b.add(wn);}}
+  // ---- the door: cut the real car's own door out of its body mesh and hinge it at the front edge
+  const DR={x0:.5,z0:-.5,z1:.66,y0:.3,y1:1.3},HX=.9,HZ=DR.z1;
+  const hin=new THREE.Group();hin.position.set(HX,0,HZ);pk.group.add(hin);
+  {const grp=pk.group;grp.updateMatrixWorld(true);const inv=new THREE.Matrix4().copy(grp.matrixWorld).invert(),holder=new THREE.Group();holder.position.set(-HX,0,-HZ);hin.add(holder);
+    const a=new THREE.Vector3(),b=new THREE.Vector3(),cc=new THREE.Vector3(),meshes=[];grp.traverse(o=>{if(o.isMesh&&o.geometry&&o.geometry.attributes.position)meshes.push(o);});
+    for(const o of meshes){const g=o.geometry,pos=g.attributes.position,idx=g.index?g.index.array:null,n=idx?idx.length:pos.count,M=new THREE.Matrix4().multiplyMatrices(inv,o.matrixWorld),dI=[],bI=[];
+      for(let k=0;k<n;k+=3){const i0=idx?idx[k]:k,i1=idx?idx[k+1]:k+1,i2=idx?idx[k+2]:k+2;a.fromBufferAttribute(pos,i0).applyMatrix4(M);b.fromBufferAttribute(pos,i1).applyMatrix4(M);cc.fromBufferAttribute(pos,i2).applyMatrix4(M);
+        const x=(a.x+b.x+cc.x)/3,y=(a.y+b.y+cc.y)/3,z=(a.z+b.z+cc.z)/3;const inD=x>DR.x0&&z>DR.z0&&z<DR.z1&&y>DR.y0&&y<DR.y1;(inD?dI:bI).push(i0,i1,i2);}
+      if(!dI.length)continue;const bg=new THREE.BufferGeometry(),dg=new THREE.BufferGeometry();for(const k in g.attributes){bg.setAttribute(k,g.attributes[k]);dg.setAttribute(k,g.attributes[k]);}
+      bg.setIndex(bI);dg.setIndex(dI);o.geometry=bg;const dm=new THREE.Mesh(dg,o.material);dm.matrixAutoUpdate=false;dm.matrix.copy(M);dm.castShadow=true;holder.add(dm);}
+    const cab=new THREE.Mesh(new THREE.BoxGeometry(.05,DR.y1-DR.y0-.15,DR.z1-DR.z0),new THREE.MeshStandardMaterial({color:0x14171b,roughness:.9}));cab.position.set(DR.x0-.02,(DR.y0+DR.y1)/2,(DR.z0+DR.z1)/2);grp.add(cab);}
+  const dz=slab(1.1,2.4,0xff3030,PX+1.5,PZ,.045,.3);world.add(dz);const gl=label('',{w:430,h:64,fs:25});world.add(gl);let S;
+  return{start(){const gp=clamp(values.gap||1.5,.3,3);S={t:0,sp:clamp(values.speed||25,10,45)/3.6,gap:gp,s:0,opened:false,hit:false,done:false,fl:0,tO:0,hx:0,hz:0,sx:0,shake:0};hin.rotation.y=0;cg.rotation.set(0,0,0);cy.group.rotation.set(0,0,0);},
+  step(dt){const s=S;s.t+=dt;const cx=CR+s.gap+.28;if(!s.hit)s.s+=s.sp*dt;const ridePos=-s.s+8,gapZ=ridePos-PZ;
+    if(!s.opened&&gapZ<10){s.opened=true;s.tO=s.t;}
+    const ang=s.opened?sm(clamp((s.t-s.tO)/.9,0,1))*1.3:0;hin.rotation.y=-(ang+(s.hit?Math.min(.2,s.fl*.1):0));
+    const sweep=Math.sin(ang)*1.12;
+    if(!s.hit&&s.opened&&ang>.5&&Math.abs(gapZ-.2)<1.0&&s.gap<sweep+.25){s.hit=true;s.shake=.9;s.hv=s.sp;fx.burst(V3(cx,.9,PZ),0,.3,s.sp);}
+    if(!s.hit){cg.position.set(cx,0,ridePos);const rr=Math.sin(s.t*7)*.02;cg.rotation.z=rr;cg.rotation.x=Math.sin(s.t*3.5)*.012;
+      // swerve a little to dodge when there is room
+    }else{s.fl+=dt;const u=s.fl,k=sm(clamp(u/.55,0,1)),sl=Math.max(0,s.hv-s.hv*.9*clamp(u/.9,0,1));s.hz-=sl*dt;
+      cg.position.set(cx+1.0*k,Math.max(0,Math.sin(Math.min(u*3.6,3.14))*.5),ridePos+s.hz);cg.rotation.set(-.3*Math.sin(Math.min(u*3,3.14)),.5*k,-1.5*k);}
+    fx.update(dt);s.shake=Math.max(0,s.shake-dt*1.5);
+    gl.position.set(-1.0,2.7,PZ);setText(gl,s.hit?'DOORED':T('sc.2.75.1',[(sweep+.2).toFixed(1),s.gap.toFixed(1)]),s.hit?'rgba(200,40,30,.92)':s.opened&&s.gap<sweep+.25?'rgba(210,120,20,.9)':'rgba(10,14,22,.85)');
+    if(!s.hit&&ridePos<PZ-9)s.done=true;if(s.hit&&s.fl>2.8)s.done=true;
+    // camera: behind the rider, then a wide street-side view of the door
+    const rp=s.hit?PZ:ridePos,bl=sm(clamp((30-gapZ)/16,0,1));const chase=V3(cx+1.7,1.7,rp+6.5),side=V3(5.6,2.0,PZ+10.5);
+    const follow=chase.clone().lerp(side,s.hit?1:bl);const look=V3(cx-.4,1.0,rp-8).lerp(V3(-2.1,.8,PZ-.5),s.hit?1:bl);
+    return{follow,look,fov:lerp(52,40,s.hit?1:bl),speed:s.hit?0:s.sp,dist:s.s,shake:s.shake,info:s.done?(s.hit?T('sc.2.77.1',[(sweep).toFixed(1),s.gap.toFixed(1)]):T('sc.2.77.2',[s.gap.toFixed(1)])):null,done:s.done};}};},
 // ---------------------------------------------------------------- off-tracking of a long vehicle
 async offtrack(c){const {world,values,setText,label}=c;const t=buildTruck('#c0392b');world.add(t.group);const trailF=new THREE.Group(),trailR=new THREE.Group();world.add(trailF,trailR);const gl=label('',{w:460,h:64,fs:25});world.add(gl);const dm=new THREE.SphereGeometry(.13,8,6),mf=new THREE.MeshBasicMaterial({color:0x4fb0ff}),mr=new THREE.MeshBasicMaterial({color:0xff5a3a});let S;
   return{start(){[trailF,trailR].forEach(g=>{while(g.children.length)g.remove(g.children[0]);});const Lw=clamp(values.wheelbase||6,3,12),Ang=clamp(values.turn||90,20,180);S={t:0,L:Lw,turn:Ang*Math.PI/180,x:0,z:0,th:0,R:10,done:false,maxOff:0,u:0};},

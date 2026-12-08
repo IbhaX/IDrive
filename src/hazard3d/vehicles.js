@@ -103,7 +103,7 @@ export async function carFromGLB(spec,color,{emergency=false}={}){
   return v;
 }
 
-const BIKE_SPECS={sport:{url:'/models/sportbike.glb',length:2.05},commuter:{url:'/models/commuter.glb',length:1.95},taxi:{url:'/models/taxi.glb',length:1.95}};
+const BIKE_SPECS={sport:{url:'/models/sportbike.glb',length:2.05},commuter:{url:'/models/commuter.glb',length:1.95},taxi:{url:'/models/taxi.glb',length:1.95},cyclist:{url:'/models/cyclist.glb',length:1.75}};
 export async function bikeFromGLB(spec='sport',{flip=false}={}){
   const s=BIKE_SPECS[spec]||BIKE_SPECS.sport;const gltf=await loadGLB(s.url);
   const v=shell();const model=gltf.scene.clone(true);
