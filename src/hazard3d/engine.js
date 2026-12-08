@@ -436,7 +436,7 @@ export async function mount(canvas,scen,state,opts={}){
       const d=Math.hypot(dx,dz);
       if(!o.free){
         let yaw=o.yaw==null?yawOf(p.rot):o.yaw;
-        if(d>.003){const want=Math.atan2(dx,-dz);o.yaw=o.yaw==null?want:o.yaw+Math.atan2(Math.sin(want-o.yaw),Math.cos(want-o.yaw))*(o.p?.25:.14);yaw=o.yaw;}
+        if(d>.003){let want=Math.atan2(dx,-dz);if(!o.p){const base=yawOf(p.rot);if(Math.abs(Math.cos(base))>.7){const lat=Math.atan2(dx,Math.abs(dz)+.02);want=Math.cos(base)>0?lat:Math.PI-lat;}}o.yaw=o.yaw==null?want:o.yaw+Math.atan2(Math.sin(want-o.yaw),Math.cos(want-o.yaw))*(o.p?.25:.14);yaw=o.yaw;}
         else if(o.yaw==null)o.yaw=yaw;
         o.Y=o.yaw;o.moving=d>.003||!!walk[o.id];o.vx=dt>0?dx/Math.max(dt,1e-3):0;o.vz=dt>0?dz/Math.max(dt,1e-3):0;o.phase+=d/(o.p?(o.kind==='ped'?.33*o.sc:.45):1);
         o.last={X:p.X,Z:p.Z};o.spd=d/Math.max(dt,1e-3);
