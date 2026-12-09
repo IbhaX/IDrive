@@ -455,3 +455,8 @@ html,body{overflow-x:clip}
 @keyframes vsp{50%{opacity:.25}}
 .vs-subs{margin:12px 0}.vs-subs>div{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.vs-subs button{padding:6px 10px;font-size:12.5px;border-radius:99px}.vs-subs button.on{background:var(--accent);color:#fff;border-color:transparent}.vs-subdesc{background:var(--panel-2,rgba(255,255,255,.05));border-radius:12px;padding:10px 12px;font-size:13.5px;line-height:1.5}
 @media(max-width:1000px){.vs-wrap{grid-template-columns:1fr}.vs-side{position:static;max-height:none}.vs-hud{transform:scale(.8);transform-origin:bottom center;left:0;right:0}.vs-bars{display:none}.vs-back{bottom:130px}.vs-hint{display:none}.vs-stage .lab-stage{height:60vh}}
+
+.vs-tour{position:absolute;left:12px;right:12px;top:96px;pointer-events:auto;background:rgba(8,12,20,.82);border:1px solid rgba(130,160,210,.3);border-radius:14px;padding:8px 12px;backdrop-filter:blur(8px)}
+.vs-tourbar{height:3px;background:rgba(255,255,255,.12);border-radius:3px;overflow:hidden;margin-bottom:8px}.vs-tourbar u{display:block;height:100%;background:#ffb347;transition:width .2s}
+.vs-tourrow{display:flex;justify-content:space-between;gap:10px;align-items:center}.vs-tourrow small{display:block;color:#9fb0cc;font:700 10px system-ui;letter-spacing:.1em}.vs-tourrow b{color:#fff;font:800 16px system-ui}.vs-tourrow span{display:block;color:#ffd7a0;font:600 12.5px system-ui;margin-top:2px}
+.vs-tourbtn{display:flex;gap:6px}.vs-tourbtn button{background:rgba(255,255,255,.08);border:1px solid rgba(130,160,210,.3);color:#fff;border-radius:10px;padding:6px 10px;font:700 12px system-ui;display:flex;gap:5px;align-items:center;cursor:pointer}

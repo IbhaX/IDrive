@@ -1,5 +1,5 @@
 import {useEffect,useMemo,useRef,useState} from 'react';
-import {Power,Play,Car,ParkingSquare,Zap,Layers,Scissors,ScanLine,Box,Eye,RotateCcw,ChevronRight,Gauge,AlertTriangle,Fuel,Thermometer,BatteryCharging,Keyboard} from 'lucide-react';
+import {Film,SkipForward,Square,Power,Play,Car,ParkingSquare,Zap,Layers,Scissors,ScanLine,Box,Eye,RotateCcw,ChevronRight,Gauge,AlertTriangle,Fuel,Thermometer,BatteryCharging,Keyboard} from 'lucide-react';
 import LabStage3D from './LabStage3D';
 import {SUBS,SYSGROUP} from '../hazard3d/carsim_data';
 import {localized} from '../lib/api';
@@ -17,15 +17,16 @@ function Dial({v,max,label,unit,ticks=10,red=.85,size=150}){const a0=-215,a1=35,
     <text x={c} y={c+34} textAnchor="middle" fill="#fff" fontSize="22" fontWeight="800">{label==='rpm'?Math.round(v/10)*10:Math.round(v)}</text><text x={c} y={c+48} textAnchor="middle" fill="#9fb0cc" fontSize="10">{unit}</text></svg>;}
 function Bar({icon:I,label,v,min=0,max=1,txt,warn}){const f=Math.max(0,Math.min(1,(v-min)/(max-min)));return <div className={'vs-bar'+(warn?' warn':'')}><I size={14}/><div><span>{label}<b>{txt}</b></span><i><u style={{width:f*100+'%'}}/></i></div></div>;}
 export default function VehicleStudio({parts,selected,onSelect,language,lessonTitle}){
-  const [view,setView]=useState('assembled'),[cam,setCam]=useState('orbit'),[labels,setLabels]=useState(true),[mode,setMode]=useState('park'),[ign,setIgn]=useState(false),[thr,setThr]=useState(0),[brk,setBrk]=useState(0),[steer,setSteer]=useState(0),[zoom,setZoom]=useState(100),[sub,setSub]=useState(''),[crash,setCrash]=useState(0),[cine,setCine]=useState(true),[expl,setExpl]=useState(100),[bumps,setBumps]=useState(true);
+  const [view,setView]=useState('assembled'),[cam,setCam]=useState('orbit'),[labels,setLabels]=useState(true),[mode,setMode]=useState('park'),[ign,setIgn]=useState(false),[thr,setThr]=useState(0),[brk,setBrk]=useState(0),[steer,setSteer]=useState(0),[zoom,setZoom]=useState(100),[sub,setSub]=useState(''),[crash,setCrash]=useState(0),[cine,setCine]=useState(true),[tour,setTour]=useState(false),[tourSkip,setTourSkip]=useState(0),[expl,setExpl]=useState(100),[bumps,setBumps]=useState(true);
   const [st,setSt]=useState(null),[hud,setHud]=useState(true);
   const sel=selected&&ORDER.includes(selected)?selected:'all';
   useEffect(()=>{setSub('');},[sel]);
   useEffect(()=>{const t=setInterval(()=>setSt(window.__carState?{...window.__carState}:null),110);return()=>clearInterval(t);},[]);
   useEffect(()=>{const h=e=>onSelect(e.detail);window.addEventListener('carpick',h);return()=>window.removeEventListener('carpick',h);},[onSelect]);
   useEffect(()=>{if(mode==='demo')setIgn(true);},[mode]);
-  const values=useMemo(()=>({sel,view,cam,labels:labels?'on':'off',mode,ign:ign?'on':'off',thr,brk,steer,zoom,sub,crash,bumps:bumps?'on':'off',cine:cine?'on':'off',expl}),[cine,expl,sel,view,cam,labels,mode,ign,thr,brk,steer,zoom,sub,crash,bumps]);
-  const part=parts.find(p=>p.id===sel),subs=SUBS[sel]||[],subSel=subs.find(s=>s.id===sub);
+  useEffect(()=>{const h=()=>setTour(false);window.addEventListener('cartourend',h);return()=>window.removeEventListener('cartourend',h);},[]);
+  const values=useMemo(()=>({sel,view,cam,labels:labels?'on':'off',mode,ign:ign?'on':'off',thr,brk,steer,zoom,sub,crash,bumps:bumps?'on':'off',cine:cine?'on':'off',expl,tour:tour?'on':'off',tourSkip}),[tour,tourSkip,cine,expl,sel,view,cam,labels,mode,ign,thr,brk,steer,zoom,sub,crash,bumps]);
+  const tl=tour?st?.tour:null,psel=tl&&tl.phase==='sys'?tl.id:sel,subCur=tl?tl.subId:sub;const part=parts.find(p=>p.id===psel),subs=SUBS[psel]||[],subSel=subs.find(s=>s.id===subCur);
   const byGroup=useMemo(()=>{const o={};ORDER.forEach(id=>{const g=SYSGROUP[id];(o[g]=o[g]||[]).push(id);});return o;},[]);
   const nameOf=id=>{const p=parts.find(x=>x.id===id);return p?localized(p.name,language):id;};
   const drive=mode!=='park';
@@ -38,7 +39,8 @@ export default function VehicleStudio({parts,selected,onSelect,language,lessonTi
           <div className="vs-seg" role="group" aria-label="Camera">{CAMS.map(([k,n])=><button key={k} className={cam===k?'on':''} onClick={()=>setCam(k)}>{n}</button>)}</div>
           <button className={'vs-chip'+(labels?' on':'')} onClick={()=>setLabels(v=>!v)}><Eye size={14}/> Labels</button>
         </div>
-        {sel!=='all'&&<button className="vs-back" onClick={()=>onSelect(null)}><RotateCcw size={14}/> Whole car</button>}
+        {tl&&<div className="vs-tour"><div className="vs-tourbar"><u style={{width:(tl.p*100)+'%'}}/></div><div className="vs-tourrow"><div><small>{tl.phase==='sys'?`SYSTEM ${tl.i} OF ${tl.n}`:'CINEMATIC TOUR'}</small><b>{tl.title}</b>{tl.sub&&<span>{tl.sub}</span>}</div><div className="vs-tourbtn"><button onClick={()=>setTourSkip(n=>n+1)}><SkipForward size={14}/> Next</button><button onClick={()=>setTour(false)}><Square size={14}/> Stop</button></div></div></div>}
+        {!tour&&sel!=='all'&&<button className="vs-back" onClick={()=>onSelect(null)}><RotateCcw size={14}/> Whole car</button>}
         {sel==='all'&&<div className="vs-hint">Drag to orbit · scroll to zoom · click any part to inspect it</div>}
         {hud&&st&&<div className="vs-hud">
           <Dial v={st.kmh} max={200} label="kmh" unit="km/h" ticks={10} red={.9} size={132}/>
@@ -51,6 +53,7 @@ export default function VehicleStudio({parts,selected,onSelect,language,lessonTi
       </div>
       <div className="vs-controls">
         <div className="vs-modes">{MODES.map(([k,n,I,d])=><button key={k} className={mode===k?'on':''} onClick={()=>setMode(k)} title={d}><I size={15}/> {n}</button>)}</div>
+        <button className={'vs-ign'+(tour?' on':'')} onClick={()=>{setTour(t=>!t);setView('assembled');}}><Film size={15}/> {tour?'Tour running':'Cinematic tour'}</button>
         <button className={'vs-ign'+(ign?' on':'')} onClick={()=>setIgn(v=>!v)} disabled={mode==='demo'}><Power size={15}/> {ign?'Engine on':'Start engine'}</button>
         <label className="vs-slide"><span>Accelerator <b>{thr}%</b></span><input type="range" min="0" max="100" value={thr} disabled={mode==='demo'} onChange={e=>setThr(+e.target.value)}/></label>
         <label className="vs-slide"><span>Brake <b>{brk}%</b></span><input type="range" min="0" max="100" value={brk} disabled={mode==='demo'} onChange={e=>setBrk(+e.target.value)}/></label>
@@ -62,13 +65,13 @@ export default function VehicleStudio({parts,selected,onSelect,language,lessonTi
       </div>
     </section>
     <aside className="vs-side" aria-live="polite">
-      {sel==='all'?<>
+      {psel==='all'?<>
         <span className="eyebrow">COMPLETE CAR</span><h2>15 systems, one working car</h2><p className="vs-lead">Start the engine, press Demo drive or Drive, then pick a system. Everything you see moves because of the physics behind it: pistons, gears, brakes, springs and more.</p>
         {Object.keys(GROUPS).map(g=>byGroup[g]&&<div key={g} className="vs-group"><b>{GROUPS[g]}</b><div>{byGroup[g].map(id=><button key={id} onClick={()=>onSelect(id)}>{nameOf(id)}<ChevronRight size={14}/></button>)}</div></div>)}
       </>:<>
-        <span className="eyebrow">{(part?.group||SYSGROUP[sel]).toUpperCase()}</span><h2>{nameOf(sel)}</h2>
+        <span className="eyebrow">{(part?.group||SYSGROUP[psel]).toUpperCase()}</span><h2>{nameOf(psel)}</h2>
         {st?.notes?.length>0&&<div className="vs-live"><b><i/> Live right now</b>{st.notes.map((n,i)=><p key={i}>{n}</p>)}</div>}
-        {subs.length>0&&<div className="vs-subs"><b>Zoom into a part</b><div>{subs.map(s=><button key={s.id} className={sub===s.id?'on':''} onClick={()=>setSub(sub===s.id?'':s.id)}>{s.name}</button>)}</div>{subSel&&<p className="vs-subdesc"><b>{subSel.name}.</b> {subSel.desc}</p>}</div>}
+        {subs.length>0&&<div className="vs-subs"><b>Zoom into a part</b><div>{subs.map(s=><button key={s.id} className={subCur===s.id?'on':''} onClick={()=>!tour&&setSub(sub===s.id?'':s.id)}>{s.name}</button>)}</div>{subSel&&<p className="vs-subdesc"><b>{subSel.name}.</b> {subSel.desc}</p>}</div>}
         {part&&<><div className="vehicle-info-row"><b>What it does</b><p>{localized(part.what,language)}</p></div><div className="vehicle-info-row"><b>How it works</b><p>{localized(part.how,language)}</p></div><div className="vehicle-info-row"><b>When it matters</b><p>{localized(part.when,language)}</p></div><div className="vehicle-info-row warning"><b>What can fail</b><p>{localized(part.fails,language)}</p></div>
         {(part.related||[]).length>0&&<div><b>Related systems</b><div className="related-chips">{part.related.filter(id=>ORDER.includes(id)).map(id=><button key={id} onClick={()=>onSelect(id)}>{nameOf(id)}</button>)}</div></div>}
         {part.lessons?.length>0&&<div><b>Related lessons</b>{part.lessons.map(id=><a className="related-lesson" href={`/lesson/${id}`} key={id}>{lessonTitle?lessonTitle(id):id}<ChevronRight size={14}/></a>)}</div>}</>}
