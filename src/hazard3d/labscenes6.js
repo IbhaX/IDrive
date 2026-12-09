@@ -145,34 +145,74 @@ async clutch(c){const {world,setText,label,values,glowTex,renderer}=c;
   // ================= glow + labels =================
   const GL=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,color:0xff7a20,blending:THREE.AdditiveBlending,depthWrite:false,transparent:true,opacity:0}));GL.scale.set(3.4,3.4,1);root.add(GL);
   const hud=label('',{w:64,h:16,fs:10});hud.visible=false;
-  const SW=1024,SH2=236,scv=document.createElement('canvas');scv.width=SW;scv.height=SH2;const sg=scv.getContext('2d');
+  const SW=1024,SH2=404,scv=document.createElement('canvas');scv.width=SW;scv.height=SH2;const sg=scv.getContext('2d');
   const stex=new THREE.CanvasTexture(scv);stex.colorSpace=THREE.SRGBColorSpace;stex.anisotropy=4;
   const schem=new THREE.Sprite(new THREE.SpriteMaterial({map:stex,transparent:true,depthTest:false,depthWrite:false}));schem.renderOrder=999;
   const cam0=null;window.__clutchSchem=scv;
   const rr=(x,y,w,h,r,fill,stroke,lw=3)=>{sg.beginPath();sg.moveTo(x+r,y);sg.arcTo(x+w,y,x+w,y+h,r);sg.arcTo(x+w,y+h,x,y+h,r);sg.arcTo(x,y+h,x,y,r);sg.arcTo(x,y,x+w,y,r);sg.closePath();if(fill){sg.fillStyle=fill;sg.fill();}if(stroke){sg.strokeStyle=stroke;sg.lineWidth=lw;sg.stroke();}};
-  const flowLine=(x1,x2,y,str,t,col)=>{sg.save();sg.setLineDash([22,14]);sg.lineDashOffset=-t*150*(.2+str);sg.lineWidth=5+9*str;sg.strokeStyle=col;sg.globalAlpha=.2+.8*str;sg.lineCap='round';sg.beginPath();sg.moveTo(x1,y);sg.lineTo(x2,y);sg.stroke();sg.restore();};
-  const spinner=(x,y,r,ph,col)=>{sg.save();sg.translate(x,y);sg.rotate(ph);sg.strokeStyle=col;sg.lineWidth=4;sg.beginPath();sg.arc(0,0,r,0,Math.PI*2);sg.stroke();for(let i=0;i<6;i++){sg.rotate(Math.PI/3);sg.beginPath();sg.moveTo(0,0);sg.lineTo(r,0);sg.stroke();}sg.fillStyle=col;sg.beginPath();sg.arc(r*.72,0,5,0,Math.PI*2);sg.fill();sg.restore();};
-  const drawSchem=(q)=>{sg.clearRect(0,0,SW,SH2);rr(4,4,SW-8,SH2-8,26,'rgba(8,12,20,.88)','rgba(130,160,210,.35)',2);
-    rr(24,20,268,158,18,'rgba(40,64,112,.6)','rgba(120,160,255,.7)');
-    sg.textAlign='left';sg.fillStyle='#9fb4e8';sg.font='700 24px system-ui,sans-serif';sg.fillText('ENGINE',42,54);
-    sg.fillStyle='#fff';sg.font='800 62px system-ui,sans-serif';sg.fillText(String(q.rpmE),42,122);sg.fillStyle='#9fb4e8';sg.font='600 24px system-ui,sans-serif';sg.fillText('rpm',42,158);
-    spinner(238,62,28,q.phE*.6,'#9fc0ff');
-    rr(732,20,268,158,18,'rgba(24,84,70,.55)','rgba(110,220,180,.7)');
-    sg.fillStyle='#9fe8cc';sg.font='700 24px system-ui,sans-serif';sg.fillText('GEARBOX INPUT',750,54);
-    sg.fillStyle='#fff';sg.font='800 62px system-ui,sans-serif';sg.fillText(String(q.rpmD),750,122);sg.fillStyle='#9fe8cc';sg.font='600 24px system-ui,sans-serif';sg.fillText('rpm  -  gear '+q.gear,750,158);
-    spinner(944,62,28,q.phD*.6,'#8fe8c8');
-    const cx=512,cy=92,gap=6+q.l*92,lx=cx-gap/2-16,rx=cx+gap/2;
-    flowLine(292,lx,cy,sat(.25+q.thr*.8),q.t,'#ffb347');
-    const tf=sat(Math.abs(q.T)/110);
-    if(q.cl>.04&&tf>.02)flowLine(lx+16,rx,cy,tf,q.t,'#ffb347');
-    flowLine(rx+22,732,cy,tf,q.t,'#6ee7b7');
-    rr(lx,cy-46,16,92,5,'#8aa0c8','#c9d6f2',2);                         // flywheel + pressure plate side
-    rr(rx,cy-40,22,80,5,q.temp>200?'#e0762a':'#b98a52','#f3d9ab',2);   // friction disc side
-    sg.fillStyle='#cfd8ec';sg.font='600 19px system-ui,sans-serif';sg.textAlign='center';sg.fillText('flywheel + plate',lx+8,cy-58);sg.fillText('disc',rx+11,cy-58);
-    if(q.l>.6){sg.strokeStyle='#ff6b5b';sg.lineWidth=7;sg.lineCap='round';const x0=cx-12,y0=cy-12;sg.beginPath();sg.moveTo(x0,y0);sg.lineTo(x0+24,y0+24);sg.moveTo(x0+24,y0);sg.lineTo(x0,y0+24);sg.stroke();}
-    sg.textAlign='center';sg.font='800 34px system-ui,sans-serif';sg.fillStyle=q.col;sg.fillText(q.st,cx,166);
-    sg.font='600 22px system-ui,sans-serif';sg.fillStyle='#cfd8ec';sg.fillText(`torque to gearbox ${Math.abs(q.T).toFixed(0)} N\u00b7m   |   clamp ${(q.cl*100).toFixed(0)}%   |   ${q.temp.toFixed(0)}\u00B0C`,cx,200);
-    rr(24,198,268,22,10,'rgba(255,255,255,.1)');rr(24,198,Math.max(8,268*q.pedal),22,10,'#ffb347');sg.textAlign='left';sg.fillStyle='#10131a';sg.font='700 16px system-ui,sans-serif';sg.fillText('PEDAL '+Math.round(q.pedal*100)+'%',34,215);
+  const TX=(t,x,y,f,col,al='center')=>{sg.font=f;sg.fillStyle=col;sg.textAlign=al;sg.fillText(t,x,y);};
+  const gearD=(x,y,r,ph,n,col,hi)=>{sg.save();sg.translate(x,y);sg.rotate(ph);sg.fillStyle=col;sg.strokeStyle=hi?'#fff':'rgba(255,255,255,.35)';sg.lineWidth=hi?3:1.5;sg.beginPath();for(let i=0;i<n;i++){const a=i/n*Math.PI*2,w=Math.PI/n*.5;sg.lineTo(Math.cos(a-w)*r,Math.sin(a-w)*r);sg.lineTo(Math.cos(a-w*.7)*(r+7),Math.sin(a-w*.7)*(r+7));sg.lineTo(Math.cos(a+w*.7)*(r+7),Math.sin(a+w*.7)*(r+7));sg.lineTo(Math.cos(a+w)*r,Math.sin(a+w)*r);}sg.closePath();sg.fill();sg.stroke();sg.fillStyle='rgba(0,0,0,.45)';sg.beginPath();sg.arc(0,0,r*.35,0,Math.PI*2);sg.fill();sg.strokeStyle='#fff';sg.lineWidth=3;sg.beginPath();sg.moveTo(0,0);sg.lineTo(r*.8,0);sg.stroke();sg.restore();};
+  const shaftLine=(x1,x2,y,ph,col)=>{sg.fillStyle=col;sg.fillRect(x1,y-7,x2-x1,14);sg.save();sg.beginPath();sg.rect(x1,y-7,x2-x1,14);sg.clip();sg.strokeStyle='rgba(0,0,0,.55)';sg.lineWidth=3;for(let x=x1-40+((ph*14)%20);x<x2+40;x+=20){sg.beginPath();sg.moveTo(x,y-8);sg.lineTo(x+8,y+8);sg.stroke();}sg.restore();};
+  const flowDash=(x1,x2,y,str,t,col)=>{sg.save();sg.setLineDash([16,12]);sg.lineDashOffset=-t*120*(.3+str);sg.lineWidth=4+8*str;sg.strokeStyle=col;sg.globalAlpha=.25+.75*str;sg.lineCap='round';sg.beginPath();sg.moveTo(x1,y);sg.lineTo(x2,y);sg.stroke();sg.restore();};
+  const drawSchem=(q)=>{sg.clearRect(0,0,SW,SH2);rr(4,4,SW-8,SH2-8,26,'rgba(8,12,20,.92)','rgba(130,160,210,.35)',2);
+    const tf=sat(Math.abs(q.T)/110),yc=186,ratio=q.ratio,flow=q.cl>.04&&tf>.02;
+    // power flow bar on top
+    TX('POWER FLOW',24,34,'700 17px system-ui,sans-serif','#8fa3c9','left');
+    flowDash(150,330,30,sat(.25+q.thr*.8),q.t,'#ffb347');
+    if(flow)flowDash(330,880,30,tf,q.t,'#ffb347');
+    else{sg.strokeStyle='#ff6b5b';sg.lineWidth=6;sg.lineCap='round';sg.beginPath();sg.moveTo(352,18);sg.lineTo(376,42);sg.moveTo(376,18);sg.lineTo(352,42);sg.stroke();TX('no power reaches the wheels',620,36,'700 18px system-ui,sans-serif','#ff8a7a');}
+    // ENGINE
+    rr(20,70,250,230,16,'rgba(40,64,112,.55)','rgba(120,160,255,.7)');
+    TX('ENGINE',145,96,'800 22px system-ui,sans-serif','#9fc0ff');
+    const cx=100,cy=250,ph=q.phE;
+    for(const [dx,off] of [[-0,0],[1,Math.PI]]){const px=cx-26+dx*52;sg.fillStyle='#16203a';sg.fillRect(px-17,112,34,70);const py=Math.cos(ph+off)*18;const fire=Math.sin(ph+off)<-.8&&q.thr>.05;sg.fillStyle=fire?'#ffb347':'#8aa0c8';sg.fillRect(px-15,138+py,30,16);sg.strokeStyle='#c9d6f2';sg.lineWidth=5;sg.beginPath();sg.moveTo(px,148+py);sg.lineTo(cx+Math.sin(ph+off)*-0+(dx?26:-26)*0+Math.cos(ph+off+Math.PI/2)*0+(dx?18:-18)*Math.sin(ph+off+Math.PI*0)*0,cy+Math.sin(ph+off+Math.PI/2)*0);sg.stroke();}
+    // crank + rods (simple)
+    sg.save();sg.translate(cx,cy);sg.rotate(ph);sg.fillStyle='#5b7bbf';sg.beginPath();sg.arc(0,0,26,0,7);sg.fill();sg.fillStyle='#fff';sg.beginPath();sg.arc(18,0,6,0,7);sg.fill();sg.restore();
+    // flywheel
+    sg.save();sg.translate(218,cy);sg.rotate(ph);sg.fillStyle='#8aa0c8';sg.beginPath();sg.arc(0,0,34,0,7);sg.fill();sg.strokeStyle='#e8f0ff';sg.lineWidth=4;sg.beginPath();for(let i=0;i<24;i++){const a=i/24*7;sg.moveTo(Math.cos(a)*34,Math.sin(a)*34);sg.lineTo(Math.cos(a)*40,Math.sin(a)*40);}sg.stroke();sg.strokeStyle='#223';sg.lineWidth=5;sg.beginPath();sg.moveTo(0,0);sg.lineTo(28,0);sg.stroke();sg.restore();
+    TX('crankshaft',cx,cy+44,'600 15px system-ui,sans-serif','#cfd8ec');TX('flywheel',218,cy+58,'600 15px system-ui,sans-serif','#cfd8ec');
+    TX(q.rpmE+' rpm',145,290,'800 28px system-ui,sans-serif','#fff');
+    // CLUTCH
+    const gap=4+q.l*58,mx=312,lx=mx-gap/2-14,rx=mx+gap/2;
+    sg.save();sg.translate(0,yc+8);sg.fillStyle='#8aa0c8';sg.fillRect(lx,-62,14,124);sg.fillStyle=q.temp>200?'#e0762a':'#b98a52';sg.fillRect(rx,-52,18,104);sg.fillStyle='#6b7aa0';sg.fillRect(rx+18+gap*.0,-8,6,16);sg.restore();
+    // pressure plate + spring
+    sg.fillStyle='#7f93ba';sg.fillRect(rx+22,yc-52,12+q.l*0,104);
+    sg.strokeStyle='#ffd27a';sg.lineWidth=4;sg.beginPath();for(let i=0;i<7;i++){sg.moveTo(rx+40+(q.l*10),yc-48+i*16);sg.lineTo(rx+58,yc-40+i*16);}sg.stroke();
+    TX('CLUTCH',mx+10,96,'800 22px system-ui,sans-serif',q.col);
+    TX('flywheel',lx+8,yc-78+8,'600 14px system-ui,sans-serif','#cfd8ec');TX('disc',rx+9,yc-70+8,'600 14px system-ui,sans-serif','#e9c88a');
+    sg.strokeStyle='#ffb347';sg.lineWidth=3;if(q.l>.04){sg.beginPath();sg.moveTo(mx+10,yc+86);sg.lineTo(mx+10,yc+70-q.l*0);sg.stroke();}
+    TX(q.l>.6?'pedal DOWN: plate pulled away':q.l>.04?'pedal easing: disc slips':'pedal UP: spring presses disc',mx+10,yc+112,'600 15px system-ui,sans-serif','#cfd8ec');
+    rr(mx-42,yc+122,104,16,8,'rgba(255,255,255,.12)');rr(mx-42,yc+122,Math.max(6,104*q.pedal),16,8,'#ffb347');
+    // input shaft from disc into gearbox
+    shaftLine(rx+58,438,yc,q.phD*1.3,'#6ee7b7');
+    // GEARBOX
+    rr(430,70,290,230,16,'rgba(24,84,70,.45)','rgba(110,220,180,.7)');
+    TX('GEARBOX',575,96,'800 22px system-ui,sans-serif','#9fe8cc');
+    const pd=q.phD;
+    gearD(480,yc-30,30,pd,14,'#3aa98a',true);                              // input gear
+    shaftLine(438,480,yc-30,pd*1.3,'#6ee7b7');
+    gearD(500,yc+52,40,-pd*30/40,18,'#2f8f7a',true);                      // countershaft gear A
+    gearD(590,yc+52,30,-pd*30/40,13,'#2f8f7a',false);                     // countershaft gear B
+    gearD(640,yc+52,24,-pd*30/40,11,'#2f8f7a',false);
+    const po=pd/Math.max(ratio,.3)*1.0;
+    gearD(590,yc-34,38,po,17,'#4fc9a8',true);                              // selected output gear
+    shaftLine(540,700,yc-34,po*1.3,'#6ee7b7');
+    TX('gear '+q.gear+'  -  '+ratio.toFixed(1)+' : 1',575,288,'700 17px system-ui,sans-serif','#fff');
+    TX(q.rpmD+' rpm in',480,yc-72,'600 14px system-ui,sans-serif','#cfe');TX('countershaft',560,yc+100,'600 14px system-ui,sans-serif','#cfe');
+    // PROP SHAFT + DIFF
+    shaftLine(700,790,yc-34,po*1.3,'#6ee7b7');
+    const wph=q.phD/Math.max(ratio*3.9,.5);
+    gearD(810,yc-34,24,wph*3.9,12,'#3aa98a',true);TX('final drive',810,yc+4,'600 14px system-ui,sans-serif','#cfe');
+    // WHEEL
+    const wx=900,wy=yc-10,wr=66;
+    sg.save();sg.translate(wx,wy);sg.rotate(wph);sg.fillStyle='#14171d';sg.beginPath();sg.arc(0,0,wr,0,7);sg.fill();sg.strokeStyle='#3a3f4a';sg.lineWidth=7;for(let i=0;i<20;i++){const a=i/20*7;sg.beginPath();sg.moveTo(Math.cos(a)*(wr-6),Math.sin(a)*(wr-6));sg.lineTo(Math.cos(a)*(wr+1),Math.sin(a)*(wr+1));sg.stroke();}sg.fillStyle='#aeb7c6';sg.beginPath();sg.arc(0,0,wr-18,0,7);sg.fill();sg.strokeStyle='#59627a';sg.lineWidth=7;for(let i=0;i<5;i++){sg.rotate(7/5);sg.beginPath();sg.moveTo(0,0);sg.lineTo(wr-20,0);sg.stroke();}sg.fillStyle='#fff';sg.beginPath();sg.arc(wr-8,0,5,0,7);sg.fill();sg.restore();
+    sg.strokeStyle='#59627a';sg.lineWidth=3;sg.beginPath();sg.moveTo(780,wy+wr+4);sg.lineTo(1006,wy+wr+4);sg.stroke();sg.strokeStyle='#8fa3c9';sg.lineWidth=3;sg.setLineDash([20,16]);sg.lineDashOffset=-wph*wr*1.0;sg.beginPath();sg.moveTo(780,wy+wr+16);sg.lineTo(1006,wy+wr+16);sg.stroke();sg.setLineDash([]);
+    const kmh=Math.abs(wph*SLOW*(.31)*3.6/ (1)) ;
+    TX('WHEEL',wx,96,'800 22px system-ui,sans-serif','#cfd8ec');
+    TX(Math.round(q.kmh)+' km/h',wx,yc+126,'800 26px system-ui,sans-serif','#fff');
+    // STATUS
+    TX(q.st,SW/2,352,'800 28px system-ui,sans-serif',q.col);
+    TX('torque to gearbox '+Math.abs(q.T).toFixed(0)+' N·m   |   clamp '+(q.cl*100).toFixed(0)+'%   |   clutch '+q.temp.toFixed(0)+'°C',SW/2,384,'600 20px system-ui,sans-serif','#cfd8ec');
     stex.needsUpdate=true;};
   const L=(name,txt,gx,gy)=>{const p=parts[name],sp=label(txt,{w:210,h:44,fs:22});sp.scale.multiplyScalar(.6);sp.material.depthTest=true;sp.renderOrder=5;sp.position.set(gx-p.x0,gy-p.y0,.4);p.pos.add(sp);return sp;};
   const labels=[L('flywheel','Flywheel',-2.7,2.0),L('plate','Pressure plate',-1.1,2.75),L('diaphragm','Diaphragm spring',.5,2.0),L('bearing','Release bearing',1.7,2.75),L('shaft','Input shaft',3.3,1.9),L('disc','Clutch disc',-1.9,-2.5),L('fork','Release fork',-.1,-2.5),L('master','Master cylinder',-3.2,-2.45),L('pedal','Clutch pedal',-4.6,-3.05)];
@@ -288,7 +328,7 @@ async clutch(c){const {world,setText,label,values,glowTex,renderer}=c;
     else if(rel){st='RELEASED';bg='rgba(36,60,96,.92)';}
     else if(locked){st='LOCKED';bg='rgba(22,120,80,.92)';}
     { const col=s.stalled||s.temp>330?'#ff6b5b':rel?'#7fb4ff':locked?'#5be3a1':'#ffc04d';
-      drawSchem({rpmE:Math.round(rpmE),rpmD:Math.round(rpmD),gear:s.gear,l,cl,T:s.Tlast||0,temp:s.temp,t:s.t,thr,pedal:p,phE:s.phE,phD:s.phD,col,st:s.stalled?'ENGINE STALLED':rel?'DISCONNECTED - engine free of gearbox':locked?'CONNECTED - torque flows':'SLIPPING - partly connected'}); }
+      drawSchem({ratio:RATIO[s.gear]*1,kmh:Math.abs(s.wd)*RW*3.6/(RATIO[s.gear]*FD),rpmE:Math.round(rpmE),rpmD:Math.round(rpmD),gear:s.gear,l,cl,T:s.Tlast||0,temp:s.temp,t:s.t,thr,pedal:p,phE:s.phE,phD:s.phD,col,st:s.stalled?'ENGINE STALLED':rel?'DISCONNECTED - engine free of gearbox':locked?'CONNECTED - torque flows':'SLIPPING - partly connected'}); }
 
     let info;
     if(l<.04)info='Pedal up: spring clamps the disc - engine and gearbox turn together.';
