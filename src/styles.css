@@ -233,3 +233,6 @@ html,body{overflow-x:clip}
 .game-dash-icon.critical{animation:none}
 
 .science-more{border:1px solid var(--line,rgba(255,255,255,.12));border-radius:12px;padding:8px 12px;margin:8px 0}.science-more>summary{cursor:pointer;font-weight:600;padding:6px 0;list-style:none}.science-more>summary::before{content:'+ ';opacity:.7}.science-more[open]>summary::before{content:'\2212 '}.science-more[open]{display:grid;gap:12px}.science-more[open]>summary{margin-bottom:0}
+.hazard-3d-wrap>.hazard-instructions{margin:0;border-width:1px 0 1px;border-radius:0;background:transparent}
+.phys-link{display:block;padding:11px 16px;border-top:1px solid var(--line);color:var(--accent);font-size:12px;font-weight:700;text-decoration:none}
+#physics .phys-panel{margin-top:10px;border:1px solid var(--line);border-radius:10px}
