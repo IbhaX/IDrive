@@ -221,7 +221,7 @@ async clutch(c){const {world,setText,label,values,glowTex,renderer}=c;
   // gears free to spin on the output shaft
   const FG={};[[1,GX.g1,.17],[2,GX.g2,-.17],[3,GX.g3,-.17],[5,GX.g5,.17]].forEach(([n,x,dg])=>{const p=gmk('gm'+n),m=gearM();add(p.spin,gearGeo(RM[n],.28,.2),m,x);add(p.spin,toothRing(16,.38,.33,.2,.1),steel,x+(n===1?-.17:n===2?.17:n===3?-.17:.17));FG[n]={p,m};});
   // countershaft and its fixed gears
-  add(GC.spin,cylX(.2,3.6,28),steel,3.2,CSY,0);[[GX.in,RD],[GX.g3,RC[3]],[GX.g2,RC[2]],[GX.g1,RC[1]],[GX.g5,RC[5]]].forEach(([x,r])=>add(GC.spin,gearGeo(r,.3,.2),gearM(),x,CSY,0));
+  GC.spin.position.y=CSY;add(GC.spin,cylX(.2,3.6,28),steel,3.2,0,0);[[GX.in,RD],[GX.g3,RC[3]],[GX.g2,RC[2]],[GX.g1,RC[1]],[GX.g5,RC[5]]].forEach(([x,r])=>add(GC.spin,gearGeo(r,.3,.2),gearM(),x,0,0));
   // selector rail and forks
   add(FRK.pos,cylX(.07,3.4,12),steel,3.3,1.0,0);
   const forkG=[GX.sa,GX.sb,GX.sc].map(hx=>{const g=new THREE.Group();g.position.x=hx;FRK.pos.add(g);const t=new THREE.TorusGeometry(.54,.05,8,28,Math.PI);t.rotateY(Math.PI/2);add(g,t,brass);add(g,new THREE.CylinderGeometry(.05,.05,.46,10),steel,0,.77,0);add(g,new THREE.BoxGeometry(.16,.16,.2),darkSteel,0,1.0,0);return g;});
