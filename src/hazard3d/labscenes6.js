@@ -208,7 +208,7 @@ async fourstroke(c){const {world,label,values,glowTex,renderer}=c;
     const CYC=two?TAU:F4,run=!!values.running,spd=clamp(values.speed||1,.5,2),view=values.view||'cutaway';
     const nStr=two?2:4,tgt=clamp(Math.round(values.stroke||0),0,nStr-1);
     if(run){s.th=(s.th+TAU/((two?2.6:5)/spd)*dt)%CYC;}
-    else{const want=tgt*Math.PI+Math.PI*(.5+.42*Math.sin(s.t*1.6*spd));let d=want-s.th;d=((d+CYC*1.5)%CYC)-CYC/2;s.th+=clamp(d,-dt*9,dt*9);s.th=(s.th+CYC)%CYC;}
+    else{const want=tgt*Math.PI+.12;const d=((want-s.th)%CYC+CYC)%CYC;if(d>.02&&d<CYC-.02)s.th=(s.th+Math.min(d,dt*7*spd))%CYC;}
     const th=s.th,stroke=Math.floor(th/Math.PI)%nStr;if(run&&stroke!==s.last&&typeof values.onStroke==='function')values.onStroke(stroke);s.last=stroke;
     const e=E;e.ctr.rotation.x=-th;   // crank turns the way the old lab did (clockwise from the flywheel end)
     // per cylinder

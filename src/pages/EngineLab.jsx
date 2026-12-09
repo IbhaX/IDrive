@@ -12,7 +12,7 @@ const Chips=({label,val,set,opts})=><div className="science-control"><span>{labe
 export default function EngineLab({stepper=null}){
  const {state,language}=useApp();
  const [stroke,setStroke]=useState(0);
- const [running,setRunning]=useState(false);
+ const [running,setRunning]=useState(true);
  const [speed,setSpeed]=useState(1);
  const [type,setType]=useState('four'),[cyl,setCyl]=useState(1),[view,setView]=useState('cutaway'),[cam,setCam]=useState('orbit'),[labels,setLabels]=useState('on');
  const two=type==='two',N=two?2:4;
