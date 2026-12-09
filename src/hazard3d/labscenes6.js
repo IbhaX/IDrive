@@ -148,7 +148,7 @@ async clutch(c){const {world,setText,label,values,glowTex,renderer}=c;
   const SW=1024,SH2=236,scv=document.createElement('canvas');scv.width=SW;scv.height=SH2;const sg=scv.getContext('2d');
   const stex=new THREE.CanvasTexture(scv);stex.colorSpace=THREE.SRGBColorSpace;stex.anisotropy=4;
   const schem=new THREE.Sprite(new THREE.SpriteMaterial({map:stex,transparent:true,depthTest:false,depthWrite:false}));schem.renderOrder=999;
-  const cam0=c.camera;if(cam0&&!cam0.parent&&c.scene)c.scene.add(cam0);if(cam0)cam0.add(schem);
+  const cam0=null;window.__clutchSchem=scv;
   const rr=(x,y,w,h,r,fill,stroke,lw=3)=>{sg.beginPath();sg.moveTo(x+r,y);sg.arcTo(x+w,y,x+w,y+h,r);sg.arcTo(x+w,y+h,x,y+h,r);sg.arcTo(x,y+h,x,y,r);sg.arcTo(x,y,x+w,y,r);sg.closePath();if(fill){sg.fillStyle=fill;sg.fill();}if(stroke){sg.strokeStyle=stroke;sg.lineWidth=lw;sg.stroke();}};
   const flowLine=(x1,x2,y,str,t,col)=>{sg.save();sg.setLineDash([22,14]);sg.lineDashOffset=-t*150*(.2+str);sg.lineWidth=5+9*str;sg.strokeStyle=col;sg.globalAlpha=.2+.8*str;sg.lineCap='round';sg.beginPath();sg.moveTo(x1,y);sg.lineTo(x2,y);sg.stroke();sg.restore();};
   const spinner=(x,y,r,ph,col)=>{sg.save();sg.translate(x,y);sg.rotate(ph);sg.strokeStyle=col;sg.lineWidth=4;sg.beginPath();sg.arc(0,0,r,0,Math.PI*2);sg.stroke();for(let i=0;i<6;i++){sg.rotate(Math.PI/3);sg.beginPath();sg.moveTo(0,0);sg.lineTo(r,0);sg.stroke();}sg.fillStyle=col;sg.beginPath();sg.arc(r*.72,0,5,0,Math.PI*2);sg.fill();sg.restore();};
@@ -288,8 +288,8 @@ async clutch(c){const {world,setText,label,values,glowTex,renderer}=c;
     else if(rel){st='RELEASED';bg='rgba(36,60,96,.92)';}
     else if(locked){st='LOCKED';bg='rgba(22,120,80,.92)';}
     { const col=s.stalled||s.temp>330?'#ff6b5b':rel?'#7fb4ff':locked?'#5be3a1':'#ffc04d';
-      drawSchem({rpmE:Math.round(rpmE),rpmD:Math.round(rpmD),gear:s.gear,l,cl,T:s.Tlast||0,temp:s.temp,t:s.t,thr,pedal:p,phE:s.phE,phD:s.phD,col,st:s.stalled?'ENGINE STALLED':rel?'DISCONNECTED - engine free of gearbox':locked?'CONNECTED - torque flows':'SLIPPING - partly connected'});
-      if(cam0){const vh=2*4*Math.tan(THREE.MathUtils.degToRad(21)),vw=vh*(cam0.aspect||1.78),w=Math.min(vw*.97,5.6),h=w*SH2/SW;schem.scale.set(w,h,1);schem.position.set(0,-vh/2+h/2+.44,-4);} }
+      drawSchem({rpmE:Math.round(rpmE),rpmD:Math.round(rpmD),gear:s.gear,l,cl,T:s.Tlast||0,temp:s.temp,t:s.t,thr,pedal:p,phE:s.phE,phD:s.phD,col,st:s.stalled?'ENGINE STALLED':rel?'DISCONNECTED - engine free of gearbox':locked?'CONNECTED - torque flows':'SLIPPING - partly connected'}); }
+
     let info;
     if(l<.04)info='Pedal up: spring clamps the disc - engine and gearbox turn together.';
     else if(l<.96)info='Pedal easing: clamp force falls and the disc slips - the biting point.';

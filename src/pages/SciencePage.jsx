@@ -2,6 +2,8 @@ import {useEffect,useMemo,useState} from 'react';
 import ReactionLab from './ReactionLab';
 import EngineLab from './EngineLab';
 import LabStage3D from '../components/LabStage3D';
+import {useRef} from 'react';
+function ClutchPanel(){const r=useRef(null);useEffect(()=>{let id;const f=()=>{const s=window.__clutchSchem,c=r.current;if(s&&c){if(c.width!==s.width)c.width=s.width;if(c.height!==s.height)c.height=s.height;c.getContext('2d').drawImage(s,0,0);}id=requestAnimationFrame(f);};f();return()=>cancelAnimationFrame(id);},[]);return <canvas ref={r} width={1024} height={236} style={{width:'100%',height:'auto',display:'block',marginTop:10,borderRadius:16}} aria-label="Engine and gearbox connection"/>;}
 import {Activity,ArrowLeft,ArrowRight,Beaker,CarFront,Info,RotateCcw} from 'lucide-react';
 import {useApp} from '../context/AppContext';import SectionHeading from '../components/SectionHeading';import {localized} from '../lib/api';
 import {uiText} from '../lib/i18n';
@@ -109,6 +111,7 @@ export default function SciencePage({id=null}){
    </section>
    <section className="science-results">
     <LabStage3D lab={lab} values={values} runKey={runKey} fallback={<div className="science-visual" aria-label="Simulation result visualization"><div className="science-visual-road"><i/><i/><i/></div><div className="science-car"><CarFront size={35}/></div><div className="science-visual-hazard"><span>!</span></div><div className="science-visual-scale"><span>START</span><span>RISK / OUTCOME</span></div></div>}/>
+    {lab==='clutch'&&<ClutchPanel/>}
     {result?<div className="science-result-card"><span className="eyebrow">{t('labResult','SIMULATION RESULT')}</span><h2>{result.headline}</h2><p>{result.detail}</p><div className="science-result-value">{result.value.toFixed(1)} <small>{result.unit}</small></div></div>:<div className="science-result-placeholder"><Beaker size={30}/><b>{t('labReady','Ready to calculate')}</b><p>{t('labRunHint','Adjust the controls and run the simulation to see the calculated outcome.')}</p></div>}
     {lab==='stopping'&&<div className="surface-comparison"><h3>{t('compareSurface','Compare road surfaces')}</h3>{[{n:'Dry asphalt',g:.75},{n:'Wet asphalt',g:.45},{n:'Loose gravel',g:.35},{n:'Very low grip',g:.2}].map(x=>{const d=stoppingDistance(values.speed||50,x.g,values.reaction||1.5);const base=stoppingDistance(values.speed||50,.75,values.reaction||1.5).total;return <div className="surface-row" key={x.n}><span>{t('surface_'+x.n.toLowerCase().replaceAll(' ','_'),x.n)}</span><i><b style={{width:Math.min(100,d.total/Math.max(1,base*3)*100)+'%'}}/></i><strong>{d.total.toFixed(1)} m</strong></div>})}</div>}
     <p className="science-model-note"><Info size={14}/> {t('labModelNote','Educational model. Actual vehicle performance varies by vehicle, tyres, load, weather and road condition.')}</p>
