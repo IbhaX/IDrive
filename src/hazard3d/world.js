@@ -72,10 +72,11 @@ export function buildWorld(scen,{tier='high',mood='day',maxAniso=8}={}){
   /* ---- footpaths and kerbs ---- */
   const paveMat=new THREE.MeshStandardMaterial({map:pave.map,bumpMap:pave.bump,bumpScale:1.5,roughness:.88,envMapIntensity:.6});
   const kerbMat=new THREE.MeshStandardMaterial({map:conc.map,roughness:.85});
-  const walkSeg=(x0,x1,z0,z1)=>{const w=Math.abs(x1-x0),l=z1-z0;const m=paveMat.clone();m.map=pbr('concrete_pavement_02_diff',w/2.2,l/2.2,{srgb:true});m.normalMap=pbr('concrete_pavement_02_nor_gl',w/2.2,l/2.2);m.roughnessMap=pbr('concrete_pavement_02_rough',w/2.2,l/2.2);m.bumpMap=null;m.needsUpdate=true;const b=new THREE.Mesh(new THREE.BoxGeometry(w,.15,l),m);b.position.set((x0+x1)/2,.075,(z0+z1)/2);b.receiveShadow=true;b.castShadow=true;root.add(b);
-    const kerbX=Math.abs(x0)<Math.abs(x1)?x0:x1;const k=new THREE.Mesh(new THREE.BoxGeometry(.2,.17,l),kerbMat);k.position.set(kerbX,.085,(z0+z1)/2);k.receiveShadow=true;root.add(k);};
+  const junctG=new THREE.Group();root.add(junctG);let wt=root;let jsh=0;
+  const walkSeg=(x0,x1,z0,z1)=>{const w=Math.abs(x1-x0),l=z1-z0;const m=paveMat.clone();m.map=pbr('concrete_pavement_02_diff',w/2.2,l/2.2,{srgb:true});m.normalMap=pbr('concrete_pavement_02_nor_gl',w/2.2,l/2.2);m.roughnessMap=pbr('concrete_pavement_02_rough',w/2.2,l/2.2);m.bumpMap=null;m.needsUpdate=true;const b=new THREE.Mesh(new THREE.BoxGeometry(w,.15,l),m);b.position.set((x0+x1)/2,.075,(z0+z1)/2);b.receiveShadow=true;b.castShadow=true;wt.add(b);
+    const kerbX=Math.abs(x0)<Math.abs(x1)?x0:x1;const k=new THREE.Mesh(new THREE.BoxGeometry(.2,.17,l),kerbMat);k.position.set(kerbX,.085,(z0+z1)/2);k.receiveShadow=true;wt.add(k);};
   const jz0=WZ(196),jz1=WZ(260);
-  if(junction){walkSeg(-WALK,-ROAD,FAR,jz0);walkSeg(-WALK,-ROAD,jz1,NEAR);}else walkSeg(-WALK,-ROAD,FAR,NEAR);
+  if(junction){wt=junctG;walkSeg(-WALK,-ROAD,FAR,jz0);walkSeg(-WALK,-ROAD,jz1,NEAR);wt=root;}else walkSeg(-WALK,-ROAD,FAR,NEAR);
   if(dual){walkSeg(med1+7,med1+8.4,FAR,NEAR);}else walkSeg(ROAD,WALK,FAR,NEAR);
   // road-edge soil/gravel shoulders
   if(theme==='rural'||theme==='highway'){const shm=new THREE.MeshStandardMaterial({map:pbr('asphalt_02_diff',.8,LEN/2,{srgb:true}),normalMap:pbr('asphalt_02_nor_gl',.8,LEN/2),roughness:1,color:0xb5a88e});[-1,1].forEach(s=>{if(dual&&s>0)return;const sh=new THREE.Mesh(new THREE.PlaneGeometry(1.6,LEN),shm);sh.rotation.x=-Math.PI/2;sh.position.set(s*(WALK+.9),.002,(NEAR+FAR)/2);root.add(sh);});}
@@ -83,12 +84,12 @@ export function buildWorld(scen,{tier='high',mood='day',maxAniso=8}={}){
 
   /* ---- junction side road ---- */
   if(junction){
-    const sd=new THREE.Mesh(new THREE.PlaneGeometry(200,jz1-jz0),new THREE.MeshStandardMaterial({map:asph.map.clone(),bumpMap:asph.bump.clone(),bumpScale:1.2,roughness:wet?.25:.9,envMapIntensity:(wet?.9:.12)}));sd.material.map.repeat.set(40,1.2);sd.material.map.needsUpdate=true;sd.material.bumpMap.repeat.set(40,1.2);sd.rotation.x=-Math.PI/2;sd.position.set(-ROAD-100,.002,(jz0+jz1)/2);sd.receiveShadow=true;root.add(sd);
+    const sd=new THREE.Mesh(new THREE.PlaneGeometry(200,jz1-jz0),new THREE.MeshStandardMaterial({map:asph.map.clone(),bumpMap:asph.bump.clone(),bumpScale:1.2,roughness:wet?.25:.9,envMapIntensity:(wet?.9:.12)}));sd.material.map.repeat.set(40,1.2);sd.material.map.needsUpdate=true;sd.material.bumpMap.repeat.set(40,1.2);sd.rotation.x=-Math.PI/2;sd.position.set(-ROAD-100,.002,(jz0+jz1)/2);sd.receiveShadow=true;junctG.add(sd);
     const white=new THREE.MeshStandardMaterial({color:0xefece0,roughness:.7});
-    for(let x=-200;x<-6;x+=4){const d=new THREE.Mesh(new THREE.PlaneGeometry(2.4,.14),white);d.rotation.x=-Math.PI/2;d.position.set(x+1.2-ROAD,.006,(jz0+jz1)/2);root.add(d);}
-    for(let z=jz0+.2;z<jz1-.2;z+=.9){[.42,.67].forEach(o=>{const d=new THREE.Mesh(new THREE.PlaneGeometry(.18,.5),white);d.rotation.x=-Math.PI/2;d.position.set(-ROAD-o+.1,.006,z+.25);root.add(d);});}
+    for(let x=-200;x<-6;x+=4){const d=new THREE.Mesh(new THREE.PlaneGeometry(2.4,.14),white);d.rotation.x=-Math.PI/2;d.position.set(x+1.2-ROAD,.006,(jz0+jz1)/2);junctG.add(d);}
+    for(let z=jz0+.2;z<jz1-.2;z+=.9){[.42,.67].forEach(o=>{const d=new THREE.Mesh(new THREE.PlaneGeometry(.18,.5),white);d.rotation.x=-Math.PI/2;d.position.set(-ROAD-o+.1,.006,z+.25);junctG.add(d);});}
     // give-way triangle on the side road
-    const gv=new THREE.Mesh(new THREE.PlaneGeometry(1.4,1.4),new THREE.MeshBasicMaterial({map:makeSignTexture('',{shape:'tri-down'}),transparent:true,opacity:.85}));gv.rotation.x=-Math.PI/2;gv.rotation.z=Math.PI/2;gv.position.set(-ROAD-9,.008,(jz0+jz1)/2-1);root.add(gv);
+    const gv=new THREE.Mesh(new THREE.PlaneGeometry(1.4,1.4),new THREE.MeshBasicMaterial({map:makeSignTexture('',{shape:'tri-down'}),transparent:true,opacity:.85}));gv.rotation.x=-Math.PI/2;gv.rotation.z=Math.PI/2;gv.position.set(-ROAD-9,.008,(jz0+jz1)/2-1);junctG.add(gv);
   }
 
   /* ---- crossing ---- */
@@ -114,7 +115,7 @@ export function buildWorld(scen,{tier='high',mood='day',maxAniso=8}={}){
   const signal=(state,x,z)=>{const g=new THREE.Group();const pole=new THREE.Mesh(new THREE.CylinderGeometry(.06,.07,4.2,10),mat(0x3a3d42,.5,.6));pole.position.y=2.1;pole.castShadow=true;g.add(pole);const box=new THREE.Mesh(new THREE.BoxGeometry(.34,1.0,.28),mat(0x1a1b1e,.6));box.position.y=3.9;box.castShadow=true;g.add(box);
     ['red','amber','green'].forEach((c,i)=>{const on=c===state;const col={red:0xff2a20,amber:0xffb000,green:0x20e070}[c];const l=new THREE.Mesh(new THREE.CircleGeometry(.11,20),new THREE.MeshStandardMaterial({color:on?col:0x1c1d20,emissive:on?col:0x000000,emissiveIntensity:on?2.6:0,roughness:.3}));l.position.set(0,4.2-i*.3,-.145);l.rotation.y=Math.PI;g.add(l);});
     g.position.set(x,0,z);return g;};
-  if(junction)fixed.add(signBoard('giveway',-ROAD-1.1,jz1+.8,Math.PI/2));
+  if(junction)junctG.add(signBoard('giveway',-ROAD-1.1,jz1+.8,Math.PI/2));
   if(crossing){
     if(scen.cat==='junc'){const st=scen.id==='amber-light'?'amber':'green';crossG.add(signal(st,-WALK+.4,cz1+1.6));crossG.add(signal(st,dual?med0+.2:WALK-.4,cz0-1.2));}
     else{crossG.add(signBoard('zebra',-WALK+.3,cz1+.9,Math.PI/2));crossG.add(signBoard('zebra',WALK-.3,cz0-.9,-Math.PI/2));}
@@ -215,11 +216,11 @@ export function buildWorld(scen,{tier='high',mood='day',maxAniso=8}={}){
   const lampPoolBake=night||mood==='rain';
   const update=(scroll)=>{
     const o=((scroll%SPAN)+SPAN)%SPAN;chunkA.position.z=o;chunkB.position.z=o-SPAN;
-    keep.forEach(i=>{let zz=((i.z-Z0+scroll)%SPAN+SPAN)%SPAN+Z0;i.g.position.z=zz;i.g.visible=!(zz>jz0-6&&zz<jz1+6);});
-    lastScroll=scroll;pitems.forEach(i=>{const zz=((i.z-Z0+scroll)%SPAN+SPAN)%SPAN+Z0;i.g.position.z=zz;i.g.visible=!(junction&&zz>jz0-6&&zz<jz1+6)&&!(crossing&&zz>cz0-4&&zz<cz1+4);});
+    keep.forEach(i=>{let zz=((i.z-Z0+scroll)%SPAN+SPAN)%SPAN+Z0;i.g.position.z=zz;i.g.visible=!(zz>jz0+jsh-6&&zz<jz1+jsh+6);});
+    lastScroll=scroll;pitems.forEach(i=>{const zz=((i.z-Z0+scroll)%SPAN+SPAN)%SPAN+Z0;i.g.position.z=zz;i.g.visible=!(junction&&zz>jz0+jsh-6&&zz<jz1+jsh+6)&&!(crossing&&zz>cz0-4&&zz<cz1+4);});
     const off=scroll/9;scrollers.forEach(t=>{t.offset.y=off;});detail.forEach(t=>{t.offset.y=scroll/3;});
   };
   update(0);
   root.traverse(o=>{if(o.isMesh){o.receiveShadow=true;}});
-  return {root,update,cross:crossG,decor,roadMat,jz0,jz1,cz0,cz1,dispose(){propsDead=true;disposables.forEach(d=>d.dispose&&d.dispose());root.traverse(o=>{if(o.geometry)o.geometry.dispose();});}};
+  return {root,update,setJ(v){jsh=v;junctG.position.z=v;},cross:crossG,decor,roadMat,jz0,jz1,cz0,cz1,dispose(){propsDead=true;disposables.forEach(d=>d.dispose&&d.dispose());root.traverse(o=>{if(o.geometry)o.geometry.dispose();});}};
 }

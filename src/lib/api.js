@@ -25,3 +25,6 @@ export function localized(value,lang='en'){
  return ['both','ta-en','hi-en','kn-en','te-en'].includes(lang)&&local!==value[0]?`${local}\n${value[0]}`:local;
 }
 export function route(path){const u=new URL(path,location.origin);history.pushState({},'',u);window.dispatchEvent(new PopStateEvent('popstate'));window.scrollTo({top:0,behavior:'instant'});}
+
+/* Reference hrefs from the API are hash-style (#lesson/x); the SPA router uses real paths (/lesson/x). */
+export const appHref=h=>typeof h==='string'&&h.startsWith('#')?'/'+h.slice(1):h;

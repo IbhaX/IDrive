@@ -1,4 +1,4 @@
-import { lazy,Suspense,useEffect,useState } from 'react';
+import { Component,lazy,Suspense,useEffect,useState } from 'react';
 import { LockKeyhole } from 'lucide-react';
 import Topbar from './components/Topbar';
 import BottomNav from './components/BottomNav';
@@ -112,6 +112,12 @@ function Page({route}) {
     default: return <div className="content-page not-found-page"><span className="eyebrow">404 · PAGE NOT FOUND</span><h1>We couldn't find that page.</h1><p>The address may have changed or the page may no longer exist.</p><a className="button-primary" href="/">Back to iDrive</a></div>;
   }
 }
+class PageBoundary extends Component{
+  state={failed:false};
+  static getDerivedStateFromError(){return {failed:true};}
+  componentDidUpdate(prev){if(prev.resetKey!==this.props.resetKey&&this.state.failed)this.setState({failed:false});}
+  render(){return this.state.failed?<div className="content-page not-found-page"><span className="eyebrow">{navigator.onLine?'SOMETHING WENT WRONG':'NOT AVAILABLE OFFLINE YET'}</span><h1>{navigator.onLine?'This page could not load.':'This page is not saved on your device yet.'}</h1><p>{navigator.onLine?'Please try again.':'Reconnect once and iDrive will save it for offline use.'}</p><a className="button-primary" href="/">Back to home</a></div>:this.props.children;}
+}
 export default function App(){
   const {ready,error,state}=useApp();
   const [path,setPath]=useState(()=>location.pathname.replace(/\/$/,'')+location.search||'/');
@@ -146,7 +152,7 @@ export default function App(){
     <main className="app-main">
       {!ready&&!error?<div className="app-loading"><div className="loading-mark"/><span>Preparing your driving school</span></div>
       :error?<div className="boot-error"><h2>iDrive could not start</h2><p>{error}</p><button onClick={()=>location.reload()}>Try again</button></div>
-      :<Suspense fallback={<div className="app-loading"><div className="loading-mark"/><span>Loading this part of the driving school…</span></div>}><Page route={route}/></Suspense>}
+      :<Suspense fallback={<div className="app-loading"><div className="loading-mark"/><span>Loading this part of the driving school…</span></div>}><PageBoundary resetKey={path}><Page route={route}/></PageBoundary></Suspense>}
       <footer className="react-footer"><span>iDrive · Understand the road before you drive on it.</span><nav><a href="/about">About</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a><a href="/install">Install</a><a href="/account">Account</a></nav></footer>
     </main>
     <BottomNav/>

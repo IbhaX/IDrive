@@ -241,7 +241,7 @@ export async function mount(canvas,scen,state,opts={}){
   /* ---------- runtime state ---------- */
   let alive=true,raf=0,last=performance.now(),time=0,realTime=0;
   let spd=0,spdTo=0,spdRate=6,scroll=0,timeScale=1;
-  const crossing3=(scen.layout||'straight')==='crossing';let czShift=0;const CZ_MAX=5.5;
+  const crossing3=(scen.layout||'straight')==='crossing';const junc3=(scen.layout||'straight')==='junction';let czShift=0;const CZ_MAX=junc3?32:5.5;try{if(junc3)world.setJ(-CZ_MAX);}catch(e){}
   const isAnch=o=>o.kind==='ped'||o.kind==='cow'||o.kind==='dog'||o.kind==='ball'||(o.a.tx===o.a.x&&o.a.ty===o.a.y);
   const hasAnch=actors.some(isAnch);
   let camKey=opts.view==='top'?'top':'drive',phase='intro';
@@ -552,7 +552,7 @@ export async function mount(canvas,scen,state,opts={}){
   function updateActors(dt){
     const walk=state.walk||{};
     actors.forEach(o=>{
-      const p=actorPose(o);const fresh=!o.last;if(isAnch(o))p.Z+=czShift;
+      const p=actorPose(o);const fresh=!o.last;if(isAnch(o))p.Z+=czShift;else if(junc3)p.Z+=czShift-CZ_MAX;
       if(!(o.free&&crash.active)){o.X=p.X;o.Z=p.Z;}
       const dx=(o.free?0:p.X-(o.last?o.last.X:p.X)),dz=(o.free?0:p.Z-(o.last?o.last.Z:p.Z));
       const d=Math.hypot(dx,dz);
@@ -671,7 +671,7 @@ export async function mount(canvas,scen,state,opts={}){
     if(frameCount===150&&dtAvg>32&&!downgraded&&tier!=='low'){downgraded=true;tier=tier==='high'?'mid':'low';T={...TIERS[tier]};renderer.shadowMap.enabled=T.shadow>0;sun.castShadow=T.shadow>0;renderer.setPixelRatio(Math.min(T.pr,devicePixelRatio||1));size.w=0;resize();if(!T.post)composer=null;else buildComposer();}
     const dt=dtReal*timeScale;time+=dt;state.ts=timeScale;
     if(spd!==spdTo){const k=Math.min(1,dtReal*spdRate);spd+=(spdTo-spd)*k;if(Math.abs(spd-spdTo)<.004)spd=spdTo;}
-    if((crossing3||hasAnch)&&!crash.active){const cap=Math.sqrt(2*4.5*Math.max(0,CZ_MAX-czShift))/BASE_MS;if(spd>cap)spd=cap;czShift=Math.min(CZ_MAX,czShift+spd*BASE_MS*dt);if(crossing3)world.cross.position.z=czShift;}
+    if((crossing3||junc3||hasAnch)&&!crash.active){const cap=Math.sqrt(2*4.5*Math.max(0,CZ_MAX-czShift))/BASE_MS;if(spd>cap)spd=cap;czShift=Math.min(CZ_MAX,czShift+spd*BASE_MS*dt);if(crossing3)world.cross.position.z=czShift;if(junc3)world.setJ(czShift-CZ_MAX);}
     if(!crash.active){scroll+=spd*BASE_MS*dt;world.update(scroll);}
     if(opts.onSpeed)opts.onSpeed(crash.active?Math.hypot(ego.vx||0,ego.vz||0)/BASE_MS:spd);
     updateActors(dt);

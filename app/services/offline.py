@@ -37,4 +37,11 @@ def manifest(build: str) -> dict[str, Any]:
     dist = Path(__file__).resolve().parent.parent.parent / "dist"
     assets = sorted("/" + p.relative_to(dist).as_posix() for p in (dist / "assets").rglob("*") if p.is_file()) if (dist / "assets").is_dir() else []
     models = sorted("/" + p.relative_to(dist).as_posix() for p in (dist / "models").rglob("*") if p.suffix == ".glb") if (dist / "models").is_dir() else []
-    return {"build": build, "count": len(urls), "urls": urls, "assets": assets, "models": models}
+    # every file the server serves from /static (icons, design-system css/js, textures)
+    sdir = Path(__file__).resolve().parent.parent / "static"
+    statics = sorted(
+        "/static/" + p.relative_to(sdir).as_posix()
+        for p in sdir.rglob("*")
+        if p.is_file() and p.name != "sw.js" and ".pre-" not in p.name and not p.name.endswith((".map", ".md"))
+    ) if sdir.is_dir() else []
+    return {"build": build, "count": len(urls), "urls": urls, "assets": assets, "models": models, "statics": statics}

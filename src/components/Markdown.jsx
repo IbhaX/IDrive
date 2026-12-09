@@ -1,4 +1,4 @@
-import {Fragment} from 'react';
+import {Fragment} from 'react';import {appHref} from '../lib/api';
 /* Small safe Markdown renderer for tutor answers: headings, bold/italic/code, lists, tables, [n] citation chips. No raw HTML is ever injected. */
 function inline(text,cite,key){
  const out=[];const re=/(\*\*[^*]+\*\*|\*[^*\s][^*]*\*|`[^`]+`|\[\d{1,2}\])/g;let last=0,m,i=0;
@@ -17,7 +17,7 @@ function inline(text,cite,key){
 const isRow=l=>/^\s*\|.*\|\s*$/.test(l);const isSep=l=>/^\s*\|[\s:|-]+\|\s*$/.test(l);
 const cells=l=>l.trim().replace(/^\||\|$/g,'').split('|').map(c=>c.trim());
 export default function Markdown({value,sources=[]}){
- const cite=(n,k)=>{const s=sources.find(x=>x.n===n);return s?<a key={k} className="cite" href={s.href} title={typeof s.title==='string'?s.title:undefined}>{n}</a>:<span key={k}>[{n}]</span>;};
+ const cite=(n,k)=>{const s=sources.find(x=>x.n===n);return s?<a key={k} className="cite" href={appHref(s.href)} title={typeof s.title==='string'?s.title:undefined}>{n}</a>:<span key={k}>[{n}]</span>;};
  const lines=String(value||'').replace(/\r/g,'').split('\n');const blocks=[];let i=0;
  while(i<lines.length){
   const l=lines[i],t=l.trim();

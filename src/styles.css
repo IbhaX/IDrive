@@ -385,3 +385,46 @@ html,body{overflow-x:clip}
 .ref-body{min-width:0}.ref-body b{display:block;font-size:clamp(14px,1.8vw,18px);line-height:1.3}.ref-body small{display:block;margin:3px 0 6px;color:var(--muted);font-size:clamp(11px,1.4vw,14px)}
 .ref-body p{margin:0;color:var(--muted);font-size:clamp(12px,1.5vw,15px);line-height:1.5;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
 .ref-go{grid-column:1/-1;display:flex;align-items:center;justify-content:flex-end;gap:6px;padding-top:8px;border-top:1px solid var(--line);color:var(--accent);font-weight:700;font-size:clamp(12px,1.5vw,15px)}
+/* offline status pill: amber while saving, green when ready, red when offline */
+.pwa-offline-status{transition:background .3s,color .3s,border-color .3s}
+.pwa-offline-status.saving{color:#f0b84a;border-color:color-mix(in srgb,#f0b84a 55%,transparent);background:color-mix(in srgb,#f0b84a 14%,var(--panel,#111))}
+.pwa-offline-status.ready{color:#3ddc84;border-color:color-mix(in srgb,#3ddc84 60%,transparent);background:color-mix(in srgb,#3ddc84 16%,var(--panel,#111));font-weight:700}
+.pwa-offline-status.offline{color:#ff7b7b;border-color:color-mix(in srgb,#ff7b7b 55%,transparent);background:color-mix(in srgb,#ff7b7b 14%,var(--panel,#111))}
+.pwa-offline-status.saving span{animation:pwapulse 1.2s ease-in-out infinite}@keyframes pwapulse{50%{opacity:.35}}
+/* Hazard player: two columns in landscape (desktop + tablet) — scene left, questions right */
+@media (min-width:900px) and (orientation:landscape){
+ .hazard-play-page{max-width:min(1640px,100%)}
+ .hazard-3d-wrap{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(320px,.65fr);grid-auto-rows:min-content;align-items:start}
+ .hazard-3d-wrap>.hazard-3d-stage{grid-column:1;grid-row:1 / span 6;aspect-ratio:auto;height:100%;min-height:clamp(420px,calc(100dvh - 240px),820px);max-height:none}
+ .hazard-3d-wrap>:not(.hazard-3d-stage){grid-column:2}
+ .hazard-3d-wrap>.hazard-instructions{border-width:0 0 1px 1px;padding:clamp(16px,2vw,28px)}
+ .hazard-3d-wrap>.hazard-3d-caption,.hazard-3d-wrap>.phys-link{border-left:1px solid var(--line)}
+}
+/* Hazard player: the scene panel is the only grid child, so it always takes the full width (no empty second column in portrait) */
+.hazard-play-grid{grid-template-columns:minmax(0,1fr)!important}
+@media (orientation:portrait){.hazard-play-page{max-width:100%}.hazard-3d-wrap>.hazard-3d-stage{aspect-ratio:4/5;min-height:min(70vh,900px);max-height:none}}
+.content-page.hazard-play-page{max-width:min(1640px,100%)}
+@media (orientation:portrait){.content-page.hazard-play-page{max-width:100%}}
+/* Hazard player, landscape: fit the screen exactly, no page scrolling */
+@media (min-width:900px) and (orientation:landscape){
+ body:has(.hazard-play-page.hz-fit) .react-footer{display:none}
+ .hazard-play-page.hz-fit{overflow:hidden;gap:8px;min-height:0}
+ .hz-fit .lesson-breadcrumb{display:none}
+ .hz-fit .hazard-play-header{display:flex;align-items:center;justify-content:space-between;gap:12px}
+ .hz-fit .hazard-play-header h1{font-size:clamp(20px,3.2vh,30px);margin:0}
+ .hz-fit .hazard-play-header p{margin:2px 0 0;font-size:clamp(11px,1.6vh,14px)}
+ .hz-fit .hazard-play-header .eyebrow{display:none}
+ .hz-fit .hazard-play-grid{flex:1;min-height:0}
+ .hz-fit .hazard-scene-panel,.hz-fit .hazard-3d-wrap{height:100%;min-height:0}
+ .hz-fit .hazard-3d-wrap{grid-template-rows:auto auto minmax(0,1fr)}
+ .hz-fit .hazard-3d-wrap>.hazard-3d-stage{grid-row:1 / span 4;min-height:0;height:100%}
+ .hz-fit .hazard-3d-wrap>.health-panel{overflow:auto;min-height:0}
+ .hz-fit .hazard-3d-wrap>.phys-link,.hz-fit .hazard-3d-wrap>.hazard-3d-caption{display:none}
+ .hz-fit .hazard-instructions{padding:clamp(12px,1.8vh,22px)}
+ .hz-fit .hazard-instructions h2{font-size:clamp(18px,2.6vh,26px);margin:4px 0}
+ .hz-fit .hazard-instructions p,.hz-fit .hazard-instructions li{font-size:clamp(12px,1.7vh,15px);line-height:1.45}
+}
+@media (min-width:900px) and (orientation:landscape){
+ body:has(.hazard-play-page.hz-fit){padding-bottom:0!important;overflow:hidden}
+ body:has(.hazard-play-page.hz-fit) .app-main{padding-bottom:10px}
+}
