@@ -17,7 +17,7 @@ function Dial({v,max,label,unit,ticks=10,red=.85,size=150}){const a0=-215,a1=35,
     <text x={c} y={c+34} textAnchor="middle" fill="#fff" fontSize="22" fontWeight="800">{label==='rpm'?Math.round(v/10)*10:Math.round(v)}</text><text x={c} y={c+48} textAnchor="middle" fill="#9fb0cc" fontSize="10">{unit}</text></svg>;}
 function Bar({icon:I,label,v,min=0,max=1,txt,warn}){const f=Math.max(0,Math.min(1,(v-min)/(max-min)));return <div className={'vs-bar'+(warn?' warn':'')}><I size={14}/><div><span>{label}<b>{txt}</b></span><i><u style={{width:f*100+'%'}}/></i></div></div>;}
 export default function VehicleStudio({parts,selected,onSelect,language,lessonTitle}){
-  const [view,setView]=useState('assembled'),[cam,setCam]=useState('orbit'),[labels,setLabels]=useState(true),[mode,setMode]=useState('park'),[ign,setIgn]=useState(false),[thr,setThr]=useState(0),[brk,setBrk]=useState(0),[steer,setSteer]=useState(0),[zoom,setZoom]=useState(100),[sub,setSub]=useState(''),[crash,setCrash]=useState(0),[cine,setCine]=useState(true),[tour,setTour]=useState(false),[tourSkip,setTourSkip]=useState(0),[expl,setExpl]=useState(100),[bumps,setBumps]=useState(true);
+  const [view,setView]=useState('assembled'),[cam,setCam]=useState('orbit'),[labels,setLabels]=useState(true),[mode,setMode]=useState('park'),[ign,setIgn]=useState(false),[thr,setThr]=useState(0),[brk,setBrk]=useState(0),[steer,setSteer]=useState(0),[zoom,setZoom]=useState(100),[sub,setSub]=useState(''),[crash,setCrash]=useState(0),[cine,setCine]=useState(true),[tour,setTour]=useState(false),[tourSkip,setTourSkip]=useState(0),[expl,setExpl]=useState(100),[bumps,setBumps]=useState(true),[world,setWorld]=useState(true);
   const [st,setSt]=useState(null),[hud,setHud]=useState(true);
   const sel=selected&&ORDER.includes(selected)?selected:'all';
   useEffect(()=>{setSub('');},[sel]);
@@ -25,7 +25,7 @@ export default function VehicleStudio({parts,selected,onSelect,language,lessonTi
   useEffect(()=>{const h=e=>onSelect(e.detail);window.addEventListener('carpick',h);return()=>window.removeEventListener('carpick',h);},[onSelect]);
   useEffect(()=>{if(mode==='demo')setIgn(true);},[mode]);
   useEffect(()=>{const h=()=>setTour(false);window.addEventListener('cartourend',h);return()=>window.removeEventListener('cartourend',h);},[]);
-  const values=useMemo(()=>({sel,view,cam,labels:labels?'on':'off',mode,ign:ign?'on':'off',thr,brk,steer,zoom,sub,crash,bumps:bumps?'on':'off',cine:cine?'on':'off',expl,tour:tour?'on':'off',tourSkip}),[tour,tourSkip,cine,expl,sel,view,cam,labels,mode,ign,thr,brk,steer,zoom,sub,crash,bumps]);
+  const values=useMemo(()=>({sel,view,cam,labels:labels?'on':'off',mode,ign:ign?'on':'off',thr,brk,steer,zoom,sub,crash,bumps:bumps?'on':'off',world:world?'on':'off',cine:cine?'on':'off',expl,tour:tour?'on':'off',tourSkip}),[tour,tourSkip,cine,expl,sel,view,cam,labels,mode,ign,thr,brk,steer,zoom,sub,crash,bumps,world]);
   const tl=tour?st?.tour:null,psel=tl&&tl.phase==='sys'?tl.id:sel,subCur=tl?tl.subId:sub;const part=parts.find(p=>p.id===psel),subs=SUBS[psel]||[],subSel=subs.find(s=>s.id===subCur);
   const byGroup=useMemo(()=>{const o={};ORDER.forEach(id=>{const g=SYSGROUP[id];(o[g]=o[g]||[]).push(id);});return o;},[]);
   const nameOf=id=>{const p=parts.find(x=>x.id===id);return p?localized(p.name,language):id;};
@@ -38,6 +38,7 @@ export default function VehicleStudio({parts,selected,onSelect,language,lessonTi
           <div className="vs-seg" role="group" aria-label="View">{VIEWS.map(([k,n,I])=><button key={k} className={view===k?'on':''} onClick={()=>setView(k)} title={n}><I size={14}/><span>{n}</span></button>)}</div>
           <div className="vs-seg" role="group" aria-label="Camera">{CAMS.map(([k,n])=><button key={k} className={cam===k?'on':''} onClick={()=>setCam(k)}>{n}</button>)}</div>
           <button className={'vs-chip'+(labels?' on':'')} onClick={()=>setLabels(v=>!v)}><Eye size={14}/> Labels</button>
+          <button className={'vs-chip'+(world?' on':'')} onClick={()=>setWorld(v=>!v)}>🌄 World</button>
         </div>
         {tl&&<div className="vs-tour"><div className="vs-tourbar"><u style={{width:(tl.p*100)+'%'}}/></div><div className="vs-tourrow"><div><small>{tl.phase==='sys'?`SYSTEM ${tl.i} OF ${tl.n}`:'CINEMATIC TOUR'}</small><b>{tl.title}</b>{tl.sub&&<span>{tl.sub}</span>}</div><div className="vs-tourbtn"><button onClick={()=>setTourSkip(n=>n+1)}><SkipForward size={14}/> Next</button><button onClick={()=>setTour(false)}><Square size={14}/> Stop</button></div></div></div>}
         {!tour&&sel!=='all'&&<button className="vs-back" onClick={()=>onSelect(null)}><RotateCcw size={14}/> Whole car</button>}
