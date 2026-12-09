@@ -372,7 +372,7 @@ carsim:async c=>{
       FU.inj.forEach((c,i)=>{const psi=(((S.th-FIRE[i])%(4*PI))+4*PI)%(4*PI);const on=S.eng===2&&psi>2*PI&&psi<2.3*PI+S.thr*.5*PI?1:0;c.scale.setScalar(on?.4+S.thr*.8:.01);});});}
   // ================================================================ labels, camera, picking, views
   const SYSNAME={engine:'Engine',radiator:'Cooling',battery:'Battery and charging',clutch:'Clutch',gearbox:'Gearbox',driveshaft:'Propeller shaft',differential:'Differential',brakes:'Brakes',abs:'ABS and ESC',suspension:'Suspension',steering:'Steering',airbags:'Airbags and belts',exhaust:'Exhaust',fuel:'Fuel system',tyres:'Wheels and tyres'};
-  const mkLab=(txt,w=260)=>{const sp=label(txt,{w,h:44,fs:22});sp.scale.multiplyScalar(.42);sp.material.depthTest=false;sp.material.opacity=.92;sp.renderOrder=20;sp.userData.s0=sp.scale.clone();world.add(sp);return sp;};
+  const mkLab=(txt,w=260)=>{const sp=label(txt,{w,h:44,fs:22});sp.scale.multiplyScalar(.6);sp.material.depthTest=false;sp.material.opacity=.92;sp.renderOrder=20;sp.userData.s0=sp.scale.clone();world.add(sp);return sp;};
   const labs={};SYS.forEach(id=>{labs[id]=mkLab(SYSNAME[id]);labs[id].visible=false;});
   let subLab=null,subKey='';const marker=new THREE.Mesh(new THREE.SphereGeometry(.09,14,10),new THREE.MeshBasicMaterial({color:0xffb347,depthTest:false,transparent:true,opacity:.95}));marker.renderOrder=19;marker.visible=false;world.add(marker);
   const ring=new THREE.Mesh(new THREE.RingGeometry(.16,.19,40),new THREE.MeshBasicMaterial({color:0xffb347,depthTest:false,transparent:true,opacity:.8,side:THREE.DoubleSide}));ring.renderOrder=19;ring.visible=false;world.add(ring);
