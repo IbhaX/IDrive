@@ -64,7 +64,9 @@ carsim:async c=>{
   const gs=new THREE.Shape();gs.moveTo(2.0,2.0);gs.lineTo(.95,2.9);gs.lineTo(-1.2,2.92);gs.lineTo(-2.95,2.04);gs.closePath();
   const gg=new THREE.ExtrudeGeometry(gs,{depth:2.9,bevelEnabled:true,bevelThickness:.06,bevelSize:.06,bevelSegments:2});gg.translate(0,0,-1.45);add(shell,gg,gl);
   add(shell,new THREE.BoxGeometry(2.2,.07,3.0),paint,-.12,2.93,0);
-  [[1.45,2.45,1.55],[1.45,2.45,-1.55],[-.7,2.5,1.55],[-.7,2.5,-1.55],[-2.5,2.45,1.5],[-2.5,2.45,-1.5]].forEach(p=>add(shell,new THREE.BoxGeometry(.12,1.0,.1),trim,p[0]-(p[0]>0?.5*(p[2]>0?0:0):0),p[1],p[2]));
+  [-1,1].forEach(z=>{const pm=(A,B)=>{const o=seg(shell,trim,.055);o.set([A[0],A[1],z*1.5],[B[0],B[1],z*1.5]);};pm([2.0,2.0],[.95,2.9]);pm([-.15,2.0],[-.15,2.92]);pm([-1.2,2.92],[-2.95,2.04]);pm([-2.9,2.0],[-2.9,2.04]);
+    [1.25,-.85,-2.55].forEach(x=>add(shell,new THREE.BoxGeometry(.03,.95,.03),trim,x,1.5,z*1.86));add(shell,new THREE.BoxGeometry(8.2,.03,.03),trim,-.1,1.05,z*1.86);
+    [.7,-1.55].forEach(x=>add(shell,new THREE.BoxGeometry(.3,.05,.05),chrome,x,1.85,z*1.88));add(shell,new THREE.BoxGeometry(8.6,.06,.04),chrome,0,.62,z*1.87);});
   // lights, grille, bumpers, mirrors, wheel arch trims
   [-1.2,1.2].forEach(z=>{add(shell,new THREE.BoxGeometry(.28,.3,.7),lamp,4.5,1.25,z);add(shell,new THREE.BoxGeometry(.2,.3,.6),tail,-4.62,1.55,z);});
   add(shell,new THREE.BoxGeometry(.12,.45,1.5),trim,4.6,.95,0);add(shell,new THREE.BoxGeometry(.5,.18,3.0),trim,4.4,.62,0);add(shell,new THREE.BoxGeometry(.5,.18,3.0),trim,-4.45,.62,0);
@@ -408,7 +410,7 @@ carsim:async c=>{
     ['brakes','abs','suspension','tyres'].forEach(sys=>CG[sys]&&CG[sys].forEach(q=>{q.c.position.set(q.x,S.wy[q.i],q.z+q.sg*(EXZ[sys]||0)*E);q.s.rotation.y=q.f?S.steerA:0;q.w.rotation.z=-S.wsp[q.i];}));
     ups.forEach(f=>f(dt));stepFlows(dt);
     // ---- labels / markers
-    const labOn=(values.labels||'on')!=='off';SYS.forEach(id=>{const sp=labs[id],f=FOCUS[id],e=EXP[id];sp.visible=labOn&&((view==='exploded'||view==='xray')&&sel==='all'||sel===id);sp.position.set(f.p[0]+e[0]*E,f.p[1]+e[1]*E+1.0,f.p[2]+e[2]*E);});
+    const labOn=(values.labels||'on')!=='off';SYS.forEach(id=>{const sp=labs[id],f=FOCUS[id],e=EXP[id];sp.visible=labOn&&(view==='exploded'&&sel==='all'||sel===id);sp.position.set(f.p[0]+e[0]*E,f.p[1]+e[1]*E+1.0,f.p[2]+e[2]*E);});
     const subs=SUBS[sel]||[],sb=subs.find(s=>s.id===values.sub);
     if(sb){const e=EXP[sel],pz=(EXZ[sel]||0)*E*Math.sign(sb.pos[2]||0);marker.visible=ring.visible=true;marker.position.set(sb.pos[0]+e[0]*E,sb.pos[1]+e[1]*E,sb.pos[2]+e[2]*E+pz);ring.position.copy(marker.position);const pu=1+.5*Math.sin(S.t*5);marker.scale.setScalar(pu*.8+.3);ring.scale.setScalar(pu*1.4);ring.quaternion.copy(c.camera?c.camera.quaternion:ring.quaternion);
       if(subKey!==sel+sb.id){if(subLab){world.remove(subLab);}subKey=sel+sb.id;subLab=mkLab(sb.name,320);}subLab.visible=labOn;subLab.position.copy(marker.position);subLab.position.y+=.45;}else{marker.visible=ring.visible=false;if(subLab)subLab.visible=false;subKey='';}
