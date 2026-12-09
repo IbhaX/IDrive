@@ -294,3 +294,94 @@ html,body{overflow-x:clip}
 .desktop-nav{overflow:visible;justify-content:flex-start}
 @media(min-width:1100px){.desktop-nav{justify-content:center}}
 .more-popover a.active{color:var(--text)}
+
+/* Onboarding: fill the screen, scale type and controls up with the viewport */
+.onboarding-page{max-width:none;width:100%;min-height:calc(100dvh - 190px);justify-content:center;align-items:center;gap:22px}
+.onboarding-page .ob-progress{width:100%;max-width:1040px}
+.ob-card{flex:1 1 auto;width:100%;max-width:1040px;align-content:center;gap:clamp(18px,2.6vw,32px);padding:clamp(22px,4.5vw,64px)}
+.ob-hero{gap:clamp(12px,1.8vw,22px)}
+.ob-hero h1{font-size:clamp(32px,5.4vw,60px)}.ob-hero p{font-size:clamp(15px,1.9vw,21px);line-height:1.7}
+.ob-list li{font-size:clamp(15px,1.8vw,20px)}.ob-list svg{width:1.2em;height:1.2em}
+.ob-progress li{font-size:clamp(11px,1.4vw,15px)}.ob-bar{height:7px}
+.onboarding-page .pf-label{font-size:clamp(13px,1.5vw,17px)}
+.onboarding-page .pf-field input,.onboarding-page .pf-field select,.onboarding-page .df-btn{height:clamp(46px,5.4vw,60px);font-size:clamp(15px,1.8vw,19px)}
+.onboarding-page .pf-chips button{min-height:clamp(42px,5vw,56px);font-size:clamp(14px,1.7vw,18px);padding:0 clamp(14px,2vw,24px)}
+.onboarding-page .pf-head h3{font-size:clamp(22px,3vw,34px)}.onboarding-page .pf-head p{font-size:clamp(13px,1.6vw,17px)}
+.ob-actions .button-primary,.ob-actions .button-secondary{min-height:clamp(46px,5.4vw,60px);font-size:clamp(13px,1.6vw,17px);padding-inline:clamp(18px,3vw,36px)}
+.ob-skip{font-size:clamp(12px,1.5vw,16px)}
+.avatar-picker .avatar-img,.avatar-picker .avatar-initial{max-width:44vw}
+.fs-toggle{flex:none}
+/* Tablets (touch, portrait / small landscape): scale the whole app up so it fits the screen comfortably */
+@media (min-width:700px) and (max-width:1180px) and (pointer:coarse){html{zoom:1}}
+/* ---- Fit every page to the screen: no dead space under short pages, footer sits at the bottom ---- */
+.app-shell{min-height:100vh;min-height:100dvh;display:flex;flex-direction:column}
+.app-main{flex:1 0 auto;min-height:0;display:flex;flex-direction:column}
+.app-main>.content-page,.app-main>.app-loading{flex:1 0 auto}
+.app-main>.react-footer{margin-top:auto}
+/* ---- Tutor page: bigger type, chat fills the viewport ---- */
+.instructor-page{gap:clamp(12px,1.6vw,20px)}
+.instructor-mode{padding:clamp(14px,1.8vw,22px)}.instructor-mode>div>b{font-size:clamp(14px,1.7vw,19px)}.instructor-mode p{font-size:clamp(12px,1.4vw,15px)}
+.instructor-avatar{width:clamp(40px,4.6vw,54px);height:clamp(40px,4.6vw,54px)}.mode-status{font-size:clamp(10px,1.2vw,13px)}
+.instructor-chat{display:flex;flex-direction:column;flex:1 1 auto}
+.instructor-messages{flex:1 1 auto;max-height:max(340px,calc(100dvh - 400px));min-height:260px;padding:clamp(14px,2vw,26px);gap:clamp(12px,1.6vw,20px)}
+.instructor-welcome{flex:1;min-height:240px}.instructor-welcome-icon{width:clamp(50px,6vw,72px);height:clamp(50px,6vw,72px)}
+.instructor-welcome h2{font-size:clamp(26px,4vw,42px)}.instructor-welcome>p{font-size:clamp(13px,1.6vw,17px)}
+.instructor-suggestions{width:min(900px,100%);gap:clamp(8px,1.2vw,14px)}
+.instructor-suggestions button{min-height:clamp(54px,6vw,72px);font-size:clamp(13px,1.6vw,17px);padding:12px 14px}
+.instructor-message{max-width:min(94%,900px);padding:clamp(12px,1.6vw,20px) clamp(14px,1.8vw,22px)}
+.instructor-message>span{font-size:clamp(10px,1.1vw,12px)}
+.instructor-markdown p,.instructor-markdown li{font-size:clamp(14px,1.7vw,18px);line-height:1.7;margin:6px 0}
+.instructor-markdown ul,.instructor-markdown ol{margin:6px 0;padding-left:22px}.instructor-markdown li{margin-left:0}
+.instructor-markdown h4{margin:14px 0 4px;font-family:'Barlow Condensed',sans-serif;letter-spacing:.04em;font-size:clamp(18px,2.2vw,26px);color:var(--text)}
+.instructor-markdown code{padding:1px 6px;border-radius:5px;background:var(--panel);font-size:.9em}
+.md-table{overflow-x:auto;margin:10px 0;border:1px solid var(--line);border-radius:10px}.md-table table{border-collapse:collapse;width:100%;font-size:clamp(13px,1.6vw,17px)}
+.md-table th,.md-table td{padding:9px 12px;text-align:left;border-bottom:1px solid var(--line)}.md-table th{color:var(--muted);font-size:.85em;text-transform:uppercase;letter-spacing:.06em}.md-table tr:last-child td{border-bottom:0}
+.instructor-markdown .cite{display:inline-grid;place-items:center;min-width:1.5em;height:1.5em;margin:0 2px;padding:0 4px;border-radius:6px;background:color-mix(in srgb,var(--accent) 22%,transparent);color:var(--accent);font-size:.78em;font-weight:800;vertical-align:.12em;text-decoration:none}
+.instructor-followups{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.instructor-followups button{display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:8px 14px;border:1px solid var(--line);border-radius:99px;background:var(--panel);color:var(--text);font-size:clamp(12px,1.5vw,15px);text-align:left}
+.instructor-followups button:hover{border-color:var(--accent)}.instructor-followups svg{color:var(--accent);flex:none}
+.instructor-sources>b{font-size:clamp(11px,1.3vw,14px)}.instructor-sources>a b{font-size:clamp(12px,1.5vw,16px)}.instructor-sources>a small,.instructor-sources>a p{font-size:clamp(11px,1.3vw,14px)}.instructor-sources>a>span{width:clamp(22px,2.6vw,30px);height:clamp(22px,2.6vw,30px);font-size:clamp(10px,1.2vw,13px)}
+.instructor-composer{padding:clamp(10px,1.6vw,18px)}.instructor-composer textarea{font-size:clamp(14px,1.7vw,18px);min-height:clamp(46px,6vw,64px)}.instructor-composer>button{width:clamp(44px,5.4vw,60px);height:clamp(44px,5.4vw,60px)}
+.instructor-disclaimer{font-size:clamp(10px,1.2vw,13px);padding:0 clamp(12px,1.8vw,20px) 12px}
+/* Tablets: scale the page content only (keeps the top bar roomy) */
+@media (min-width:700px) and (max-width:1180px) and (pointer:coarse){.app-main{zoom:1.18}}
+/* Interactive tutor quiz */
+.quiz-card{margin-top:14px;padding:clamp(14px,2vw,22px);border:1px solid var(--line);border-radius:18px;background:var(--panel-2,var(--panel))}
+.quiz-head{display:flex;justify-content:space-between;font-size:clamp(11px,1.3vw,13px);font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.quiz-bar{height:5px;border-radius:9px;background:var(--line);margin:10px 0 14px;overflow:hidden}.quiz-bar i{display:block;height:100%;background:var(--accent);transition:width .35s}
+.quiz-card h3{margin:0 0 14px;font-size:clamp(16px,2.2vw,22px);line-height:1.35}
+.quiz-options{display:grid;gap:10px}
+.quiz-options button{display:flex;align-items:center;gap:12px;min-height:52px;padding:10px 14px;border:1px solid var(--line);border-radius:14px;background:var(--panel);color:var(--text);text-align:left;font-size:clamp(14px,1.8vw,18px);transition:transform .12s,border-color .15s,background .15s}
+.quiz-options button:not(:disabled):hover{border-color:var(--accent);transform:translateY(-1px)}
+.quiz-letter{flex:none;display:grid;place-items:center;width:30px;height:30px;border-radius:9px;background:color-mix(in srgb,var(--accent) 18%,transparent);color:var(--accent);font-weight:800}.quiz-text{flex:1}
+.quiz-options button.right{border-color:#2fbf71;background:color-mix(in srgb,#2fbf71 18%,var(--panel))}.quiz-options button.right svg{color:#2fbf71}
+.quiz-options button.wrong{border-color:#e5484d;background:color-mix(in srgb,#e5484d 18%,var(--panel));animation:quizshake .3s}.quiz-options button.wrong svg{color:#e5484d}
+.quiz-options button.dim{opacity:.5}
+@keyframes quizshake{25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+.quiz-why{margin-top:14px;padding:12px 14px;border-radius:14px;font-size:clamp(13px,1.7vw,16px);line-height:1.5;display:flex;flex-wrap:wrap;align-items:center;gap:10px}.quiz-why.ok{background:color-mix(in srgb,#2fbf71 12%,transparent)}.quiz-why.no{background:color-mix(in srgb,#e5484d 12%,transparent)}
+.quiz-why .button-primary{margin-left:auto;display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:8px 16px}
+.quiz-done{text-align:center}.quiz-score{display:flex;justify-content:center;align-items:baseline;gap:6px;font-size:clamp(40px,7vw,64px);font-weight:900;color:var(--accent)}.quiz-score span{font-size:.4em;color:var(--muted)}
+.quiz-actions{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin-top:12px}.quiz-actions button{display:inline-flex;align-items:center;gap:6px;min-height:42px;padding:8px 16px;border:1px solid var(--line);border-radius:99px;background:var(--panel);color:var(--text)}.quiz-actions .button-primary{background:var(--accent);color:#111;border-color:transparent}
+/* Saved chat sessions */
+.instructor-chat{position:relative}
+.chat-toolbar{display:flex;gap:8px;justify-content:flex-end;padding:0 0 10px}
+.chat-toolbar button{display:inline-flex;align-items:center;gap:7px;min-height:40px;padding:7px 14px;border:1px solid var(--line);border-radius:99px;background:var(--panel);color:var(--text);font-size:clamp(12px,1.5vw,15px)}
+.chat-toolbar button:hover{border-color:var(--accent)}.chat-toolbar em{font-style:normal;font-size:.8em;padding:1px 7px;border-radius:99px;background:var(--accent);color:#111;font-weight:800}
+.chat-drawer{position:absolute;z-index:20;top:0;bottom:0;left:0;width:min(380px,92%);display:flex;flex-direction:column;border:1px solid var(--line);border-radius:18px;background:var(--panel);box-shadow:0 20px 60px #0008;overflow:hidden}
+.chat-drawer-head{display:flex;align-items:center;justify-content:space-between;padding:14px 16px;border-bottom:1px solid var(--line)}.chat-drawer-head button{display:grid;place-items:center;width:36px;height:36px;border:0;border-radius:10px;background:transparent;color:var(--text)}
+.chat-drawer ul{list-style:none;margin:0;padding:8px;overflow:auto;flex:1;display:grid;gap:6px;align-content:start}
+.chat-drawer li{display:flex;gap:6px;align-items:stretch}.chat-drawer li.active .chat-row{border-color:var(--accent)}
+.chat-row{flex:1;min-width:0;display:grid;gap:3px;text-align:left;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--panel-2,transparent);color:var(--text)}
+.chat-row span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:clamp(13px,1.7vw,16px)}.chat-row small{color:var(--muted)}
+.chat-del{flex:none;min-width:40px;border:1px solid var(--line);border-radius:12px;background:transparent;color:var(--muted)}.chat-del.sure{color:#fff;background:#e5484d;border-color:#e5484d;padding:0 10px;font-weight:700}
+.chat-empty{padding:18px;color:var(--muted)}
+/* Reference cards */
+.instructor-sources>a{all:unset}
+.ref-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:10px;margin-top:10px}
+.instructor-sources .ref-card{display:grid;grid-template-columns:auto 1fr;grid-template-rows:1fr auto;gap:8px 12px;padding:14px;border:1px solid var(--line);border-radius:16px;background:var(--panel);color:var(--text);cursor:pointer;text-decoration:none;transition:transform .15s,border-color .15s,box-shadow .15s}
+.instructor-sources .ref-card:hover,.instructor-sources .ref-card:focus-visible{transform:translateY(-2px);border-color:var(--accent);box-shadow:0 10px 28px #0005;outline:none}
+.instructor-sources .ref-card.cited{border-color:color-mix(in srgb,var(--accent) 55%,var(--line))}
+.ref-n{display:grid;place-items:center;width:clamp(26px,3vw,34px);height:clamp(26px,3vw,34px);border-radius:10px;background:color-mix(in srgb,var(--accent) 20%,transparent);color:var(--accent);font-weight:800}
+.ref-body{min-width:0}.ref-body b{display:block;font-size:clamp(14px,1.8vw,18px);line-height:1.3}.ref-body small{display:block;margin:3px 0 6px;color:var(--muted);font-size:clamp(11px,1.4vw,14px)}
+.ref-body p{margin:0;color:var(--muted);font-size:clamp(12px,1.5vw,15px);line-height:1.5;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.ref-go{grid-column:1/-1;display:flex;align-items:center;justify-content:flex-end;gap:6px;padding-top:8px;border-top:1px solid var(--line);color:var(--accent);font-weight:700;font-size:clamp(12px,1.5vw,15px)}

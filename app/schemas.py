@@ -238,6 +238,7 @@ class InstructorIn(BaseModel):
     question: str = Field(min_length=2, max_length=600)
     history: list[ChatTurn] = Field(default_factory=list, max_length=12)
     lang: Literal["auto","en","ml","ta","hi","kn","te"] = "auto"
+    session_id: Optional[int] = None
 
 
 class InstructorSource(BaseModel):
@@ -255,6 +256,9 @@ class InstructorOut(BaseModel):
     mode: Literal["ai", "search"]
     reason: Optional[str] = None
     answer: Optional[str] = None
+    follow_ups: list[str] = Field(default_factory=list)
+    quiz: list[dict] = Field(default_factory=list)
+    session_id: Optional[int] = None
     sources: list[InstructorSource]
 
 

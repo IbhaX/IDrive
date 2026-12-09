@@ -7,3 +7,4 @@ pydantic-settings>=2.3,<3.0
 slowapi>=0.1.9,<1.0
 python-multipart>=0.0.9,<1.0
 httpx>=0.27,<1.0
+pydantic-ai-slim[openai]>=2.80,<3.0

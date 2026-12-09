@@ -8,7 +8,7 @@ export async function api(path,{method='GET',body,signal,cache='default',headers
   const response=await fetch(path,{method,cache,signal,credentials:'same-origin',headers:{Accept:'application/json',...(body?{'Content-Type':'application/json'}:{}),...(token?{Authorization:`Bearer ${token}`} : {}),...headers},body:body===undefined?undefined:JSON.stringify(body)});
   if(response.status===204)return null;
   let data;try{data=await response.json();}catch{data=await response.text();}
-  if(!response.ok)throw new ApiError(typeof data==='object'?(data.detail?.detail||data.detail||data.message||response.statusText):response.statusText,response.status,data);
+  if(!response.ok)throw new ApiError(typeof data==='object'?(m=>typeof m==='string'?m:Array.isArray(m)?(m[0]?.msg||'Please check what you entered and try again.'):response.statusText)(data.detail?.detail||data.detail||data.message||response.statusText):response.statusText,response.status,data);
   return data;
  })();
  if(key)inflight.set(key,task);

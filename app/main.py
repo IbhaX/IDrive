@@ -24,6 +24,7 @@ from app.api.exam_routes import router as exam_router
 from app.api.model_routes import router as model_router
 from app.api.progress_routes import router as progress_router
 from app.api.profile_routes import router as profile_router
+from app.api.chat_routes import router as chat_router
 from app.api.quiz_routes import router as quiz_router
 from app.config import BASE_DIR, get_settings
 from app.db import close_db, get_session_factory, init_db
@@ -136,6 +137,7 @@ app.include_router(quiz_router)
 app.include_router(exam_router)
 app.include_router(progress_router)
 app.include_router(profile_router)
+app.include_router(chat_router)
 app.include_router(curriculum_router)
 app.include_router(admin_router)
 

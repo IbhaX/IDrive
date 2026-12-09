@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Icon } from './Icon';
 import Brand from './Brand';
 import Avatar from './Avatar';
@@ -10,6 +10,9 @@ const nav=[['home','Home','Home','tHome'],['course','Learn','BookOpen','tCourse'
 export default function Topbar(){
  const {language,setLanguage,theme,setTheme,state,signIn,signOut}=useApp();
  const t=(key,fallback)=>uiText(state.ui,key,language,fallback);const [menu,setMenu]=useState(false);const [more,setMore]=useState(false);
+ const [fs,setFs]=useState(()=>!!document.fullscreenElement);const canFs=typeof document!=='undefined'&&!!document.fullscreenEnabled;
+ useEffect(()=>{const h=()=>setFs(!!document.fullscreenElement);document.addEventListener('fullscreenchange',h);return()=>document.removeEventListener('fullscreenchange',h);},[]);
+ const toggleFs=()=>{try{document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen({navigationUI:'hide'});}catch{}};
  const navRef=useRef(null);const widths=useRef([]);const [fit,setFit]=useState(nav.length);const bucket=useRef(-1);
  useLayoutEffect(()=>{widths.current=[];setFit(nav.length);},[language]);
  useLayoutEffect(()=>{
@@ -38,6 +41,7 @@ export default function Topbar(){
    <div className="top-controls">
     <a href="/search" className="icon-button top-search" aria-label={t('searchAll','Search everything')} title={t('searchAll','Search everything')}><Icon name="Search"/></a>
     <label className="language-picker"><Icon name="Globe2"/><select aria-label="Select language" value={language} onChange={e=>setLanguage(e.target.value)}>{LANGUAGE_OPTIONS.map(([code,name])=><option value={code} key={code}>{name}</option>)}</select><Icon name="ChevronDown" className="select-chevron"/></label>
+    {canFs&&<button className="icon-button fs-toggle" onClick={toggleFs} aria-label={fs?'Exit full screen':'Full screen'} title={fs?'Exit full screen':'Full screen'}><Icon name={fs?'Minimize2':'Maximize2'}/></button>}
     <button id="themeBtn" className="icon-button" onClick={setTheme} aria-label="Appearance: theme and background" title="Appearance"><Icon name={theme==='light'?'Moon':'Sun'}/></button>
     {state.user?<a className="user-pill" href="/account" title="Account"><Avatar user={state.user} profile={state.profile} size={23}/><b>{state.user.name||state.user.email}</b></a>:<button className="signin-button" onClick={signIn}><Icon name="LogIn"/> {t('signIn','Sign in')}</button>}
     <button className="icon-button mobile-menu" onClick={()=>setMenu(v=>!v)} aria-label="Toggle navigation">{menu?<Icon name="X"/>:<Icon name="Menu"/>}</button>

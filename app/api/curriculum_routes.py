@@ -8,7 +8,7 @@ from fastapi import APIRouter, HTTPException, Query, Request, Response
 from slowapi import Limiter
 from slowapi.util import get_remote_address
 
-from app.api.deps import OptionalUser
+from app.api.deps import DbDep, OptionalUser
 from app.schemas import InstructorIn, InstructorOut
 from app.config import BASE_DIR, get_settings
 from app.services import curriculum, instructor, offline
@@ -104,11 +104,20 @@ async def instructor_config(user: OptionalUser) -> dict[str, Any]:
 
 @router.post("/api/instructor/ask", response_model=InstructorOut)
 @limiter.limit(lambda: get_settings().rate_limit_ai)
-async def ask(request: Request, body: InstructorIn, user: OptionalUser) -> dict[str, Any]:
+async def ask(request: Request, body: InstructorIn, user: OptionalUser, db: DbDep) -> dict[str, Any]:
     """Grounded answer with citations. Guests and keyless deployments get
     search mode (sources only); signed-in users get the AI answer."""
     s = get_settings()
-    return await instructor.ask(
+    learner: dict[str, Any] = {}
+    if user is not None:
+        from sqlalchemy import select
+        from app.models import UserProfile
+        row = (await db.execute(select(UserProfile).where(UserProfile.user_id == user.id))).scalar_one_or_none()
+        d = (row.data if row else None) or {}
+        # only learning-relevant fields; never blood group, phone or emergency contact
+        learner = {k: d.get(k, "") for k in ("learner_status", "licence_goal", "experience", "exam_date", "state")}
+        learner["first_name"] = ((d.get("full_name") or user.name or "").split() or [""])[0]
+    result = await instructor.ask(
         body.question,
         [t.model_dump() for t in body.history],
         api_key=s.ai_api_key,
@@ -117,4 +126,22 @@ async def ask(request: Request, body: InstructorIn, user: OptionalUser) -> dict[
         allow_ai=user is not None,
         site_url=s.ai_site_url,
         language=body.lang,
+        learner=learner,
     )
+    if user is not None and result.get("mode") == "ai":
+        from app.models import ChatMessage, ChatSession, utcnow
+        sess = None
+        if body.session_id:
+            sess = (await db.execute(select(ChatSession).where(ChatSession.id == body.session_id, ChatSession.user_id == user.id))).scalar_one_or_none()
+        if sess is None:
+            q = " ".join(body.question.split())
+            sess = ChatSession(user_id=user.id, title=(q[:60] + "…") if len(q) > 60 else q)
+            db.add(sess)
+            await db.flush()
+        sess.updated_at = utcnow()
+        db.add(ChatMessage(session_id=sess.id, role="user", content=body.question))
+        db.add(ChatMessage(session_id=sess.id, role="assistant", content=result.get("answer") or "", payload={
+            "mode": result.get("mode"), "sources": result.get("sources", []), "follow_ups": result.get("follow_ups", []), "quiz": result.get("quiz", [])}))
+        await db.commit()
+        result["session_id"] = sess.id
+    return result

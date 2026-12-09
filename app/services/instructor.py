@@ -108,8 +108,16 @@ async def ask(
     timeout: float = 30.0,
     transport: Optional[httpx.AsyncBaseTransport] = None,
     language: str = "auto",
+    learner: Optional[dict[str, Any]] = None,
 ) -> dict[str, Any]:
     sources = retrieve(question, language=language)
+    if allow_ai and api_key and transport is None:
+        from app.services import tutor
+        try:
+            return await tutor.run(question, history, api_key=api_key, model=model, site_url=site_url, language=language, learner=learner or {})
+        except Exception as e:  # provider/model/tool failure: degrade to sourced search
+            log.warning("tutor agent error: %s: %s", type(e).__name__, e)
+            return {"mode": "search", "reason": "provider_error", "answer": None, "sources": _public(sources)}
     if not allow_ai or not api_key:
         return {
             "mode": "search",
