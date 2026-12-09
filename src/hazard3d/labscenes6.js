@@ -171,6 +171,15 @@ async clutch(c){const {world,setText,label,values,glowTex,renderer}=c;
       if(tt>=T-.02)g=tg;
     }
     return{p,thr,g,brake};};
+  // ----- live camera drag: rotate by dragging; after release the preset movement resumes -----
+  const dom=renderer&&renderer.domElement,drag={on:false,yaw:0,pitch:0,x:0,y:0,rel:0};
+  if(dom){if(dom.__clutchDrag)dom.__clutchDrag();
+    const dn=e=>{drag.on=true;drag.x=e.clientX;drag.y=e.clientY;try{dom.setPointerCapture(e.pointerId);}catch(_){}};
+    const mv=e=>{if(!drag.on)return;drag.yaw-=(e.clientX-drag.x)*.008;if(e.pointerType==='mouse'||e.pointerType==='pen')drag.pitch=clamp(drag.pitch+(e.clientY-drag.y)*.006,-.6,1.0);drag.x=e.clientX;drag.y=e.clientY;};
+    const up=()=>{drag.on=false;drag.rel=0;};
+    dom.style.touchAction='pan-y';dom.style.cursor='grab';
+    dom.addEventListener('pointerdown',dn);dom.addEventListener('pointermove',mv);dom.addEventListener('pointerup',up);dom.addEventListener('pointercancel',up);
+    dom.__clutchDrag=()=>{dom.removeEventListener('pointerdown',dn);dom.removeEventListener('pointermove',mv);dom.removeEventListener('pointerup',up);dom.removeEventListener('pointercancel',up);dom.style.cursor='';dom.__clutchDrag=null;};}
   return{start(){reset();S.gear=1;},
   step(dt){const s=S;dt=Math.min(dt,.05);s.t+=dt;
     const mode=values.mode||'pull',view=values.view||'cutaway';
@@ -255,6 +264,13 @@ async clutch(c){const {world,setText,label,values,glowTex,renderer}=c;
     else if(l<.96)info='Pedal easing: clamp force falls and the disc slips - the biting point.';
     else info='Pedal down: plate lifts off the disc - engine and gearbox disconnected.';
     if(wear>.5&&s.slip>40&&thr>.5)info='Worn linings slip: revs rise but the car does not accelerate.';
-    const a=.55+.35*Math.sin(s.t*.14),D3=lerp(8.4,11.6,E);
-    return{follow:V3(Math.sin(a)*D3-.5,3.3+2.0+E*1.2,Math.cos(a)*D3),look:V3(-.5,3.3-.35+E*.6,0),fov:42,speed:vel,dist:0,info,done:false};}};}
+    const cam=values.cam||'orbit',cs=clamp((values.camspeed??100)/100,0,2.5);s.ct=(s.ct||0)+dt*cs;
+    if(!drag.on){drag.rel+=dt;if(drag.rel>.8){const k=Math.min(1,dt*2.2);drag.yaw*=1-k;drag.pitch*=1-k;}}
+    let az=.55+.6*Math.sin(s.ct*.12),el=.27,R=lerp(8.4,11.6,E),lx=-.5,ly=3.3-.35+E*.6;
+    if(cam==='side'){az=.05*Math.sin(s.ct*.3);el=.12;}
+    else if(cam==='front'){az=-1.42+.12*Math.sin(s.ct*.2);el=.2;R=lerp(8.8,11.6,E);lx=.2;}
+    else if(cam==='top'){az=.15*Math.sin(s.ct*.2);el=1.25;R=lerp(9,12,E);}
+    else if(cam==='disc'){az=.55+.8*Math.sin(s.ct*.25);el=.22;R=lerp(4.9,7,E);lx=lerp(-1.4,-2.6,E);ly=3.3+.0+E*.2;}
+    az+=drag.yaw;el=clamp(el+drag.pitch,-.2,1.4);
+    return{follow:V3(lx+Math.sin(az)*Math.cos(el)*R,ly+Math.sin(el)*R,Math.cos(az)*Math.cos(el)*R),look:V3(lx,ly,0),fov:42,speed:vel,dist:0,info,done:false};}};}
 };
