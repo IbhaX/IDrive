@@ -10,7 +10,8 @@ import {makers3,bikeWithRider} from './labscenes3';
 import {makers4} from './labscenes4';
 import {makers5} from './labscenes5';
 import {makers6} from './labscenes6';
-const MAKERS={...makers,...makers2,...makers3,...makers4,...makers5,...makers6};
+import {makers7} from './labscenes7';
+const MAKERS={...makers,...makers2,...makers3,...makers4,...makers5,...makers6,...makers7};
 const FAM={stopping:'brake',abs:'brake',slope:'brake',ghat:'brake',signal:'brake',bikebrake:'brake',reaction:'travel',eyesoff:'travel',microsleep:'travel',cornering:'corner',banking:'corner',rollover:'corner',weighttransfer:'corner',crosswind:'corner',energy:'crash',seatbelt:'crash',airbag:'crash',helmet:'crash'};
 const G=9.81,clamp=(x,a,b)=>Math.max(a,Math.min(b,x)),lerp=(a,b,k)=>a+(b-a)*k,sm=x=>x*x*(3-2*x);
 function label(text,{w=256,h=64,fg='#fff',bg='rgba(10,14,22,.78)',fs=30}={}){
