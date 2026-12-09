@@ -452,10 +452,10 @@ async clutch(c){const {world,setText,label,values,glowTex,renderer}=c;
     if(wear>.5&&s.slip>40&&thr>.5)info='Worn linings slip: revs rise but the car does not accelerate.';
     const cam=values.cam||'orbit',cs=clamp((values.camspeed??100)/100,0,2.5);s.ct=(s.ct||0)+dt*cs;
     if(!drag.on){drag.rel+=dt;if(drag.rel>.8){const k=Math.min(1,dt*2.2);drag.yaw*=1-k;drag.pitch*=1-k;}}
-    let az=.55+.6*Math.sin(s.ct*.12),el=.25,R=lerp(15.5,21,E),lx=lerp(-.7,-.2,E),ly=3.3+lerp(.6,1.8,E);
+    let az=.55+.6*Math.sin(s.ct*.12),el=.25,R=lerp(19,28,E),lx=lerp(-1.0,-.6,E),ly=3.3+lerp(.6,1.8,E);
     if(cam==='side'){az=.05*Math.sin(s.ct*.3);el=.1;}
-    else if(cam==='front'){az=-1.42+.12*Math.sin(s.ct*.2);el=.2;R=lerp(15,21,E);lx=-.3;}
-    else if(cam==='top'){az=.15*Math.sin(s.ct*.2);el=1.25;R=lerp(16,22,E);}
+    else if(cam==='front'){az=-1.42+.12*Math.sin(s.ct*.2);el=.2;R=lerp(19,28,E);lx=-.5;}
+    else if(cam==='top'){az=.15*Math.sin(s.ct*.2);el=1.25;R=lerp(19,28,E);}
     else if(cam==='disc'){az=.55+.8*Math.sin(s.ct*.25);el=.22;R=lerp(5.2,7.5,E);lx=lerp(-1.4,-2.8,E);ly=3.3+E*.2;}
     else if(cam==='engine'){az=.5+.5*Math.sin(s.ct*.2);el=.22;R=lerp(9.5,13,E);lx=lerp(-5.5,-8.9,E);ly=3.3+lerp(1,2,E);}
     else if(cam==='gearbox'){az=.55+.6*Math.sin(s.ct*.2);el=.22;R=lerp(9,13,E);lx=lerp(3.3,6.1,E);ly=3.3+lerp(-.3,.6,E);}
