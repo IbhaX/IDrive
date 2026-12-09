@@ -58,13 +58,13 @@ carsim:async c=>{
     seatM=mat('shell',{c:0x2a2623,m:0,r:.85}),dashM=mat('shell',{c:0x23262b,m:.2,r:.6}),lamp=mat('shell',{c:0xfff6d8,m:0,r:.1,e:0xfff2c0,ei:.6}),tail=mat('shell',{c:0xaa1111,m:0,r:.2,e:0xff1010,ei:.5});
   const prof=new THREE.Shape(),acx=[2.7,-2.7],bt=.55,ar=.9,dy=Math.sqrt(ar*ar-.01);
   prof.moveTo(-4.5,bt);prof.lineTo(acx[1]-dy,bt);prof.absarc(acx[1],.65,ar,PI+.111,-.111,true);prof.lineTo(acx[0]-dy,bt);prof.absarc(acx[0],.65,ar,PI+.111,-.111,true);
-  prof.lineTo(4.4,bt);prof.quadraticCurveTo(4.62,.7,4.6,1.1);prof.quadraticCurveTo(4.55,1.5,4.2,1.72);prof.lineTo(2.1,2.02);prof.lineTo(-3.2,2.02);prof.quadraticCurveTo(-4.4,2.0,-4.6,1.7);prof.quadraticCurveTo(-4.65,1.1,-4.5,bt);
+  prof.lineTo(4.4,bt);prof.quadraticCurveTo(4.62,.7,4.6,1.1);prof.quadraticCurveTo(4.55,1.5,4.2,1.72);prof.lineTo(1.7,2.02);prof.lineTo(-3.2,2.02);prof.quadraticCurveTo(-4.4,2.0,-4.6,1.7);prof.quadraticCurveTo(-4.65,1.1,-4.5,bt);
   const bg=new THREE.ExtrudeGeometry(prof,{depth:2.9,bevelEnabled:true,bevelThickness:.4,bevelSize:.17,bevelSegments:6,curveSegments:24});bg.translate(0,0,-1.45);
   add(shell,bg,paint);
-  const gs=new THREE.Shape();gs.moveTo(2.0,2.0);gs.lineTo(.95,2.9);gs.lineTo(-1.2,2.92);gs.lineTo(-2.95,2.04);gs.closePath();
+  const gs=new THREE.Shape();gs.moveTo(1.7,2.0);gs.lineTo(.7,2.9);gs.lineTo(-1.2,2.92);gs.lineTo(-2.95,2.04);gs.closePath();
   const gg=new THREE.ExtrudeGeometry(gs,{depth:2.9,bevelEnabled:true,bevelThickness:.06,bevelSize:.06,bevelSegments:2});gg.translate(0,0,-1.45);add(shell,gg,gl);
   add(shell,new THREE.BoxGeometry(2.2,.07,3.0),paint,-.12,2.93,0);
-  [-1,1].forEach(z=>{const pm=(A,B)=>{const o=seg(shell,trim,.055);o.set([A[0],A[1],z*1.5],[B[0],B[1],z*1.5]);};pm([2.0,2.0],[.95,2.9]);pm([-.15,2.0],[-.15,2.92]);pm([-1.2,2.92],[-2.95,2.04]);pm([-2.9,2.0],[-2.9,2.04]);
+  [-1,1].forEach(z=>{const pm=(A,B)=>{const o=seg(shell,trim,.055);o.set([A[0],A[1],z*1.5],[B[0],B[1],z*1.5]);};pm([1.7,2.0],[.7,2.9]);pm([-.15,2.0],[-.15,2.92]);pm([-1.2,2.92],[-2.95,2.04]);pm([-2.9,2.0],[-2.9,2.04]);
     [1.25,-.85,-2.55].forEach(x=>add(shell,new THREE.BoxGeometry(.03,.95,.03),trim,x,1.5,z*1.86));add(shell,new THREE.BoxGeometry(8.2,.03,.03),trim,-.1,1.05,z*1.86);
     [.7,-1.55].forEach(x=>add(shell,new THREE.BoxGeometry(.3,.05,.05),chrome,x,1.85,z*1.88));add(shell,new THREE.BoxGeometry(8.6,.06,.04),chrome,0,.62,z*1.87);});
   // lights, grille, bumpers, mirrors, wheel arch trims
@@ -74,7 +74,7 @@ carsim:async c=>{
   // interior
   const seat=(x,z)=>{add(shell,new THREE.BoxGeometry(.9,.22,.85),seatM,x,1.0,z);const b=add(shell,new THREE.BoxGeometry(.2,1.0,.85),seatM,x-.5,1.5,z);b.rotation.z=.18;add(shell,new THREE.BoxGeometry(.18,.3,.5),seatM,x-.68,2.1,z).rotation.z=.18;};
   seat(.0,.78);seat(.0,-.78);add(shell,new THREE.BoxGeometry(.8,.22,2.4),seatM,-1.7,1.0,0);add(shell,new THREE.BoxGeometry(.2,.9,2.4),seatM,-2.2,1.45,0).rotation.z=.15;
-  add(shell,new THREE.BoxGeometry(.9,.55,3.0),dashM,1.7,1.7,0);add(shell,new THREE.BoxGeometry(2.2,.12,.22),dashM,.2,.9,0);add(shell,new THREE.BoxGeometry(2.2,.04,2.8),dashM,0,.7,0);
+  add(shell,new THREE.BoxGeometry(.9,.55,3.0),dashM,1.3,1.7,0);add(shell,new THREE.BoxGeometry(2.2,.12,.22),dashM,.2,.9,0);add(shell,new THREE.BoxGeometry(2.2,.04,2.8),dashM,0,.7,0);
   add(shell,new THREE.BoxGeometry(.9,.35,.5),dashM,-.2,1.05,0);
   tag(shell,'shell');
   // --- road
@@ -105,8 +105,8 @@ carsim:async c=>{
     // intake and throttle
     const intake=mat('engine',{c:0x2a2f36,m:.5,r:.5});add(g,cylX(.14,2.2),intake,CX,1.62,.72);
     for(let i=0;i<4;i++)tube(g,[[cxs[i],1.62,.72],[cxs[i],1.7,.5],[cxs[i],1.55,.3]],.06,intake,12);
-    add(g,cylX(.16,.35),intake,1.35,1.62,.72);const bf=add(g,new THREE.CylinderGeometry(.14,.14,.02,14),p.steel,1.35,1.62,.72);bf.rotation.z=PI/2;
-    add(g,new THREE.BoxGeometry(.7,.4,.45),p.blue,1.2,1.5,1.0);tube(g,[[1.35,1.62,.9],[1.3,1.6,.8]],.1,intake,6);
+    add(g,cylX(.16,.35),intake,1.55,1.62,.72);const bf=add(g,new THREE.CylinderGeometry(.14,.14,.02,14),p.steel,1.55,1.62,.72);bf.rotation.z=PI/2;
+    add(g,new THREE.BoxGeometry(.55,.3,.4),p.blue,2.4,1.55,1.12);tube(g,[[2.15,1.6,1.1],[1.8,1.64,1.0],[1.55,1.64,.88]],.09,intake,16);
     // fuel rail & injectors are in the fuel group; accelerator pedal
     const acc=sub(g,1.7,.62,1.12);add(acc,new THREE.BoxGeometry(.06,.5,.2),p.dark,0,.22,0);add(acc,new THREE.BoxGeometry(.1,.04,.18),p.rubber,0,.05,0);
     // belt
@@ -265,11 +265,11 @@ carsim:async c=>{
     ups.push(SU.upd);}
   // ================================================================ STEERING
   const ST={};
-  {const g=G.steering,p=P('steering');const tilt=sub(g,1.05,1.85,.78);tilt.rotation.z=-.45;const yw=sub(tilt,0,0,0);yw.rotation.y=PI/2;const wh=sub(yw,0,0,0);
+  {const g=G.steering,p=P('steering');const tilt=sub(g,.8,1.85,.78);tilt.rotation.z=-.45;const yw=sub(tilt,0,0,0);yw.rotation.y=PI/2;const wh=sub(yw,0,0,0);
     add(wh,new THREE.TorusGeometry(.34,.035,10,40),mat('steering',{c:0x1b1b1e,m:.2,r:.6}),0,0,0);add(wh,new THREE.CylinderGeometry(.1,.12,.12,18),mat('steering',{c:0x2a2a30,m:.3,r:.5}),0,0,0).rotation.x=PI/2;
     [0,PI/2*3,PI*1.5].forEach((a,i)=>{const s=add(wh,new THREE.BoxGeometry(.3,.05,.04),mat('steering',{c:0x1b1b1e,m:.2,r:.6}),Math.cos([PI,0,PI*1.5][i])*.18,Math.sin([PI,0,PI*1.5][i])*.18,0);s.rotation.z=[PI,0,PI*1.5][i];});add(wh,new THREE.BoxGeometry(.04,.07,.03),p.orange,0,.33,0);
     ST.wh=wh;
-    seg(g,p.steel,.04).set([1.1,1.8,.78],[1.95,1.35,.85]);seg(g,p.steel,.03).set([1.95,1.35,.85],[2.5,.95,.85]);seg(g,p.steel,.03).set([2.5,.95,.85],[3.2,.62,.55]);const ujm=p.brass;[[1.95,1.35,.85],[2.5,.95,.85]].forEach(a=>add(g,new THREE.SphereGeometry(.06,10,8),ujm,...a));
+    seg(g,p.steel,.04).set([.85,1.8,.78],[1.95,1.35,.85]);seg(g,p.steel,.03).set([1.95,1.35,.85],[2.5,.95,.85]);seg(g,p.steel,.03).set([2.5,.95,.85],[3.2,.62,.55]);const ujm=p.brass;[[1.95,1.35,.85],[2.5,.95,.85]].forEach(a=>add(g,new THREE.SphereGeometry(.06,10,8),ujm,...a));
     add(g,cylZ(.1,1.2),mat('steering',{c:0x6c747e,m:.85,r:.45,ds:true}),3.35,.45,0);const rack=add(g,cylZ(.045,1.9),p.steel,3.35,.45,0);ST.rack=rack;add(g,new THREE.BoxGeometry(.22,.2,.22),p.dark,3.35,.55,.45);add(g,new THREE.BoxGeometry(.2,.22,.3),p.blue,3.35,.45,.62);
     ST.pin=add(g,new THREE.CylinderGeometry(.04,.04,.3,10),p.orange,3.35,.45,.45);ST.tie=[0,1,2,3].slice(0,2).map(()=>seg(g,p.steel,.028));
     [-1,1].forEach(s=>add(g,new THREE.CylinderGeometry(.13,.1,.4,12,1,true),p.rubber,3.35,.45,s*.85).rotation.x=PI/2);
@@ -280,10 +280,10 @@ carsim:async c=>{
   // ================================================================ AIRBAGS & SEAT BELTS
   const AI={};
   {const g=G.airbags,p=P('airbags');const bagM=mat('airbags',{c:0xf4f4f2,m:0,r:.8,op:.88,ds:true});
-    add(g,new THREE.BoxGeometry(.12,.2,.2),p.dark,1.0,1.85,.78);add(g,new THREE.BoxGeometry(.28,.1,.5),p.dark,1.48,2.0,-.78);
-    const mkBag=(x,y,z,r)=>{const b=sub(g,x,y,z);const m=add(b,new THREE.SphereGeometry(r,22,16),bagM,0,0,0);m.scale.set(.55,1,1);b.visible=false;b.scale.setScalar(.01);return{b,r,x};};AI.bd=mkBag(.95,1.85,.78,.34);AI.bp=mkBag(1.4,1.95,-.78,.45);
+    add(g,new THREE.BoxGeometry(.12,.2,.2),p.dark,.8,1.85,.78);add(g,new THREE.BoxGeometry(.28,.1,.5),p.dark,1.2,2.0,-.78);
+    const mkBag=(x,y,z,r)=>{const b=sub(g,x,y,z);const m=add(b,new THREE.SphereGeometry(r,22,16),bagM,0,0,0);m.scale.set(.55,1,1);b.visible=false;b.scale.setScalar(.01);return{b,r,x};};AI.bd=mkBag(.75,1.85,.78,.34);AI.bp=mkBag(1.15,1.95,-.78,.45);
     [1,-1].forEach(s=>{tube(g,[[-.65,2.45,s*1.35],[-.45,2.1,s*1.1],[-.25,1.5,s*.7],[.05,1.05,s*.5]],.035,mat('airbags',{c:0x2b2b30,m:0,r:.8}),30);tube(g,[[.05,1.05,s*.5],[-.2,1.0,s*.95]],.035,mat('airbags',{c:0x2b2b30,m:0,r:.8}),10);add(g,new THREE.CylinderGeometry(.06,.06,.2,10),p.red,-.6,1.3,s*1.4);add(g,new THREE.BoxGeometry(.1,.05,.1),p.steel,.05,1.08,s*.5);});
-    const sn=mat('airbags',{c:0xffd23a,m:.2,r:.4,e:0xffa000,ei:.2});sn.userData.glow=true;AI.sn=sn;[[4.35,.9,0],[.6,1.0,.0],[0,1.4,1.45],[0,1.4,-1.45]].forEach(a=>add(g,new THREE.BoxGeometry(.18,.14,.18),sn,...a));
+    const sn=mat('airbags',{c:0xffd23a,m:.2,r:.4,e:0xffa000,ei:.2});sn.userData.glow=true;AI.sn=sn;[[4.35,.9,0],[.9,.75,0],[0,1.4,1.55],[0,1.4,-1.55]].forEach(a=>add(g,new THREE.BoxGeometry(.18,.14,.18),sn,...a));
     tag(g,'airbags');
     AI.upd=dt=>{if(S.deploy>=0){S.deploy+=dt;const t=S.deploy,k=t<.15?sm(t/.15):t<1.8?1:1-sm((t-1.8)/.7);[AI.bd,AI.bp].forEach(q=>{q.b.visible=k>.02;q.b.scale.setScalar(Math.max(.01,k));q.b.position.x=q.x-.45*k*q.r*1.2;});if(t>2.5){S.deploy=-1;[AI.bd,AI.bp].forEach(q=>q.b.visible=false);}}
       AI.sn.emissiveIntensity=.2+(S.deploy>=0&&S.deploy<.3?3:0);};ups.push(AI.upd);}
@@ -306,7 +306,7 @@ carsim:async c=>{
     const lobes=[-1,1].map(s=>add(g,new THREE.BoxGeometry(1.4,.5,.7),tk,-1.3,.6,s*.65)),fl=[-1,1].map(s=>add(g,new THREE.BoxGeometry(1.3,.4,.6),fm,-1.3,.6,s*.65));FU.fl=fl;
     add(g,cylZ(.16,.6),tk,-1.3,.6,0);add(g,cylZ(.14,.3),p.dark,-.7,.85,.65);
     const pump=add(g,new THREE.CylinderGeometry(.11,.11,.3,14),p.blue,-1.2,.9,.65),fa=seg(g,p.steel,.01);FU.fa=fa;
-    tube(g,[[-1.7,.88,1.0],[-2.6,1.5,1.1],[-3.4,1.55,1.75],[-3.5,1.55,1.8]],.07,p.rubber,30);add(g,cylX(.12,.08),p.dark,-3.62,1.55,1.8);
+    tube(g,[[-1.7,.88,1.0],[-2.5,1.45,1.15],[-3.3,1.55,1.6],[-3.5,1.55,1.78]],.045,p.rubber,30);add(g,cylX(.12,.08),p.dark,-3.62,1.55,1.8);
     const fline=tube(g,[[-1.2,.85,.7],[-1.2,.5,.75],[1.5,.5,.75],[2.4,.6,.75],[2.5,1.4,.55],[2.6,1.62,.4]],.03,mat('fuel',{c:0x7a828a,m:.9,r:.35}),60);FU.flow=flow('fuel',g,fline.curve,18,0xffd34a,.07);
     add(g,cylX(.05,2.0),p.brass,2.6,1.62,.4);add(g,new THREE.BoxGeometry(.1,.2,.3),p.dark,1.2,.52,.75);
     FU.inj=[0,1,2,3].map(i=>{const x=2.6+(i-1.5)*.6;add(g,cylZ(.0,.01),p.dark,0,0,0);const ij=add(g,new THREE.CylinderGeometry(.04,.04,.18,10),p.brass,x,1.55,.32);ij.rotation.x=.9;const cone=add(g,new THREE.ConeGeometry(.1,.25,12),mat('fuel',{c:0xffc83a,m:0,r:.4,e:0xff9a00,ei:1.2,op:.5}),x,1.5,.2);cone.rotation.x=-1.0;cone.scale.set(.01,.01,.01);return cone;});
