@@ -372,7 +372,7 @@ carsim:async c=>{
       FU.inj.forEach((c,i)=>{const psi=(((S.th-FIRE[i])%(4*PI))+4*PI)%(4*PI);const on=S.eng===2&&psi>2*PI&&psi<2.3*PI+S.thr*.5*PI?1:0;c.scale.setScalar(on?.4+S.thr*.8:.01);});});}
   // ================================================================ labels, camera, picking, views
   const SYSNAME={engine:'Engine',radiator:'Cooling',battery:'Battery and charging',clutch:'Clutch',gearbox:'Gearbox',driveshaft:'Propeller shaft',differential:'Differential',brakes:'Brakes',abs:'ABS and ESC',suspension:'Suspension',steering:'Steering',airbags:'Airbags and belts',exhaust:'Exhaust',fuel:'Fuel system',tyres:'Wheels and tyres'};
-  const mkLab=(txt,w=260)=>{const sp=label(txt,{w,h:44,fs:22});sp.scale.multiplyScalar(.8);sp.material.depthTest=false;sp.renderOrder=20;sp.userData.s0=sp.scale.clone();world.add(sp);return sp;};
+  const mkLab=(txt,w=260)=>{const sp=label(txt,{w,h:44,fs:22});sp.scale.multiplyScalar(.42);sp.material.depthTest=false;sp.material.opacity=.92;sp.renderOrder=20;sp.userData.s0=sp.scale.clone();world.add(sp);return sp;};
   const labs={};SYS.forEach(id=>{labs[id]=mkLab(SYSNAME[id]);labs[id].visible=false;});
   let subLab=null,subKey='';const marker=new THREE.Mesh(new THREE.SphereGeometry(.09,14,10),new THREE.MeshBasicMaterial({color:0xffb347,depthTest:false,transparent:true,opacity:.95}));marker.renderOrder=19;marker.visible=false;world.add(marker);
   const ring=new THREE.Mesh(new THREE.RingGeometry(.16,.19,40),new THREE.MeshBasicMaterial({color:0xffb347,depthTest:false,transparent:true,opacity:.8,side:THREE.DoubleSide}));ring.renderOrder=19;ring.visible=false;world.add(ring);
@@ -472,7 +472,7 @@ carsim:async c=>{
     const labOn=(V.labels||'on')!=='off';SYS.forEach(id=>{const sp=labs[id],f=FOCUS[id],e=EXP[id];sp.visible=labOn&&(view==='exploded'&&sel==='all'&&Ei[id]>.7||sel===id);sp.position.set(f.p[0]+e[0]*Ei[id],f.p[1]+e[1]*Ei[id]+1.0,f.p[2]+e[2]*Ei[id]);});
     const subs=SUBS[sel]||[],sb=subs.find(s=>s.id===V.sub);
     if(sb){const e=EXP[sel],ee=Ei[sel],pz=(EXZ[sel]||0)*ee*Math.sign(sb.pos[2]||0);marker.visible=ring.visible=true;marker.position.set(sb.pos[0]+e[0]*ee,sb.pos[1]+e[1]*ee,sb.pos[2]+e[2]*ee+pz);ring.position.copy(marker.position);const pu=1+.5*Math.sin(S.t*5);marker.scale.setScalar(pu*.8+.3);ring.scale.setScalar(pu*1.4);ring.quaternion.copy(c.camera?c.camera.quaternion:ring.quaternion);
-      if(subKey!==sel+sb.id){if(subLab){world.remove(subLab);}subKey=sel+sb.id;subLab=mkLab(sb.name,320);}subLab.visible=labOn;subLab.position.copy(marker.position);subLab.position.y+=.45;}else{marker.visible=ring.visible=false;if(subLab)subLab.visible=false;subKey='';}
+      if(subKey!==sel+sb.id){if(subLab){world.remove(subLab);}subKey=sel+sb.id;subLab=mkLab(sb.name,320);}subLab.visible=labOn;subLab.position.copy(marker.position);subLab.position.y+=.55;}else{marker.visible=ring.visible=false;if(subLab)subLab.visible=false;subKey='';}
     // ---- camera
     const cam=V.cam||'orbit',key=cam+'|'+sel+'|'+(V.sub||'')+'|'+view;if(cs.key!==key){cs.key=key;drag.yaw=0;drag.pitch=0;drag.zoom=1;}
     const zoomK=(100/clamp(V.zoom||100,40,220))*drag.zoom;let az,el,R,tp,fov=42;
@@ -483,7 +483,7 @@ carsim:async c=>{
     const k=1-Math.exp(-dt*3.2);cs.az+=shortest(cs.az,az+drag.yaw)*k;cs.el+=(clamp(el+drag.pitch,-.3,1.45)-cs.el)*k;cs.R+=(R*zoomK-cs.R)*k;cs.tx+=(tp[0]-cs.tx)*k;cs.ty+=(tp[1]-cs.ty)*k;cs.tz+=(tp[2]-cs.tz)*k;
     if(cam==='cabin'&&sel==='all'){cpos.set(.55,2.45+S.heave,.78);aim.set(8,2.2,.78+S.str*-1.2*0+0);fov=72;}
     else{cpos.set(cs.tx+Math.sin(cs.az)*Math.cos(cs.el)*cs.R,cs.ty+Math.sin(cs.el)*cs.R,cs.tz+Math.cos(cs.az)*Math.cos(cs.el)*cs.R);aim.set(cs.tx,cs.ty,cs.tz);}
-    SYS.forEach(id=>{const sp=labs[id];if(sp.visible)sp.scale.copy(sp.userData.s0).multiplyScalar(clamp(sp.position.distanceTo(cpos)/19,.2,1.1));});if(subLab&&subLab.visible)subLab.scale.copy(subLab.userData.s0).multiplyScalar(clamp(subLab.position.distanceTo(cpos)/19,.2,1.1));
+    SYS.forEach(id=>{const sp=labs[id];if(sp.visible)sp.scale.copy(sp.userData.s0).multiplyScalar(clamp(sp.position.distanceTo(cpos)/19,.16,.75));});if(subLab&&subLab.visible)subLab.scale.copy(subLab.userData.s0).multiplyScalar(clamp(subLab.position.distanceTo(cpos)/19,.16,.75));
     // ---- exported live state for the UI
     window.__carState={kmh:S.v*3.6,rpm:S.rpm,gear:S.mode==='park'?0:S.gear,thr:S.thr,brk:S.brk,str:S.str,fuel:S.fuel,temp:S.temp,volt:S.volt,oil:S.oil,abs:S.abs,fan:S.fan,eng:S.eng,lat:S.lat,acc:S.acc,clutch:S.clutch,heat:S.heat.slice(),deploy:S.deploy>=0,dist:S.dist*.5,notes:noteFor(sel),mode:S.mode,sel,tour:S.tour||null};
     return{follow:cpos.clone(),look:aim.clone(),fov,speed:0,dist:0,info:'',done:false};}};
