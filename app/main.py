@@ -23,6 +23,7 @@ from app.api.curriculum_routes import router as curriculum_router
 from app.api.exam_routes import router as exam_router
 from app.api.model_routes import router as model_router
 from app.api.progress_routes import router as progress_router
+from app.api.profile_routes import router as profile_router
 from app.api.quiz_routes import router as quiz_router
 from app.config import BASE_DIR, get_settings
 from app.db import close_db, get_session_factory, init_db
@@ -134,6 +135,7 @@ app.include_router(model_router)
 app.include_router(quiz_router)
 app.include_router(exam_router)
 app.include_router(progress_router)
+app.include_router(profile_router)
 app.include_router(curriculum_router)
 app.include_router(admin_router)
 
@@ -315,7 +317,7 @@ async def page(path: str, request: Request) -> Response:
             pg = seo.Page(path=clean, title=f"{title} | iDrive", description=str(module.summary),
                           body="", indexable=False, status=200, static=True)
     react_route_titles = {
-        "account": "Account settings", "search": "Search iDrive", "glossary": "Driving glossary",
+        "account": "Account settings", "welcome": "Welcome to iDrive", "search": "Search iDrive", "glossary": "Driving glossary",
         "lesson": "Driving lesson", "learn": "Road signs", "sign": "Road sign",
         "vehicle": "Vehicle knowledge", "hazard": "Hazard perception", "science": "Driving science",
         "games": "Driving games", "exam": "Learner licence tests", "quiz": "Road sign quiz",

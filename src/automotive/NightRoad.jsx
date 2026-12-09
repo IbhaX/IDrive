@@ -21,7 +21,7 @@ export default function NightRoad(){
     <g transform="translate(430,108) scale(.34)"><rect x="46" y="86" width="8" height="48" fill="#3b4447"/><path d="M8 16H92L50 92Z" fill="#f8fafc" stroke="#d4202c" strokeWidth="9" strokeLinejoin="round"/></g>
     <g className="nr-driver">
       <path d="M54 128 L150 112 L150 150 L54 146 Z" fill="url(#nr-beam)"/>
-      <rect y="126" width="54" height="22" rx="8" fill="#c08c3d"/><rect x="9" y="115" width="32" height="16" rx="6" fill="#8a6128"/>
+      <rect y="126" width="54" height="22" rx="8" style={{fill:'var(--ibx-accent,#c08c3d)'}}/><rect x="9" y="115" width="32" height="16" rx="6" style={{fill:'color-mix(in srgb,var(--ibx-accent,#c08c3d) 60%,#000)'}}/>
       <rect x="14" y="118" width="10" height="8" rx="2" fill="#9fd0e0" opacity=".85"/><rect x="27" y="118" width="10" height="8" rx="2" fill="#9fd0e0" opacity=".85"/>
       <circle cx="14" cy="149" r="7" fill="#05060a"/><circle cx="41" cy="149" r="7" fill="#05060a"/><circle cx="14" cy="149" r="3" fill="#3b4447"/><circle cx="41" cy="149" r="3" fill="#3b4447"/>
     </g>

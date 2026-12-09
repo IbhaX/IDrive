@@ -9,16 +9,16 @@ function StopLine({phys,baseKmh}){
 }
 export function PhysicsPanel({phys,setPhys,baseKmh}){
   const set=(k,v)=>setPhys(p=>({...p,[k]:v}));
-  const Row=({k,label,min,max,step,unit,fmt})=><label className="phys-row"><span>{label}</span><input type="range" min={min} max={max} step={step} value={phys[k]} onChange={e=>set(k,Number(e.target.value))}/><b>{fmt?fmt(phys[k]):phys[k]}{unit}</b></label>;
-  return <details className="phys-panel" open><summary>Physics settings <small>(applies to the next outcome - press Try again)</small></summary>
-    <Row k="speed" label="Impact approach speed" min={0} max={130} step={5} unit=" km/h" fmt={v=>v?v:`${baseKmh||40} (scenario)`}/>
-    <div className="phys-row"><span>Road surface</span><div className="phys-chips">{GRIP.map(([n,g])=><button key={n} type="button" className={Math.abs(phys.grip-g)<.01?'on':''} onClick={()=>set('grip',g)}>{n}</button>)}</div><b>grip {phys.grip}</b></div>
+  const Row=({k,label,min,max,step,unit,fmt})=><label className="phys-row"><span>{label}</span><b>{fmt?fmt(phys[k]):phys[k]}{unit}</b><input type="range" min={min} max={max} step={step} value={phys[k]} onChange={e=>set(k,Number(e.target.value))}/></label>;
+  return <div className="phys-panel phys-plain">
+    <Row k="speed" label="Impact approach speed" min={0} max={130} step={5} unit="" fmt={v=>v?v+' km/h':(baseKmh?`${baseKmh} (scenario)`:'Scenario speed')}/>
+    <div className="phys-row"><span>Road surface</span><b>grip {phys.grip}</b><div className="phys-chips">{GRIP.map(([n,g])=><button key={n} type="button" className={Math.abs(phys.grip-g)<.01?'on':''} onClick={()=>set('grip',g)}>{n}</button>)}</div></div>
     <Row k="brake" label="Brake strength" min={.4} max={1.2} step={.05} unit="x"/>
     <Row k="react" label="Reaction delay" min={0} max={1.5} step={.1} unit=" s"/>
     <Row k="steer" label="Steering response" min={.4} max={1.6} step={.1} unit="x"/>
     <StopLine phys={phys} baseKmh={baseKmh}/>
     <Row k="mass" label="Your vehicle mass" min={800} max={3500} step={100} unit=" kg"/>
     <button type="button" className="phys-reset" onClick={()=>setPhys({...PHYS_DEFAULTS})}>Reset</button>
-  </details>;
+  </div>;
 }
 

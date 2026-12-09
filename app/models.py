@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from datetime import datetime, timezone
 
-from sqlalchemy import JSON, DateTime as _DateTime, ForeignKey, Index, Integer, String
+from sqlalchemy import JSON, DateTime as _DateTime, ForeignKey, Index, Integer, String, Text
 from sqlalchemy.types import TypeDecorator
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
@@ -129,3 +129,19 @@ class SignupAttribution(Base):
     )
     data: Mapped[dict] = mapped_column(JSON, default=dict)
     created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+
+
+class UserProfile(Base):
+    """Learner profile: personal details, blood group / emergency contact, driving
+    background and goals, plus the avatar (a small JPEG/WebP data URL) and the
+    onboarding state. Private to the owner; removed with the account."""
+
+    __tablename__ = "user_profiles"
+
+    user_id: Mapped[int] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), primary_key=True
+    )
+    data: Mapped[dict] = mapped_column(JSON, default=dict)
+    avatar: Mapped[str | None] = mapped_column(Text, nullable=True)
+    onboarding: Mapped[str] = mapped_column(String(12), default="pending", server_default="pending")
+    updated_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, onupdate=utcnow)

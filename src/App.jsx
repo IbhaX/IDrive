@@ -18,6 +18,7 @@ const InstructorPage=lazy(()=>import('./pages/InstructorPage'));
 const ProgressPage=lazy(()=>import('./pages/ProgressPage'));
 const AdminPage=lazy(()=>import('./pages/AdminPage'));
 const AccountPage=lazy(()=>import('./pages/AccountPage'));
+const OnboardingPage=lazy(()=>import('./pages/OnboardingPage'));
 const StaticPage=lazy(()=>import('./pages/StaticPage'));
 const SearchPage=lazy(()=>import('./pages/SearchPage'));
 const SpeedLimitsPage=lazy(()=>import('./pages/SpeedLimitsPage'));
@@ -46,6 +47,7 @@ function resolve(path) {
   if (first==='progress') return {name:'progress'};
   if (first==='admin') return {name:'admin'};
   if (first==='account') return {name:'account'};
+  if (first==='welcome') return {name:'welcome'};
   if (first==='search') return {name:'search'};
   if (first==='limits') return {name:'limits'};
   if (staticPages.has(first)) return {name:'static',id:first};
@@ -70,10 +72,11 @@ const titles = {
   progress:'Learning progress | iDrive',
   admin:'Administration | iDrive',
   account:'Account settings | iDrive',
+  welcome:'Welcome to iDrive',
   search:'Search iDrive',
   limits:'Speed limits in India | iDrive'
 };
-const GATED={vehicle:['Vehicle explorer','See how cars and bikes work, part by part'],hazard:['Hazard perception','Spot and react to hazards in realistic road scenarios'],science:['Driving science labs','Interactive simulations of braking, grip, turning and traffic flow'],games:['Driving games','Play road-sense and sign games'],exam:['Mock tests','Practise with mock examinations and topic tests'],quiz:['Sign quiz','Test yourself on road signs'],cards:['Flashcards','Revise signs with flashcards'],instructor:['AI driving instructor','Ask questions and get explained answers'],progress:['Learning progress','Track your lessons, scores and streaks']};
+const GATED={welcome:['Welcome to iDrive','Set up your learner profile'],vehicle:['Vehicle explorer','See how cars and bikes work, part by part'],hazard:['Hazard perception','Spot and react to hazards in realistic road scenarios'],science:['Driving science labs','Interactive simulations of braking, grip, turning and traffic flow'],games:['Driving games','Play road-sense and sign games'],exam:['Mock tests','Practise with mock examinations and topic tests'],quiz:['Sign quiz','Test yourself on road signs'],cards:['Flashcards','Revise signs with flashcards'],instructor:['AI driving instructor','Ask questions and get explained answers'],progress:['Learning progress','Track your lessons, scores and streaks']};
 function AuthGate({route}) {
   const {signIn}=useApp();const [title,line]=GATED[route.name];
   return <div className="content-page"><div className="auth-gate" style={{maxWidth:520,margin:'8vh auto',textAlign:'center',display:'grid',gap:14,justifyItems:'center'}}>
@@ -102,6 +105,7 @@ function Page({route}) {
     case 'progress': return <ProgressPage/>;
     case 'admin': return <AdminPage/>;
     case 'account': return <AccountPage/>;
+    case 'welcome': return state.user?<OnboardingPage/>:<AuthGate route={{name:'welcome'}}/>;
     case 'search': return <SearchPage/>;
     case 'limits': return <SpeedLimitsPage/>;
     case 'static': return <StaticPage name={route.id}/>;
@@ -109,7 +113,7 @@ function Page({route}) {
   }
 }
 export default function App(){
-  const {ready,error}=useApp();
+  const {ready,error,state}=useApp();
   const [path,setPath]=useState(()=>location.pathname.replace(/\/$/,'')+location.search||'/');
   useEffect(()=>{
     const update=()=>{setPath((location.pathname.replace(/\/$/,'')||'/')+location.search);window.scrollTo({top:0,behavior:'instant'});};
@@ -129,6 +133,11 @@ export default function App(){
     return()=>{window.removeEventListener('popstate',update);document.removeEventListener('click',onClick);};
   },[]);
   const route=resolve(path.split('?')[0]);
+  useEffect(()=>{
+    if(!ready||!state.user||!state.profile||state.profile.onboarding!=='pending'||route.name==='welcome')return;
+    try{if(sessionStorage.getItem('idrive-ob-shown'))return;sessionStorage.setItem('idrive-ob-shown','1');}catch{}
+    history.pushState({},'','/welcome');setPath('/welcome');
+  },[ready,state.user,state.profile,route.name]);
   useEffect(()=>{
     document.title=route.name==='static'?(route.id.replaceAll('-',' ')+' | iDrive'):titles[route.name]||'iDrive';
   },[path]);

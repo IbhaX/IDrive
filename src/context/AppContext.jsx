@@ -26,6 +26,7 @@ export function AppProvider({ children }) {
   const [outline,setOutline] = useState(null);
   const [progress,setProgress] = useState(() => readProgress());
   const [user,setUser] = useState(null);
+  const [profile,setProfile] = useState(null);
   const [authConfig,setAuthConfig] = useState({google_client_id:''});
   const [version,setVersion] = useState(0);
   const [theme,setTheme] = useState(() => document.documentElement.dataset.theme === 'light' ? 'light' : 'dark');
@@ -129,10 +130,18 @@ export function AppProvider({ children }) {
     };
   },[]);
 
+  useEffect(() => {
+    if (!user) { setProfile(null); return; }
+    let live = true;
+    get('/api/profile').then(p => { if (live) setProfile(p); }).catch(() => {});
+    return () => { live = false; };
+  },[user?.id]);
+
   const value = useMemo(() => {
-    const state = {...content,outline,progress,user,authConfig,version,isAdmin:user?.role === 'admin'};
+    const state = {...content,outline,progress,user,profile,authConfig,version,isAdmin:user?.role === 'admin'};
     return {
       ready,error,revision,language,theme,state,
+      saveProfile: async (patch) => { const next = await put('/api/profile',patch); setProfile(next); return next; },
       setLanguage:(next) => {
         if (!supported.includes(next)) return;
         setLanguageState(next);
@@ -177,7 +186,7 @@ export function AppProvider({ children }) {
       refresh:() => setRevision(v=>v+1),
       updateProgress:(next) => setProgress({...next})
     };
-  },[ready,error,revision,language,theme,content,outline,progress,user,authConfig,version]);
+  },[ready,error,revision,language,theme,content,outline,progress,user,profile,authConfig,version]);
   return <AppContext.Provider value={value}>{children}</AppContext.Provider>;
 }
 
