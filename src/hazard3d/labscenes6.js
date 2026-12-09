@@ -32,6 +32,185 @@ const gearGeo=(r,w,hub=.2)=>{const Z=Math.max(8,Math.round(Math.PI*2*r/.2)),p=Ma
   const g=new THREE.ExtrudeGeometry(sh,{depth:w-.02,bevelEnabled:true,bevelThickness:.01,bevelSize:.008,bevelSegments:1,curveSegments:8});g.translate(0,0,-(w-.02)/2);g.rotateY(Math.PI/2);return g;};
 
 export const makers6={
+async gears(c){const {world,label,setText,values,glowTex,renderer}=c;
+  if(renderer)renderer.localClippingEnabled=true;
+  const clipPlane=new THREE.Plane(new THREE.Vector3(0,0,-1),0),mats=[],casing=[];
+  const M=(m,clip=true)=>{m.userData.side=m.side;if(clip)mats.push(m);return m;};
+  const mott=grayTex(256,(u,v)=>150+70*(hash(Math.floor(u*96),Math.floor(v*96))-.5)+40*(hash(Math.floor(u*24),Math.floor(v*24))-.5),3);
+  const steel=M(new THREE.MeshPhysicalMaterial({color:0xa4abb4,metalness:1,roughness:.3,envMapIntensity:1.4}));
+  const darkSteel=M(new THREE.MeshPhysicalMaterial({color:0x5f6772,metalness:.95,roughness:.36,envMapIntensity:1.2}));
+  const brass=M(new THREE.MeshPhysicalMaterial({color:0xc9a14a,metalness:1,roughness:.25,clearcoat:.4,envMapIntensity:1.5}));
+  const rubber=M(new THREE.MeshStandardMaterial({color:0x15171a,roughness:.85}));
+  const knobM=M(new THREE.MeshPhysicalMaterial({color:0x202328,roughness:.35,metalness:.2,clearcoat:.6}));
+  const caseMat=(color)=>{const m=M(new THREE.MeshPhysicalMaterial({color,metalness:.9,roughness:.46,roughnessMap:mott,bumpMap:mott,bumpScale:.3,clearcoat:.15,envMapIntensity:1.25,side:THREE.DoubleSide}));casing.push(m);return m;};
+  const alM=caseMat(0xa3abb5);
+  const setOp=(m,o)=>{const tr=o<.99;if(m.transparent!==tr){m.transparent=tr;m.depthWrite=!tr;m.needsUpdate=true;}m.opacity=o;};
+  const gearM=()=>M(new THREE.MeshPhysicalMaterial({color:0xc2c8d0,metalness:1,roughness:.28,envMapIntensity:1.5,emissive:0x00e08a,emissiveIntensity:0}));
+  const blockM=()=>M(new THREE.MeshPhysicalMaterial({color:0xc9a14a,metalness:1,roughness:.25,emissive:0xff6a00,emissiveIntensity:0}));
+  const root=new THREE.Group();root.position.y=3.2;world.add(root);
+  const SHX=-3.1,parts={};
+  const mk=n=>{const pos=new THREE.Group();pos.position.x=SHX;root.add(pos);const spin=new THREE.Group();pos.add(spin);return(parts[n]={pos,spin});};
+  const add=(g,geo,mat,x=0,y=0,z=0)=>{const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;g.add(m);return m;};
+  const shell=(g,geo,mat,x=0,y=0,z=0)=>{const m=add(g,geo,mat,x,y,z);m.castShadow=false;return m;};
+  const polar=(r,a)=>[r*Math.cos(a),r*Math.sin(a)];
+  const hexBolt=(g,r,h,mat,x,y,z)=>{const gg=new THREE.CylinderGeometry(r,r,h,6);gg.rotateZ(-Math.PI/2);return add(g,gg,mat,x,y,z);};
+  // ---- tooth counts (module fixed, so every pair is 36 teeth apart-in-sum) ----
+  const Rz=z=>z*.2/(Math.PI*2);
+  const ZI=14,ZD=22,ZP={1:[11,25],2:[15,21],3:[19,17],5:[24,12]};
+  const CSY=-(Rz(ZI)+Rz(ZD));
+  const ratio=n=>n===0?0:n===4?1:(ZD/ZI)*(ZP[n][1]/ZP[n][0]);
+  const GX={sa:1.95,g3:2.4,g2:2.85,sb:3.3,g1:3.75,g5:4.2,sc:4.6},GXn={1:GX.g1,2:GX.g2,3:GX.g3,5:GX.g5},HUB=[GX.sa,GX.sb,GX.sc];
+  const RAIL={1:0,2:0,3:1,4:1,5:2},SGN={1:1,2:-1,3:1,4:-1,5:-1},LEV={1:1,2:-1,3:1,4:-1,5:1},RZ=[-.45,0,.45];
+  const GI=mk('in'),GO=mk('out'),GC=mk('cs'),FR=mk('rails'),GU=mk('upper'),GL=mk('lower');
+  const gm=[];const g1=gearM();gm.push(g1);
+  // input shaft with splines (from the clutch) + constant-mesh gear
+  add(GI.spin,cylX(.16,3.0,32),steel,.05);
+  { const sp=new THREE.BoxGeometry(.9,.03,.036);for(let i=0;i<24;i++){const a=i/24*Math.PI*2,m=add(GI.spin,sp,steel,-1.1,Math.cos(a)*.17,Math.sin(a)*.17);m.rotation.x=a;} }
+  add(GI.spin,gearGeo(Rz(ZI),.34,.16),g1,1.45);add(GI.spin,toothRing(16,.38,.33,.16,.12),steel,1.7);
+  add(GI.spin,lathe([[.3,-.08],[.3,.08],[.2,.08],[.2,-.08]],40),darkSteel,.95);
+  // output shaft, synchro hubs, blocker rings, sleeves
+  const BK={};
+  add(GO.spin,cylX(.2,4.95,32),steel,3.825);
+  const slv=HUB.map((hx,i)=>{add(GO.spin,cylX(.33,.3,32),darkSteel,hx);
+    for(const sx of[-1,1]){const n=i===0?(sx<0?4:3):i===1?(sx<0?2:1):(sx<0?5:0);if(!n)continue;const bm=blockM();BK[n]=bm;add(GO.spin,lathe([[.36,-.045],[.36,.045],[.3,.045],[.3,-.045]],48),bm,hx+sx*.2);}
+    const g=new THREE.Group();g.position.x=hx;GO.spin.add(g);add(g,lathe([[.49,-.13],[.49,.13],[.42,.13],[.42,-.13]],48),steel);const t=new THREE.TorusGeometry(.49,.035,8,48);t.rotateY(Math.PI/2);add(g,t,brass);return g;});
+  add(GO.spin,cylX(.62,.16,40),darkSteel,6.35);for(let k=0;k<6;k++){const [y,z]=polar(.45,k/6*Math.PI*2);hexBolt(GO.spin,.05,.08,steel,6.46,y,z);}add(GO.spin,cylX(.2,.95,24),steel,6.95);
+  add(GO.spin,lathe([[.3,-.08],[.3,.08],[.2,.08],[.2,-.08]],40),darkSteel,5.05);
+  // gears free on the output shaft
+  const FG={};[1,2,3,5].forEach(n=>{const p=mk('g'+n),m=gearM(),x=GXn[n];gm.push(m);add(p.spin,gearGeo(Rz(ZP[n][1]),.28,.2),m,x);const d=n===1?-1:n===2?1:n===3?-1:1;
+    add(p.spin,toothRing(16,.38,.33,.2,.1),steel,x+d*.17);add(p.spin,lathe([[.3,-.06],[.37,.06],[.3,.06]],40),darkSteel,x+d*.26);FG[n]={p,m};});
+  // 4th gear: direct-drive dog ring on the input gear side already; countershaft and its gears
+  GC.pos.position.y=CSY;add(GC.spin,cylX(.2,3.6,28),steel,3.2,0,0);
+  const CG={0:gearM()};add(GC.spin,gearGeo(Rz(ZD),.34,.2),CG[0],1.45);[1,2,3,5].forEach(n=>{CG[n]=gearM();add(GC.spin,gearGeo(Rz(ZP[n][0]),.3,.2),CG[n],GXn[n]);});
+  // selector rails + forks + finger
+  RZ.forEach(z=>add(FR.pos,cylX(.06,3.2,12),steel,3.25,1.0,z));
+  const forkG=HUB.map((hx,i)=>{const z=RZ[i],g=new THREE.Group();g.position.x=hx;FR.pos.add(g);const t=new THREE.TorusGeometry(.56,.05,8,28,Math.PI);t.rotateY(Math.PI/2);add(g,t,brass);
+    const L=Math.hypot(.46,z),cy=add(g,new THREE.CylinderGeometry(.045,.045,L,10),steel,0,.56+.23,z/2);cy.rotation.x=Math.atan2(z,.46);add(g,new THREE.BoxGeometry(.2,.16,.2),darkSteel,0,1.02,z);return g;});
+  const finger=add(FR.pos,new THREE.BoxGeometry(.12,.3,.12),brass,0,1.2,0);
+  // case halves + turret + gear lever
+  shell(GL.pos,rbox(4.15,1.8,2.6,.14),alM,3.0,-1.4,0);shell(GL.pos,rbox(4.3,.1,2.75,.03),alM,3.0,-.52,0);
+  shell(GU.pos,rbox(4.15,1.95,2.6,.14),alM,3.0,.4,0);
+  for(let k=0;k<4;k++)for(const z of[-1.36,1.36]){shell(GL.pos,rbox(.14,1.3,.12,.03),alM,1.7+k*.95,-1.4,z);shell(GU.pos,rbox(.14,1.4,.12,.03),alM,1.7+k*.95,.45,z);}
+  shell(GU.pos,lathe([[.5,1.3],[.34,1.7],[.3,1.95]],40).rotateZ(Math.PI/2),alM,3.3,0,0).rotation.z=0;
+  const LV=new THREE.Group();LV.position.set(3.3,1.95,0);GU.pos.add(LV);
+  add(LV,new THREE.SphereGeometry(.2,24,18),darkSteel);add(LV,new THREE.CylinderGeometry(.06,.07,1.75,16),steel,0,.9,0);add(LV,new THREE.SphereGeometry(.22,28,20),knobM,0,1.85,0);
+  { const bt=new THREE.LatheGeometry([[.5,0],[.38,.2],[.2,.5],[.075,.7]].map(p=>new THREE.Vector2(p[0],p[1])),32);add(GU.pos,bt,rubber,3.3,1.5,0); }
+  shell(GL.pos,lathe([[.7,5.05],[.62,5.25],[.56,5.6],[.54,6.1]],60),alM);
+  shell(GL.pos,lathe([[.95,.9],[.95,1.0],[.6,1.0],[.6,.9]],60),alM);
+  // ---- labels ----
+  const Lg=(txt,part,x,y,z=.3,w=210)=>{const sp=label(txt,{w,h:44,fs:22});sp.scale.multiplyScalar(.6);sp.material.depthTest=true;sp.renderOrder=5;sp.position.set(x,y,z);part.pos.add(sp);return sp;};
+  const labels=[Lg('Input shaft (from clutch)',GI,-.2,.55,.3,300),Lg('Constant-mesh gear',GI,1.45,.9,.4,260),Lg('Countershaft',GC,3.1,-1.15,.5),Lg('Output shaft',GO,5.6,.5,.4),Lg('Synchro sleeve',GO,3.3,.85,.45),Lg('Blocker ring',GO,GX.sb-.2,-.62,.45),
+    Lg('Selector fork',FR,2.7,1.45,.7),Lg('Gear lever',GU,3.9,2.7,.1),Lg('Gearbox case',GU,2.2,1.9,1.5),Lg('To the wheels',GO,7.0,.75,.4)];
+  [1,2,3,5].forEach(n=>labels.push(Lg(String(n),FG[n].p,GXn[n],Rz(ZP[n][1])+.3,.45,70)));
+  const rdIn=label('',{w:380,h:84,fs:26}),rdOut=label('',{w:380,h:84,fs:26});[rdIn,rdOut].forEach(r=>{r.scale.multiplyScalar(.75);r.renderOrder=6;});rdIn.position.set(-1.4,2.0,.6);rdOut.position.set(5.9,2.0,.6);GI.pos.add(rdIn);GO.pos.add(rdOut);let lastTxt='';
+  // ---- schematic panel (drawn on a canvas, shown below the 3D view) ----
+  const SW=1024,SH=450,scv=document.createElement('canvas');scv.width=SW;scv.height=SH;const sg=scv.getContext('2d');window.__clutchSchem=scv;
+  const rr=(x,y,w,h,r,fill,stroke,lw=2)=>{sg.beginPath();sg.moveTo(x+r,y);sg.arcTo(x+w,y,x+w,y+h,r);sg.arcTo(x+w,y+h,x,y+h,r);sg.arcTo(x,y+h,x,y,r);sg.arcTo(x,y,x+w,y,r);sg.closePath();if(fill){sg.fillStyle=fill;sg.fill();}if(stroke){sg.strokeStyle=stroke;sg.lineWidth=lw;sg.stroke();}};
+  const TX=(t,x,y,f,col,al='center')=>{sg.font=f;sg.fillStyle=col;sg.textAlign=al;sg.fillText(t,x,y);};
+  const gear2D=(x,y,Z,ph,col,hi)=>{const r=Z*3.2;sg.save();sg.translate(x,y);sg.rotate(ph);sg.fillStyle=col;sg.strokeStyle=hi?'#fff':'rgba(255,255,255,.35)';sg.lineWidth=hi?3:1.5;sg.beginPath();for(let k=0;k<Z;k++){const a=k/Z*Math.PI*2,w=Math.PI/Z*.5;sg.lineTo(Math.cos(a-w)*r,Math.sin(a-w)*r);sg.lineTo(Math.cos(a-w*.6)*(r+8),Math.sin(a-w*.6)*(r+8));sg.lineTo(Math.cos(a+w*.6)*(r+8),Math.sin(a+w*.6)*(r+8));sg.lineTo(Math.cos(a+w)*r,Math.sin(a+w)*r);}sg.closePath();sg.fill();sg.stroke();
+    sg.fillStyle='rgba(0,0,0,.45)';sg.beginPath();sg.arc(0,0,r*.3,0,7);sg.fill();sg.strokeStyle='#fff';sg.lineWidth=3;sg.beginPath();sg.moveTo(0,0);sg.lineTo(r*.85,0);sg.stroke();sg.restore();return r;};
+  const STEPS=['Clutch pedal down','Lever to neutral','Lever to new gear','Synchro matches speeds','Dogs lock - pedal up'];
+  const drawPanel=q=>{sg.clearRect(0,0,SW,SH);rr(4,4,SW-8,SH-8,26,'rgba(8,12,20,.92)','rgba(130,160,210,.35)');
+    const g=q.gear,on=g>0;
+    // stage 1
+    rr(20,20,320,236,16,'rgba(40,64,112,.45)','rgba(120,160,255,.6)');TX('STAGE 1  -  always meshed',180,48,'800 18px system-ui,sans-serif','#9fc0ff');
+    const ra=gear2D(88,150,ZI,q.phIn*.8,'#4a78c9',true),rb=gear2D(88+(ZI+ZD)*3.2+8,150,ZD,-q.phIn*.8*ZI/ZD,'#3a5d99',true);
+    TX(ZI+' teeth',88,226,'700 17px system-ui,sans-serif','#fff');TX(ZD+' teeth',88+(ZI+ZD)*3.2+8,236,'700 17px system-ui,sans-serif','#fff');
+    TX(Math.round(q.rpmIn)+' rpm',88,246,'600 15px system-ui,sans-serif','#9fc0ff');TX(Math.round(q.rpmIn*ZI/ZD)+' rpm',88+(ZI+ZD)*3.2+8,254,'600 15px system-ui,sans-serif','#9fc0ff');
+    // stage 2
+    rr(352,20,320,236,16,on?'rgba(24,84,70,.5)':'rgba(60,60,70,.35)',on?'rgba(110,220,180,.7)':'rgba(150,150,160,.4)');TX(on?'STAGE 2  -  gear '+g+' pair':'STAGE 2  -  no gear (neutral)',512,48,'800 18px system-ui,sans-serif',on?'#9fe8cc':'#b4bac6');
+    if(on&&g!==4){const [zc,zm]=ZP[g];gear2D(412,150,zc,q.phCs,'#2f8f7a',true);gear2D(412+(zc+zm)*3.2+8,150,zm,q.phG,'#4fc9a8',true);
+      TX(zc+' teeth',412,236,'700 17px system-ui,sans-serif','#fff');TX(zm+' teeth',412+(zc+zm)*3.2+8,236,'700 17px system-ui,sans-serif','#fff');}
+    else if(g===4)TX('direct drive: input shaft locked to output',512,150,'700 18px system-ui,sans-serif','#9fe8cc');
+    else TX('gears spin freely, nothing is locked',512,150,'600 18px system-ui,sans-serif','#b4bac6');
+    // H gate + pedal
+    rr(684,20,320,236,16,'rgba(70,56,24,.4)','rgba(240,190,90,.6)');TX('GEAR LEVER GATE',844,48,'800 18px system-ui,sans-serif','#f0c880');
+    const gx=[760,844,928],gy0=100,gy1=190,gym=145;sg.strokeStyle='rgba(255,255,255,.35)';sg.lineWidth=5;sg.lineCap='round';sg.beginPath();sg.moveTo(gx[0],gym);sg.lineTo(gx[2],gym);for(const x of gx){sg.moveTo(x,gy0);sg.lineTo(x,gy1);}sg.stroke();
+    [[1,0,gy0],[2,0,gy1],[3,1,gy0],[4,1,gy1],[5,2,gy0]].forEach(([n,k,y])=>{TX(String(n),gx[k],y+(y<gym?-12:26),'800 18px system-ui,sans-serif',n===g?'#fff':'#a89a78');});
+    const lx=gx[0]+(gx[2]-gx[0])*(q.lvR/2)*1,ly=gym-(gym-gy0)*q.lvO*(q.lvR<2?1:1);sg.fillStyle='#ffb347';sg.beginPath();sg.arc(lx,ly,13,0,7);sg.fill();sg.strokeStyle='#fff';sg.lineWidth=3;sg.stroke();
+    rr(700,214,288,22,10,'rgba(255,255,255,.12)');rr(700,214,Math.max(8,288*q.pedal),22,10,'#ffb347');TX('CLUTCH PEDAL '+Math.round(q.pedal*100)+'%',844,230,'700 14px system-ui,sans-serif','#10131a');
+    // steps
+    const sw=(SW-40-4*10)/5;for(let i=0;i<5;i++){const act=q.step===i+1,done=q.step>i+1;rr(20+i*(sw+10),272,sw,46,12,act?'#ffb347':done?'rgba(60,160,110,.55)':'rgba(255,255,255,.08)',act?'#fff':null);TX((i+1)+'  '+STEPS[i],20+i*(sw+10)+sw/2,301,'700 16px system-ui,sans-serif',act?'#1a1306':done?'#dfffe9':'#9aa7bf');}
+    // speed + torque gauges
+    const gauge=(x,title,rpm,tq,tqMax,col)=>{rr(x,330,480,92,14,'rgba(255,255,255,.06)',col,2);TX(title,x+16,354,'800 16px system-ui,sans-serif',col,'left');
+      TX(Math.round(rpm)+' rpm',x+16,392,'800 32px system-ui,sans-serif','#fff','left');TX(Math.round(tq)+' N\u00b7m',x+250,392,'800 32px system-ui,sans-serif','#ffd27a','left');
+      rr(x+16,402,200,10,5,'rgba(255,255,255,.12)');rr(x+16,402,Math.max(4,200*sat(rpm/7000)),10,5,col);rr(x+250,402,200,10,5,'rgba(255,255,255,.12)');rr(x+250,402,Math.max(4,200*sat(tq/tqMax)),10,5,'#ffb347');TX('speed',x+300,354,'600 13px system-ui,sans-serif','#9aa7bf','left');TX('torque',x+420,354,'600 13px system-ui,sans-serif','#9aa7bf','left');};
+    gauge(20,'ENGINE SIDE (input)',q.rpmIn,q.tin,560,'#7fb4ff');gauge(524,'OUTPUT SHAFT  -  '+Math.round(q.kmh)+' km/h',q.rpmOut,q.tout,560,'#5be3a1');
+    TX(on?`gear ${g}: ${ratio(g).toFixed(2)} : 1  =  speed divided by ${ratio(g).toFixed(2)}, torque multiplied by ${ratio(g).toFixed(2)}`:'neutral: no torque reaches the output',SW/2,438,'600 15px system-ui,sans-serif',q.rpmIn>6200?'#ff6b5b':'#8fa3c9');
+    window.__clutchSchemTick=(window.__clutchSchemTick||0)+1;};
+  // ---- live camera drag ----
+  const dom=renderer&&renderer.domElement,drag={on:false,yaw:0,pitch:0,x:0,y:0,rel:0};
+  if(dom){if(dom.__gearDrag)dom.__gearDrag();if(dom.__clutchDrag)dom.__clutchDrag();
+    const dn=e=>{drag.on=true;drag.x=e.clientX;drag.y=e.clientY;try{dom.setPointerCapture(e.pointerId);}catch(_){}};
+    const mv=e=>{if(!drag.on)return;drag.yaw-=(e.clientX-drag.x)*.008;if(e.pointerType==='mouse'||e.pointerType==='pen')drag.pitch=clamp(drag.pitch+(e.clientY-drag.y)*.006,-.6,1.0);drag.x=e.clientX;drag.y=e.clientY;};
+    const up=()=>{drag.on=false;drag.rel=0;};
+    dom.style.touchAction='pan-y';dom.style.cursor='grab';
+    dom.addEventListener('pointerdown',dn);dom.addEventListener('pointermove',mv);dom.addEventListener('pointerup',up);dom.addEventListener('pointercancel',up);
+    dom.__gearDrag=()=>{dom.removeEventListener('pointerdown',dn);dom.removeEventListener('pointermove',mv);dom.removeEventListener('pointerup',up);dom.removeEventListener('pointercancel',up);dom.style.cursor='';dom.__gearDrag=null;};}
+  // ---- state ----
+  const SLOWG=40,RPM2R=Math.PI*2/60/SLOWG;let S;
+  const reset=()=>{S={t:0,gear:1,sh:null,phIn:0,phOut:0,phCs:0,phG:0,phF:{1:0,2:0,3:0,5:0},sl:[0,0,0],lvR:0,lvO:1,drpm:2200,up:true,ct:0,pedal:0,step:0,rpmIn:2200,rpmOut:600};};
+  const start=(s,to,outRpm)=>{s.sh={t:0,from:s.gear,to,out:outRpm};};
+  return{start(){reset();},
+  step(dt){const s=S;dt=Math.min(dt,.05);s.t+=dt;const mode=values.gmode||'demo',view=values.view||'cutaway';
+    const wOutFromSpeed=(clamp(values.speed||50,5,160)/3.6/.31)*60/(Math.PI*2)*3.9;
+    let outRpm;
+    if(s.sh){const h=s.sh;h.t+=dt;const t=h.t;
+      outRpm=h.out*(1-.02*t);
+      s.pedal=t<.3?sm(t/.3):t<1.1?1:1-sm((t-1.1)/.4);
+      s.step=t<.3?1:t<.6?2:t<.8?3:t<1.1?4:5;
+      const rF=h.from?outRpm*ratio(h.from):800,rT=h.to?outRpm*ratio(h.to):800;s.rpmIn=lerp(rF,rT,sm((t-.55)/.5));
+      s.tg=t<.4?0:h.to;
+      if(t>=1.5){s.gear=h.to;s.sh=null;s.drpm=s.rpmIn;s.pedal=0;s.step=0;s.tg=s.gear;}
+    }else{
+      s.pedal=lerp(s.pedal,0,Math.min(1,dt*8));s.step=0;s.tg=s.gear;
+      if(mode==='demo'){s.drpm+=(s.up?700:-700)*dt;
+        if(s.up&&s.drpm>3500){if(s.gear<5)start(s,s.gear+1,s.drpm/ratio(s.gear));else s.up=false;}
+        else if(!s.up&&s.drpm<2000){if(s.gear>1)start(s,s.gear-1,s.drpm/ratio(s.gear));else s.up=true;}
+        s.rpmIn=s.gear?s.drpm:800;outRpm=s.gear?s.rpmIn/ratio(s.gear):600;
+      }else{outRpm=wOutFromSpeed;s.rpmIn=s.gear?outRpm*ratio(s.gear):800;
+        const want=clamp(Math.round(values.gear??1),0,5);if(want!==s.gear)start(s,want,outRpm);}
+    }
+    if(s.sh&&mode==='demo'===false&&false){}
+    s.rpmOut=outRpm;
+    // sleeves + lever
+    const tgt=s.tg,off=[0,0,0];if(tgt>0)off[RAIL[tgt]]=SGN[tgt]*.17;
+    for(let i=0;i<3;i++)s.sl[i]+=(off[i]-s.sl[i])*Math.min(1,dt*7);
+    const lvT=tgt>0?{r:RAIL[tgt],o:LEV[tgt]}:{r:s.lvR,o:0};s.lvR+=(lvT.r-s.lvR)*Math.min(1,dt*6);s.lvO+=(lvT.o-s.lvO)*Math.min(1,dt*6);
+    // phases
+    const rIn=s.rpmIn*RPM2R,rOut=outRpm*RPM2R;s.phIn+=rIn*dt;s.phOut+=rOut*dt;s.phCs=-s.phIn*ZI/ZD;
+    parts.in.spin.rotation.x=s.phIn;parts.cs.spin.rotation.x=s.phCs;parts.out.spin.rotation.x=s.phOut;
+    let lockedGear=0;
+    [1,2,3,5].forEach(n=>{const u=sat(s.sl[RAIL[n]]*SGN[n]/.17),free=-(-rIn*ZI/ZD)*ZP[n][0]/ZP[n][1],rate=lerp(free,rOut,sm(u));s.phF[n]+=rate*dt;FG[n].p.spin.rotation.x=s.phF[n];
+      const lk=u>.97;if(lk)lockedGear=n;FG[n].m.emissiveIntensity=lk?.3:0;CG[n].emissiveIntensity=lk?.3:0;if(BK[n])BK[n].emissiveIntensity=u>.05&&u<.97?1.4*Math.sin(u*Math.PI):0;});
+    const u4=sat(-s.sl[1]/.17);if(u4>.97)lockedGear=4;if(BK[4])BK[4].emissiveIntensity=u4>.05&&u4<.97?1.4*Math.sin(u4*Math.PI):0;
+    CG[0].emissiveIntensity=lockedGear?.3:0;gm[0].emissiveIntensity=lockedGear?.3:0;
+    s.phG=s.phF[lockedGear===4||!lockedGear?3:lockedGear];
+    slv.forEach((g,i)=>{g.position.x=HUB[i]+s.sl[i];forkG[i].position.x=HUB[i]+s.sl[i];});
+    const ar=Math.round(clamp(s.lvR,0,2));finger.position.set(HUB[ar]+s.sl[ar],1.2,RZ[ar]);
+    LV.rotation.set((s.lvR-1)*-.2,0,-s.lvO*.22);
+    // exploded layout + casing
+    const targetE=view==='exploded'?1:0;s.E=(s.E||0)+(targetE-(s.E||0))*Math.min(1,dt*3.2);const E=sm(s.E);
+    const cut=view==='cutaway';if(s.cut!==cut){s.cut=cut;mats.forEach(m=>{m.clippingPlanes=cut?[clipPlane]:null;m.side=cut?THREE.DoubleSide:(m.userData.side??m.side);m.needsUpdate=true;});}
+    GU.pos.position.y=5.0*E;FR.pos.position.y=2.4*E;GC.pos.position.y=CSY-1.8*E;GO.pos.position.y=.4*E;[1,2,3,5].forEach(n=>{FG[n].p.pos.position.y=.4*E;});GI.pos.position.y=.4*E;GL.pos.position.y=-.8*E;
+    casing.forEach(m=>setOp(m,view==='xray'?.13:1));
+    labels.forEach(sp=>{sp.visible=(values.labels||'on')!=='off';});
+    const kmh=outRpm/3.9*Math.PI*2/60*.31*3.6;
+    const brk=s.pedal>.5,tin=brk?0:150,tout=brk||!s.gear?0:150*ratio(s.gear);
+    { const tx=`${Math.round(s.rpmIn)}|${Math.round(tin)}|${Math.round(outRpm)}|${Math.round(tout)}`;if(tx!==lastTxt){lastTxt=tx;setText(rdIn,`IN  ${Math.round(s.rpmIn)} rpm  |  ${Math.round(tin)} N\u00b7m`,'rgba(20,50,110,.88)');setText(rdOut,`OUT  ${Math.round(outRpm)} rpm  |  ${Math.round(tout)} N\u00b7m`,'rgba(16,90,64,.88)');} }
+    drawPanel({tin,tout,gear:s.gear,rpmIn:s.rpmIn,rpmOut:outRpm,kmh,phIn:s.phIn,phCs:s.phCs,phG:s.phG,lvR:s.lvR,lvO:s.lvO,pedal:s.pedal,step:s.step});
+    let info=s.sh?`Shifting ${s.sh.from||'N'} → ${s.sh.to||'N'}: `+STEPS[(s.step||1)-1]+'.':s.gear?`Gear ${s.gear}: the sleeve locks gear ${s.gear} to the output shaft, so power flows input → countershaft → gear ${s.gear} → output.`:'Neutral: no gear is locked to the output shaft, so no power is transmitted.';
+    const cam=values.cam||'orbit',cs=clamp((values.camspeed??100)/100,0,2.5);s.ct+=dt*cs;
+    if(!drag.on){drag.rel+=dt;if(drag.rel>.8){const k=Math.min(1,dt*2.2);drag.yaw*=1-k;drag.pitch*=1-k;}}
+    let az=.5+.55*Math.sin(s.ct*.12),el=.25,R=lerp(9.6,16,E),lx=lerp(-.4,-.4,E),ly=3.2+lerp(.9,1.8,E);
+    if(cam==='side'){az=.05*Math.sin(s.ct*.3);el=.1;}
+    else if(cam==='top'){az=.15*Math.sin(s.ct*.2);el=1.25;R=lerp(10,16,E);}
+    else if(cam==='gears'){az=.5+.5*Math.sin(s.ct*.2);el=.2;R=lerp(6.8,11,E);lx=lerp(0,0,E);ly=3.2+lerp(-.6,.3,E);}
+    else if(cam==='sync'){const k=RAIL[tgt||s.gear]||0;az=.6+.6*Math.sin(s.ct*.25);el=.18;R=lerp(4.6,8,E);lx=SHX+HUB[tgt?RAIL[tgt]:k]+.0;ly=3.2+E*.4;}
+    else if(cam==='lever'){az=.5+.5*Math.sin(s.ct*.2);el=.15;R=lerp(6,9,E);lx=SHX+3.3;ly=3.2+lerp(1.6,3,E);}
+    az+=drag.yaw;el=clamp(el+drag.pitch,-.2,1.4);
+    return{follow:V3(lx+Math.sin(az)*Math.cos(el)*R,ly+Math.sin(el)*R,Math.cos(az)*Math.cos(el)*R),look:V3(lx,ly,0),fov:42,speed:kmh/3.6,dist:0,info,done:false};}};},
+
 async clutch(c){const {world,setText,label,values,glowTex,renderer}=c;
   if(renderer)renderer.localClippingEnabled=true;
   const clipPlane=new THREE.Plane(new THREE.Vector3(0,0,-1),0);
