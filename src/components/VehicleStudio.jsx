@@ -17,14 +17,14 @@ function Dial({v,max,label,unit,ticks=10,red=.85,size=150}){const a0=-215,a1=35,
     <text x={c} y={c+34} textAnchor="middle" fill="#fff" fontSize="22" fontWeight="800">{label==='rpm'?Math.round(v/10)*10:Math.round(v)}</text><text x={c} y={c+48} textAnchor="middle" fill="#9fb0cc" fontSize="10">{unit}</text></svg>;}
 function Bar({icon:I,label,v,min=0,max=1,txt,warn}){const f=Math.max(0,Math.min(1,(v-min)/(max-min)));return <div className={'vs-bar'+(warn?' warn':'')}><I size={14}/><div><span>{label}<b>{txt}</b></span><i><u style={{width:f*100+'%'}}/></i></div></div>;}
 export default function VehicleStudio({parts,selected,onSelect,language,lessonTitle}){
-  const [view,setView]=useState('assembled'),[cam,setCam]=useState('orbit'),[labels,setLabels]=useState(true),[mode,setMode]=useState('park'),[ign,setIgn]=useState(false),[thr,setThr]=useState(0),[brk,setBrk]=useState(0),[steer,setSteer]=useState(0),[zoom,setZoom]=useState(100),[sub,setSub]=useState(''),[crash,setCrash]=useState(0),[bumps,setBumps]=useState(true);
+  const [view,setView]=useState('assembled'),[cam,setCam]=useState('orbit'),[labels,setLabels]=useState(true),[mode,setMode]=useState('park'),[ign,setIgn]=useState(false),[thr,setThr]=useState(0),[brk,setBrk]=useState(0),[steer,setSteer]=useState(0),[zoom,setZoom]=useState(100),[sub,setSub]=useState(''),[crash,setCrash]=useState(0),[cine,setCine]=useState(true),[expl,setExpl]=useState(100),[bumps,setBumps]=useState(true);
   const [st,setSt]=useState(null),[hud,setHud]=useState(true);
   const sel=selected&&ORDER.includes(selected)?selected:'all';
   useEffect(()=>{setSub('');},[sel]);
   useEffect(()=>{const t=setInterval(()=>setSt(window.__carState?{...window.__carState}:null),110);return()=>clearInterval(t);},[]);
   useEffect(()=>{const h=e=>onSelect(e.detail);window.addEventListener('carpick',h);return()=>window.removeEventListener('carpick',h);},[onSelect]);
   useEffect(()=>{if(mode==='demo')setIgn(true);},[mode]);
-  const values=useMemo(()=>({sel,view,cam,labels:labels?'on':'off',mode,ign:ign?'on':'off',thr,brk,steer,zoom,sub,crash,bumps:bumps?'on':'off'}),[sel,view,cam,labels,mode,ign,thr,brk,steer,zoom,sub,crash,bumps]);
+  const values=useMemo(()=>({sel,view,cam,labels:labels?'on':'off',mode,ign:ign?'on':'off',thr,brk,steer,zoom,sub,crash,bumps:bumps?'on':'off',cine:cine?'on':'off',expl}),[cine,expl,sel,view,cam,labels,mode,ign,thr,brk,steer,zoom,sub,crash,bumps]);
   const part=parts.find(p=>p.id===sel),subs=SUBS[sel]||[],subSel=subs.find(s=>s.id===sub);
   const byGroup=useMemo(()=>{const o={};ORDER.forEach(id=>{const g=SYSGROUP[id];(o[g]=o[g]||[]).push(id);});return o;},[]);
   const nameOf=id=>{const p=parts.find(x=>x.id===id);return p?localized(p.name,language):id;};
@@ -56,6 +56,7 @@ export default function VehicleStudio({parts,selected,onSelect,language,lessonTi
         <label className="vs-slide"><span>Brake <b>{brk}%</b></span><input type="range" min="0" max="100" value={brk} disabled={mode==='demo'} onChange={e=>setBrk(+e.target.value)}/></label>
         <label className="vs-slide"><span>Steering <b>{steer<-3?'Right '+(-steer):steer>3?'Left '+steer:'Straight'}</b></span><input type="range" min="-100" max="100" value={steer} disabled={mode==='demo'} onChange={e=>setSteer(+e.target.value)} onPointerUp={()=>setSteer(0)}/></label>
         <label className="vs-slide"><span>Zoom <b>{zoom}%</b></span><input type="range" min="50" max="200" value={zoom} onChange={e=>setZoom(+e.target.value)}/></label>
+        {view==='exploded'&&<><button className={'vs-ign'+(cine?' on':'')} onClick={()=>setCine(c=>!c)}><Layers size={15}/> Cinematic {cine?'loop on':'loop off'}</button>{(!cine||sel!=='all')&&<label className="vs-slide"><span>Explode amount <b>{expl}%</b></span><input type="range" min="0" max="100" value={expl} onChange={e=>setExpl(+e.target.value)}/></label>}</>}
         <div className="vs-btns"><button onClick={()=>setCrash(c=>c+1)}><Zap size={14}/> Crash test</button><button className={bumps?'on':''} onClick={()=>setBumps(v=>!v)}>Road bumps {bumps?'on':'off'}</button></div>
         {mode==='drive'&&<small className="vs-keys"><Keyboard size={13}/> W / ↑ accelerate · S / ↓ / Space brake · A D / ← → steer</small>}
       </div>
