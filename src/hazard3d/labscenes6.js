@@ -144,7 +144,36 @@ async clutch(c){const {world,setText,label,values,glowTex,renderer}=c;
   root.children[root.children.length-1].castShadow=false;
   // ================= glow + labels =================
   const GL=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,color:0xff7a20,blending:THREE.AdditiveBlending,depthWrite:false,transparent:true,opacity:0}));GL.scale.set(3.4,3.4,1);root.add(GL);
-  const hud=label('',{w:640,h:64,fs:24});hud.scale.multiplyScalar(.95);hud.position.set(1.4,1.25,2.2);world.add(hud);
+  const hud=label('',{w:64,h:16,fs:10});hud.visible=false;
+  const SW=1024,SH2=236,scv=document.createElement('canvas');scv.width=SW;scv.height=SH2;const sg=scv.getContext('2d');
+  const stex=new THREE.CanvasTexture(scv);stex.colorSpace=THREE.SRGBColorSpace;stex.anisotropy=4;
+  const schem=new THREE.Sprite(new THREE.SpriteMaterial({map:stex,transparent:true,depthTest:false,depthWrite:false}));schem.renderOrder=999;
+  const cam0=c.camera;if(cam0&&!cam0.parent&&c.scene)c.scene.add(cam0);if(cam0)cam0.add(schem);
+  const rr=(x,y,w,h,r,fill,stroke,lw=3)=>{sg.beginPath();sg.moveTo(x+r,y);sg.arcTo(x+w,y,x+w,y+h,r);sg.arcTo(x+w,y+h,x,y+h,r);sg.arcTo(x,y+h,x,y,r);sg.arcTo(x,y,x+w,y,r);sg.closePath();if(fill){sg.fillStyle=fill;sg.fill();}if(stroke){sg.strokeStyle=stroke;sg.lineWidth=lw;sg.stroke();}};
+  const flowLine=(x1,x2,y,str,t,col)=>{sg.save();sg.setLineDash([22,14]);sg.lineDashOffset=-t*150*(.2+str);sg.lineWidth=5+9*str;sg.strokeStyle=col;sg.globalAlpha=.2+.8*str;sg.lineCap='round';sg.beginPath();sg.moveTo(x1,y);sg.lineTo(x2,y);sg.stroke();sg.restore();};
+  const spinner=(x,y,r,ph,col)=>{sg.save();sg.translate(x,y);sg.rotate(ph);sg.strokeStyle=col;sg.lineWidth=4;sg.beginPath();sg.arc(0,0,r,0,Math.PI*2);sg.stroke();for(let i=0;i<6;i++){sg.rotate(Math.PI/3);sg.beginPath();sg.moveTo(0,0);sg.lineTo(r,0);sg.stroke();}sg.fillStyle=col;sg.beginPath();sg.arc(r*.72,0,5,0,Math.PI*2);sg.fill();sg.restore();};
+  const drawSchem=(q)=>{sg.clearRect(0,0,SW,SH2);rr(4,4,SW-8,SH2-8,26,'rgba(8,12,20,.88)','rgba(130,160,210,.35)',2);
+    rr(24,20,268,158,18,'rgba(40,64,112,.6)','rgba(120,160,255,.7)');
+    sg.textAlign='left';sg.fillStyle='#9fb4e8';sg.font='700 24px system-ui,sans-serif';sg.fillText('ENGINE',42,54);
+    sg.fillStyle='#fff';sg.font='800 62px system-ui,sans-serif';sg.fillText(String(q.rpmE),42,122);sg.fillStyle='#9fb4e8';sg.font='600 24px system-ui,sans-serif';sg.fillText('rpm',42,158);
+    spinner(238,62,28,q.phE*.6,'#9fc0ff');
+    rr(732,20,268,158,18,'rgba(24,84,70,.55)','rgba(110,220,180,.7)');
+    sg.fillStyle='#9fe8cc';sg.font='700 24px system-ui,sans-serif';sg.fillText('GEARBOX INPUT',750,54);
+    sg.fillStyle='#fff';sg.font='800 62px system-ui,sans-serif';sg.fillText(String(q.rpmD),750,122);sg.fillStyle='#9fe8cc';sg.font='600 24px system-ui,sans-serif';sg.fillText('rpm  -  gear '+q.gear,750,158);
+    spinner(944,62,28,q.phD*.6,'#8fe8c8');
+    const cx=512,cy=92,gap=6+q.l*92,lx=cx-gap/2-16,rx=cx+gap/2;
+    flowLine(292,lx,cy,sat(.25+q.thr*.8),q.t,'#ffb347');
+    const tf=sat(Math.abs(q.T)/110);
+    if(q.cl>.04&&tf>.02)flowLine(lx+16,rx,cy,tf,q.t,'#ffb347');
+    flowLine(rx+22,732,cy,tf,q.t,'#6ee7b7');
+    rr(lx,cy-46,16,92,5,'#8aa0c8','#c9d6f2',2);                         // flywheel + pressure plate side
+    rr(rx,cy-40,22,80,5,q.temp>200?'#e0762a':'#b98a52','#f3d9ab',2);   // friction disc side
+    sg.fillStyle='#cfd8ec';sg.font='600 19px system-ui,sans-serif';sg.textAlign='center';sg.fillText('flywheel + plate',lx+8,cy-58);sg.fillText('disc',rx+11,cy-58);
+    if(q.l>.6){sg.strokeStyle='#ff6b5b';sg.lineWidth=7;sg.lineCap='round';const x0=cx-12,y0=cy-12;sg.beginPath();sg.moveTo(x0,y0);sg.lineTo(x0+24,y0+24);sg.moveTo(x0+24,y0);sg.lineTo(x0,y0+24);sg.stroke();}
+    sg.textAlign='center';sg.font='800 34px system-ui,sans-serif';sg.fillStyle=q.col;sg.fillText(q.st,cx,166);
+    sg.font='600 22px system-ui,sans-serif';sg.fillStyle='#cfd8ec';sg.fillText(`torque to gearbox ${Math.abs(q.T).toFixed(0)} N\u00b7m   |   clamp ${(q.cl*100).toFixed(0)}%   |   ${q.temp.toFixed(0)}\u00B0C`,cx,200);
+    rr(24,198,268,22,10,'rgba(255,255,255,.1)');rr(24,198,Math.max(8,268*q.pedal),22,10,'#ffb347');sg.textAlign='left';sg.fillStyle='#10131a';sg.font='700 16px system-ui,sans-serif';sg.fillText('PEDAL '+Math.round(q.pedal*100)+'%',34,215);
+    stex.needsUpdate=true;};
   const L=(name,txt,gx,gy)=>{const p=parts[name],sp=label(txt,{w:210,h:44,fs:22});sp.scale.multiplyScalar(.6);sp.material.depthTest=true;sp.renderOrder=5;sp.position.set(gx-p.x0,gy-p.y0,.4);p.pos.add(sp);return sp;};
   const labels=[L('flywheel','Flywheel',-2.7,2.0),L('plate','Pressure plate',-1.1,2.75),L('diaphragm','Diaphragm spring',.5,2.0),L('bearing','Release bearing',1.7,2.75),L('shaft','Input shaft',3.3,1.9),L('disc','Clutch disc',-1.9,-2.5),L('fork','Release fork',-.1,-2.5),L('master','Master cylinder',-3.2,-2.45),L('pedal','Clutch pedal',-4.6,-3.05)];
   // ================= state / model =================
@@ -183,12 +212,12 @@ async clutch(c){const {world,setText,label,values,glowTex,renderer}=c;
   return{start(){reset();S.gear=1;},
   step(dt){const s=S;dt=Math.min(dt,.05);s.t+=dt;
     const mode=values.mode||'pull',view=values.view||'cutaway';
-    if(mode!==s.mode){const keep=s.t;reset();S.t=0;S.mode=mode;if(mode==='shift'){S.gear=2;S.wd=(25/3.6/RW)*(RATIO[2]*FD);S.we=S.wd;}if(mode==='manual'){S.gear=clamp(Math.round(values.gear||1),1,5);}S.cyc=-1;return this.step(dt);}
+    if(mode!==s.mode){const keep=s.t;reset();S.t=0;S.mode=mode;if(mode==='shift'){S.gear=2;S.wd=(25/3.6/RW)*(RATIO[2]*FD);S.we=S.wd;}if(mode==='manual'){S.gear=clamp(Math.round(values.gear||3),1,5);S.wd=(35/3.6/RW)*(RATIO[S.gear]*FD);S.we=S.wd;S.p=sat((values.pedal||0)/100);}S.cyc=-1;return this.step(dt);}
     let p,thr,g,brake=0;
-    if(mode==='manual'){p=sat((values.pedal||0)/100);thr=sat((values.throttle||0)/100);g=clamp(Math.round(values.gear||1),1,5);}
+    if(mode==='manual'){p=sat((values.pedal||0)/100);thr=sat((values.throttle||0)/100);g=clamp(Math.round(values.gear||3),1,5);}
     else{const d=demo(s,mode);p=d.p;thr=d.thr;g=d.g;brake=d.brake;}
     // gear only changes while the pedal is pressed past the biting point (a real gearbox needs the disc free)
-    if(g!==s.gear&&p>.55)s.gear=g;
+    const blocked=g!==s.gear&&p<=.55;if(!blocked&&g!==s.gear)s.gear=g;
     s.p=lerp(s.p,p,Math.min(1,dt*(mode==='manual'?14:30)));p=s.p;
     const wear=sat((values.wear||0)/100),slope=clamp((values.slope||0)/100,0,.2);
     const l=sm((p-.1)/.55),cl=1-l;s.l=l;
@@ -206,7 +235,7 @@ async clutch(c){const {world,setText,label,values,glowTex,renderer}=c;
       const D=s.we-s.wd,T0=(Te/JE+Tres2/Jv+D/h)/(1/JE+1/Jv),T=clamp(T0,-Tc,Tc);
       s.we+=(Te-T)/JE*h;s.wd+=(T-Tres2)/Jv*h;
       if(s.wd<0)s.wd=0;if(s.we<0)s.we=0;
-      Tcl=T;dsl=D;Pslip=Math.abs(T*D);
+      Tcl=T;dsl=D;Pslip=Math.abs(T*D);s.Tlast=T;
       s.temp+=(Pslip/800-.045*(s.temp-25)*(1+Math.min(2,v/12)))*h;
     }
     const rpmE=s.we/D2R,rpmD=s.wd/D2R;
@@ -258,11 +287,14 @@ async clutch(c){const {world,setText,label,values,glowTex,renderer}=c;
     else if(s.temp>330){st='OVERHEATING';bg='rgba(200,40,30,.92)';}
     else if(rel){st='RELEASED';bg='rgba(36,60,96,.92)';}
     else if(locked){st='LOCKED';bg='rgba(22,120,80,.92)';}
-    setText(hud,`${st} | engine ${rpmE.toFixed(0)} | shaft ${rpmD.toFixed(0)} rpm | clamp ${(cl*100).toFixed(0)}% | ${s.temp.toFixed(0)}°C`,bg);
+    { const col=s.stalled||s.temp>330?'#ff6b5b':rel?'#7fb4ff':locked?'#5be3a1':'#ffc04d';
+      drawSchem({rpmE:Math.round(rpmE),rpmD:Math.round(rpmD),gear:s.gear,l,cl,T:s.Tlast||0,temp:s.temp,t:s.t,thr,pedal:p,phE:s.phE,phD:s.phD,col,st:s.stalled?'ENGINE STALLED':rel?'DISCONNECTED - engine free of gearbox':locked?'CONNECTED - torque flows':'SLIPPING - partly connected'});
+      if(cam0){const vh=2*4*Math.tan(THREE.MathUtils.degToRad(21)),vw=vh*(cam0.aspect||1.78),w=Math.min(vw*.97,5.6),h=w*SH2/SW;schem.scale.set(w,h,1);schem.position.set(0,-vh/2+h/2+.44,-4);} }
     let info;
     if(l<.04)info='Pedal up: spring clamps the disc - engine and gearbox turn together.';
     else if(l<.96)info='Pedal easing: clamp force falls and the disc slips - the biting point.';
     else info='Pedal down: plate lifts off the disc - engine and gearbox disconnected.';
+    if(blocked)info='Press the clutch pedal first - the gears cannot change while the disc is clamped.';
     if(wear>.5&&s.slip>40&&thr>.5)info='Worn linings slip: revs rise but the car does not accelerate.';
     const cam=values.cam||'orbit',cs=clamp((values.camspeed??100)/100,0,2.5);s.ct=(s.ct||0)+dt*cs;
     if(!drag.on){drag.rel+=dt;if(drag.rel>.8){const k=Math.min(1,dt*2.2);drag.yaw*=1-k;drag.pitch*=1-k;}}
