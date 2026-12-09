@@ -27,13 +27,8 @@ export default function EngineLab({stepper=null}){
    <div className="engine-cycle-visual">
     <LabStage3D lab="fourstroke" nohud values={{stroke:sk,running,speed,type,cyl,view,cam,labels,onStroke:k=>setStroke(k)}} fallback={null}/>
     <div className="engine-valve-legend"><span className={intake?'active':''}><i className="intake-dot"/> {two?'Inlet / transfer':'Intake valve'}</span><span className={exhaust?'active':''}><i className="exhaust-dot"/> {two?'Exhaust port':'Exhaust valve'}</span><span className={ignition?'active':''}><i className="spark-dot"/> Ignition</span></div>
-   
-    <Panel/>
-    <Chips label="Engine" val={type} set={k=>{setType(k);setStroke(0);}} opts={[['four','4-stroke'],['two','2-stroke']]}/>
-    <Chips label="Cylinders" val={cyl} set={setCyl} opts={[[1,'Single'],[2,'Twin'],[4,'Inline-4']]}/>
-    <Chips label="View" val={view} set={setView} opts={[['assembled','Assembled'],['exploded','Exploded'],['cutaway','Cutaway'],['xray','X-ray']]}/>
-    <details className="science-more"><summary>Camera and labels</summary><Chips label="Camera" val={cam} set={setCam} opts={[['orbit','Orbit'],['side','Side'],['end','End'],['top','Top'],['cyl','Cylinder'],['head','Head']]}/><Chips label="Part labels" val={labels} set={setLabels} opts={[['on','On'],['off','Off']]}/></details>
    </div>
+   <div className="engine-side">
    <div className="engine-cycle-info">
     <span className="eyebrow">{t('engineCycle','ENGINE CYCLE')} · {sk+1}/{N}</span>
     <h2>{two?TWO[sk][0]:t('st_'+key,key)}</h2>
@@ -41,6 +36,14 @@ export default function EngineLab({stepper=null}){
     <div className="engine-step-track">{(two?[0,1]:[0,1,2,3]).map(i=><button key={i} className={i===sk?'active':i<sk?'done':''} onClick={()=>{setRunning(false);setStroke(i);}}><b>{i+1}</b><span>{two?(i?'Down: power':'Up: compress'):t('st_'+strokes[i],strokes[i])}</span></button>)}</div>
     <label className="engine-speed"><span>{t('engSpeed','Animation speed')} <b>{speed.toFixed(1)}×</b></span><input type="range" min=".5" max="2" step=".1" value={speed} onChange={e=>setSpeed(Number(e.target.value))}/></label>
     <div className="engine-actions"><button className="button-primary" onClick={()=>setRunning(v=>!v)}>{running?<Pause size={16}/>:<Play size={16}/>} {running?t('pause','Pause'):t('play','Play')}</button><button className="button-secondary" onClick={()=>{setRunning(false);setStroke(s=>(s+1)%N);}}><StepForward size={16}/>{t('nextStroke','Next stroke')}</button><button className="button-secondary" onClick={()=>{setRunning(false);setStroke(0);}}><RotateCcw size={15}/>{t('reset','Reset')}</button></div>
+   </div>
+   <div className="engine-extra">
+    <Panel/>
+    <Chips label="Engine" val={type} set={k=>{setType(k);setStroke(0);}} opts={[['four','4-stroke'],['two','2-stroke']]}/>
+    <Chips label="Cylinders" val={cyl} set={setCyl} opts={[[1,'Single'],[2,'Twin'],[4,'Inline-4']]}/>
+    <Chips label="View" val={view} set={setView} opts={[['assembled','Assembled'],['exploded','Exploded'],['cutaway','Cutaway'],['xray','X-ray']]}/>
+    <details className="science-more"><summary>Camera and labels</summary><Chips label="Camera" val={cam} set={setCam} opts={[['orbit','Orbit'],['side','Side'],['end','End'],['top','Top'],['cyl','Cylinder'],['head','Head']]}/><Chips label="Part labels" val={labels} set={setLabels} opts={[['on','On'],['off','Off']]}/></details>
+   </div>
    </div>
   </div>
   <div className="lesson-callout"><span>i</span><div><b>{t('engNote','Two full crank turns make one cycle; only one stroke in four produces power.')}</b><p>{t('engModel','Proportions and timing are simplified; real valves overlap and ignition happens slightly before the top.')}</p></div></div>

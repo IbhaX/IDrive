@@ -253,9 +253,9 @@ async fourstroke(c){const {world,label,values,glowTex,renderer}=c;
     drawPanel({two,n,c:two?((th%TAU)+TAU)%TAU:th,stroke});
     const cam=values.cam||'orbit',cs=clamp((values.camspeed??100)/100,0,2.5);s.ct+=dt*cs;
     if(!drag.on){drag.rel+=dt;if(drag.rel>.8){const k=Math.min(1,dt*2.2);drag.yaw*=1-k;drag.pitch*=1-k;}}
-    const Wd=e.W,base=Math.max(8,Wd*1.35);let az=.45+.5*Math.sin(s.ct*.12),el=.22,R=lerp(base+11,base+17,X),lx=0,ly=2.2+lerp(.7,1.6,X);
+    const Wd=e.W,base=Math.max(8,Wd*1.35);let az=.45+.5*Math.sin(s.ct*.12),el=.22,R=lerp(base+11,base+17,X)*.74,lx=0,ly=2.2+lerp(.7,1.6,X);
     if(cam==='side'){az=.04*Math.sin(s.ct*.3);el=.08;R+=2;}else if(cam==='end'){az=Math.PI/2-.1+.12*Math.sin(s.ct*.2);el=.2;R=lerp(15,21,X);}
-    else if(cam==='top'){az=.15*Math.sin(s.ct*.2);el=1.25;R=lerp(base+9,base+14,X);}else if(cam==='cyl'){az=.4+.4*Math.sin(s.ct*.25);el=.18;R=lerp(9.5,13,X);lx=e.xs[0];ly=2.2+lerp(.9,1.8,X);}
+    else if(cam==='top'){az=.15*Math.sin(s.ct*.2);el=1.25;R=lerp(base+9,base+14,X)*.8;}else if(cam==='cyl'){az=.4+.4*Math.sin(s.ct*.25);el=.18;R=lerp(9.5,13,X);lx=e.xs[0];ly=2.2+lerp(.9,1.8,X);}
     else if(cam==='head'){az=.45+.45*Math.sin(s.ct*.25);el=.2;R=lerp(8,12,X);lx=e.xs[0];ly=2.2+lerp(2.5,4,X);}
     az+=drag.yaw;el=clamp(el+drag.pitch,-.2,1.4);
     return{follow:V3(lx+Math.sin(az)*Math.cos(el)*R,ly+Math.sin(el)*R,Math.cos(az)*Math.cos(el)*R),look:V3(lx,ly,0),fov:42,speed:0,dist:0,info:'',done:false};}};},
